@@ -1,5 +1,6 @@
 import {
   challengeAt,
+  CROSSING_SAID,
   LESSON_EXERCISES,
   lessonAbout,
   lessonExercise,
@@ -68,6 +69,13 @@ export async function listVoices(): Promise<Voice[]> {
     'The first time a run’s hand moves in a challenge',
     null,
   )
+
+  // A crossing's words name no key, so they are kept for any lesson to use:
+  // known even where no lesson uses them yet.
+  for (const { text, narration } of Object.values(CROSSING_SAID)) {
+    const file = `narration/${narration}`
+    if (!uses.has(file)) uses.set(file, { group: 'Not used', usedBy: [], words: text })
+  }
 
   return RECORDINGS.map((file) => {
     const used = uses.get(file)

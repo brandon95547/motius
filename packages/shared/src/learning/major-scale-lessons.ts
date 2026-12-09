@@ -2,7 +2,14 @@ import type { NoteRange } from '../domain/device-schemas.js'
 import { scaleFingering, type Hand } from '../music/fingering.js'
 import type { FingeringSystemId } from '../music/fingering-system.js'
 import { findScaleType, octaveNotes, spellScale } from '../music/scales.js'
-import { keysDrawing, spelledDrawing, walkChallenges, type StartWords } from './challenges.js'
+import {
+  CROSSING_SAID,
+  keysDrawing,
+  spelledDrawing,
+  walkChallenges,
+  type StartWords,
+} from './challenges.js'
+import { crossingInto } from './crossings.js'
 import type { Exercise, ExerciseStep } from './exercise.js'
 import type { LessonAbout } from './lesson-exercise.js'
 import { MIDDLE_C } from './lesson-keys.js'
@@ -108,25 +115,31 @@ function cMajorScale(range: NoteRange, system?: FingeringSystemId): Exercise {
 /** The pattern every major scale follows, in whole (2) and half (1) steps. */
 const PATTERN = MAJOR.steps
 
-/** Each scale the formula is played on: where it starts, and what its challenge says. */
-const FORMULA_SCALES: readonly { tonic: string; root: number; tags: string[]; text: string }[] = [
-  {
-    tonic: 'C',
-    root: MIDDLE_C,
-    tags: ['C major'],
-    text: 'Every major scale follows one pattern of whole and half steps: whole, whole, half, whole, whole, whole, half. On C, the half steps land where two white keys have no black key between them, E to F and B to C. Play up the C major scale and watch each step.',
-  },
+/**
+ * Each scale the formula is played on: where it starts, and what its challenge
+ * says. C has none: the lesson's introduction starts it (the user, 2026-12-09).
+ */
+const FORMULA_SCALES: readonly {
+  tonic: string
+  root: number
+  challenge?: { tags: string[]; text: string }
+}[] = [
+  { tonic: 'C', root: MIDDLE_C },
   {
     tonic: 'G',
     root: MIDDLE_C + 7,
-    tags: ['G major', 'F♯'],
-    text: 'Now start on G and follow the same pattern: whole, whole, half, whole, whole, whole, half. From E, a whole step lands on the black key above F, so G major uses F♯. Then a half step brings you up to G.',
+    challenge: {
+      tags: ['G major', 'F♯'],
+      text: 'Now start on G and follow the same pattern: whole, whole, half, whole, whole, whole, half. From E, a whole step lands on the black key above F, so G major uses F♯. Then a half step brings you up to G.',
+    },
   },
   {
     tonic: 'F',
     root: MIDDLE_C + 5,
-    tags: ['F major', 'B♭'],
-    text: 'Now start on F. Whole, whole takes you F, G, A. The next step is a half step, so it lands on the black key below B: F major uses B♭.',
+    challenge: {
+      tags: ['F major', 'B♭'],
+      text: 'Now start on F. Whole, whole takes you F, G, A. The next step is a half step, so it lands on the black key below B: F major uses B♭.',
+    },
   },
 ]
 
@@ -143,7 +156,7 @@ function stepCue(before: ExerciseStep | undefined, step: ExerciseStep): string |
 
 /** The major scale formula: the pattern played up from C, G and F, the right hand from each. */
 function majorScaleFormula(range: NoteRange, system?: FingeringSystemId): Exercise {
-  const steps: ExerciseStep[] = FORMULA_SCALES.flatMap(({ tonic, root, tags, text }) => {
+  const steps: ExerciseStep[] = FORMULA_SCALES.flatMap(({ tonic, root, challenge }) => {
     const { notes, names, fingers } = octaveOf(tonic, root, 'right', system)
     if (notes.some((note) => note < range.low || note > range.high)) return []
     const scale: ExerciseStep[] = notes.map((note, at) => ({
@@ -164,10 +177,29 @@ function majorScaleFormula(range: NoteRange, system?: FingeringSystemId): Exerci
       `${tonic} major: whole, whole, half, whole, whole, whole, half`,
       0,
     )
-    return [
-      { ...cued[0]!, challenge: { title: 'Scale challenge', tags, text, drawings: [drawing] } },
-      ...cued.slice(1),
-    ]
+    // Where the thumb tucks under, a challenge of its own, drawn and said
+    // without naming the key; up to it, the scale's own challenge.
+    const under = cued.findIndex((step, at) => at > 0 && crossingInto(cued[at - 1]!, step))
+    const crossing = under > 0 ? crossingInto(cued[under - 1]!, cued[under]!)! : null
+    return cued.map((step, at) => {
+      if (at === 0 && challenge) {
+        const scaleChallenge = { title: 'Scale challenge', ...challenge, drawings: [drawing] }
+        return { ...step, challenge: scaleChallenge }
+      }
+      if (at !== under || !crossing) return step
+      const letters = cued.slice(under).map((each) => each.label)
+      return {
+        ...step,
+        challenge: {
+          title: 'Scale challenge',
+          tags: [`${tonic} major`, 'Thumb under'],
+          drawings: [
+            { label: `Play ${letters.join(', ')}`, hand: 'right', keys: [], played: [], crossing },
+          ],
+          ...CROSSING_SAID[crossing.kind],
+        },
+      }
+    })
   })
   const named = new Map(steps.map((step) => [step.notes[0]! % 12, step.label]))
   const pitchClasses = [...named.keys()].sort((a, b) => a - b)
@@ -207,9 +239,10 @@ export const MAJOR_SCALE_ABOUT: Readonly<Record<keyof typeof MAJOR_SCALE_LESSONS
     ],
   },
   'major-scale-formula': {
-    // Claude's draft (2026-12-09), until the user has seen it.
+    // Brief: the first challenge says the pattern, as it is played (the user,
+    // 2026-12-09).
     objective:
-      "A major scale can start on any key. What makes it major is its pattern of whole and half steps: whole, whole, half, whole, whole, whole, half. Follow the pattern up from any key, and you play that key's major scale.",
+      'A major scale can start on any key. One pattern of whole and half steps makes it major.',
     drawings: [
       keysDrawing(
         octaveNotes(0, MAJOR, MIDDLE_C),

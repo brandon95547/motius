@@ -43,9 +43,11 @@ export const letterAt = (index: number) =>
   LETTER_OF[[0, 2, 4, 5, 7, 9, 11][((index % 7) + 7) % 7]!]!
 
 /**
- * The crossing from one step to the next, in one hand on white keys, or null.
- * The hand is drawn as it stands on the step before: each finger as many
- * white keys from that step's finger as their numbers are apart.
+ * The crossing from one step to the next, in one hand, or null. The hand is
+ * drawn as it stands on the step before: each finger as many white keys from
+ * that step's finger as their numbers are apart. From a black key, it is drawn
+ * from the finger next to it on a white key: in F major, 4 on B♭ crosses to
+ * C, with 3 on A. Null where a finger drawn (1 to 3) would be on a black key.
  */
 export function crossingInto(before: ExerciseStep, step: ExerciseStep): StepCrossing | null {
   const was = before.fingers[0]
@@ -53,8 +55,7 @@ export function crossingInto(before: ExerciseStep, step: ExerciseStep): StepCros
   const from = before.notes[0]
   const to = step.notes[0]
   if (!was || !now || from === undefined || to === undefined || was.hand !== now.hand) return null
-  if (LETTER_OF[from % 12] === undefined || LETTER_OF[to % 12] === undefined || from === to)
-    return null
+  if (LETTER_OF[to % 12] === undefined || from === to) return null
   const hand = now.hand
   const up = to > from
   // The right hand's numbers rise going up, the left hand's fall.
@@ -62,11 +63,16 @@ export function crossingInto(before: ExerciseStep, step: ExerciseStep): StepCros
   const crossing = was.finger !== now.finger && (up === (hand === 'right')) !== rising
   if (!crossing) return null
 
-  const anchor = whiteIndex(from)
+  // The finger the hand is placed from, on a white key: the one before, or on
+  // a black key the finger below it, on the white key on that side.
+  const onBlack = LETTER_OF[from % 12] === undefined
+  if (onBlack && was.finger <= 3) return null
+  const anchorFinger = onBlack ? was.finger - 1 : was.finger
+  const anchor = whiteIndex(onBlack ? from + (hand === 'right' ? -1 : 1) : from)
   // White keys to the right of the anchor finger for each finger: the right
   // hand's thumb is on the left, the left hand's on the right.
   const placeOf = (finger: number) =>
-    anchor + (hand === 'right' ? finger - was.finger : was.finger - finger)
+    anchor + (hand === 'right' ? finger - anchorFinger : anchorFinger - finger)
   const target = whiteIndex(to)
   const places = [1, 2, 3].map((finger) => ({ finger, at: placeOf(finger) }))
   const low = Math.min(target, ...places.map((place) => place.at))

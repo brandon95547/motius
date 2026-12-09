@@ -57,7 +57,7 @@ describe('Major scale formula', () => {
   const lesson = buildLessonExercise('major-scale-formula', { range })
   const scales = [0, 8, 16].map((at) => lesson.steps.slice(at, at + 8))
 
-  it('plays the one pattern up from C, G and F, each a challenge', () => {
+  it('plays the one pattern up from C, G and F: C straight from the introduction, G and F each a challenge', () => {
     expect(scales.map((scale) => scale.map((step) => step.label))).toEqual([
       ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'],
       ['G', 'A', 'B', 'C', 'D', 'E', 'F♯', 'G'],
@@ -66,10 +66,29 @@ describe('Major scale formula', () => {
     for (const scale of scales) {
       const notes = scale.map((step) => step.notes[0]!)
       expect(notes.slice(1).map((note, at) => note - notes[at]!)).toEqual([2, 2, 1, 2, 2, 2, 1])
-      expect(scale[0]!.challenge).toBeDefined()
     }
+    // G and F each start on a challenge; every scale's thumb-under is one too.
+    expect(lesson.steps.flatMap((step, at) => (step.challenge ? [at] : []))).toEqual([
+      3, 8, 11, 16, 20,
+    ])
     expect(lesson.steps[8]!.challenge!.text).toContain('G major uses F♯')
     expect(lesson.steps[16]!.challenge!.text).toContain('F major uses B♭')
+  })
+
+  it('draws each thumb-under and says it without naming a key, so one recording serves all', () => {
+    const unders = [3, 11, 20].map((at) => lesson.steps[at]!)
+    expect(unders.map((step) => step.label)).toEqual(['F', 'C', 'C'])
+    for (const step of unders) {
+      const { text, drawings } = step.challenge!
+      expect(text).toBe(unders[0]!.challenge!.text)
+      expect(text).toContain('Tuck your thumb under')
+      expect(text).not.toMatch(/\b[A-G][♯♭]?\b/)
+      expect(drawings[0]!.crossing!.kind).toBe('thumb-under')
+    }
+    // F major's comes from B♭, finger 4: the hand drawn with 1, 2 and 3 on F, G and A.
+    const fromBlack = unders[2]!.challenge!.drawings[0]!.crossing!
+    expect(fromBlack.fingers.map(({ key }) => fromBlack.keys[key])).toEqual(['F', 'G', 'A'])
+    expect(fromBlack.keys[fromBlack.to]).toBe('C')
   })
 
   it('says each step on its key as it is played, and where the thumb tucks under', () => {

@@ -137,6 +137,23 @@ export function crossingWords({ kind, finger, keys, to }: StepCrossing): {
   return { text: `Cross finger ${finger} over your thumb to play ${target}. Your hand follows it.` }
 }
 
+/**
+ * A crossing in words that name no key, so one recording serves every
+ * crossing of its kind, as the user recorded them (2026-12-09).
+ */
+export const CROSSING_SAID: Readonly<
+  Record<StepCrossing['kind'], { text: string; narration: string }>
+> = {
+  'thumb-under': {
+    text: 'Tuck your thumb under your fingers to play the next key, letting your hand follow. Watch the keyboard fingering below and notice the purple falling bars where the change happens.',
+    narration: 'thumb-under.mp3',
+  },
+  'finger-over': {
+    text: 'Cross your finger over your thumb to play the next key, letting your hand follow. Watch the keyboard fingering below and notice the purple falling bars where the change happens.',
+    narration: 'finger-over.mp3',
+  },
+}
+
 /** Letters in a sentence: `A, B, and C`. */
 export const listed = (letters: readonly string[]) =>
   new Intl.ListFormat('en-US', { type: 'conjunction' }).format(letters)
