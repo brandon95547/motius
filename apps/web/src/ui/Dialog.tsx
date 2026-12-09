@@ -28,6 +28,34 @@ import { useDismissable, useFocusTrap, useMediaQuery } from '@/lib/hooks'
 
 export type DialogSize = 'notice' | 'sm' | 'lg'
 
+/*
+ * The dialogs open, the last opened on top. A dialog opened from another
+ * (the finger numbers, from a challenge) is the only one Escape, a press
+ * outside and Tab act on; the one under it waits, open, until it closes.
+ */
+let stack: readonly symbol[] = []
+const listeners = new Set<() => void>()
+function setStack(next: readonly symbol[]) {
+  stack = next
+  listeners.forEach((listener) => listener())
+}
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/** Whether this dialog, while open, is the one on top. */
+function useOnTop(open: boolean) {
+  const [id] = React.useState(() => Symbol('dialog'))
+  React.useEffect(() => {
+    if (!open) return
+    setStack([...stack, id])
+    return () => setStack(stack.filter((each) => each !== id))
+  }, [open, id])
+  const top = React.useSyncExternalStore(subscribe, () => stack[stack.length - 1])
+  return open && (top === id || top === undefined)
+}
+
 /* The width, and through the 4:3 shape the height: no wider than the size,
    than the screen less its margins, or than the screen's height allows. */
 const widths: Record<DialogSize, string> = {
@@ -47,6 +75,7 @@ export function Dialog({
   size = 'sm',
   flush,
   showNext,
+  start,
   aside,
 }: {
   open: boolean
@@ -65,6 +94,8 @@ export function Dialog({
    * reminder, a tip: its box, at the footer's start, with the actions at its end.
    */
   showNext?: { label?: string; checked: boolean; onChange: (checked: boolean) => void }
+  /** At the footer's start, after any Show next time: a way to more help, such as the finger numbers. */
+  start?: React.ReactNode
   /** Beside the title, before the close button: where the player is, in a run of dialogs. */
   aside?: React.ReactNode
 }) {
@@ -75,8 +106,9 @@ export function Dialog({
   const titleId = React.useId()
   const descriptionId = React.useId()
 
-  useDismissable(open, onClose, [panelRef])
-  useFocusTrap(open, panelRef)
+  const onTop = useOnTop(open)
+  useDismissable(onTop, onClose, [panelRef])
+  useFocusTrap(onTop, panelRef)
 
   // Focus moves into the panel on open and goes back where it was on close,
   // and the page behind stops scrolling. The panel takes the focus rather than
@@ -161,15 +193,18 @@ export function Dialog({
           {children}
         </div>
 
-        {(footer || showNext) && (
+        {(footer || showNext || start) && (
           <footer className="flex flex-wrap items-center justify-end gap-2.5 coarse:gap-3 border-t border-[var(--ds-border-subtle)] px-6 py-4">
-            {showNext && (
-              <div className="mr-auto">
-                <Checkbox
-                  label={showNext.label ?? 'Show next time'}
-                  checked={showNext.checked}
-                  onChange={showNext.onChange}
-                />
+            {(showNext || start) && (
+              <div className="mr-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+                {showNext && (
+                  <Checkbox
+                    label={showNext.label ?? 'Show next time'}
+                    checked={showNext.checked}
+                    onChange={showNext.onChange}
+                  />
+                )}
+                {start}
               </div>
             )}
             {footer}

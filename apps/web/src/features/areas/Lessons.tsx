@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { directionAsked, lessonAbout, type LearningMode } from '@motius/shared'
+import { lessonAbout, type LearningMode } from '@motius/shared'
 import { Check, Gamepad2, GraduationCap, Info, Lightbulb, Trophy, X } from 'lucide-react'
 import { BarButton } from '@/ui/BarButton'
 import { Button, IconButton, StartButton } from '@/ui/Button'
@@ -18,7 +18,7 @@ import {
   type Section,
 } from '@/lib/outline/outline'
 import { pageActions } from '@/state/page-store'
-import { FingerNumbers, FingerNumbersShown } from './FingerNumbers'
+import { FingerNumbers, FingerNumbersShown, useFingered } from './FingerNumbers'
 import { DrawingCards } from './DrawingCards'
 import { KeyChart } from './KeyChart'
 import { Narration } from '@/ui/Narration'
@@ -241,12 +241,7 @@ export function LessonIntro() {
   const [closed, setClosed] = React.useState<string | null>(null)
   // The exercise on the keys: the introduction is read once it has loaded.
   const onKeys = useLearningStore((state) => state.exercise !== null)
-  // A lesson answered by choosing has nothing to play, so no fingers to see:
-  // one of options, or of Higher or Lower (High or low?).
-  const chooses = useLearningStore((state) => {
-    const first = state.exercise?.steps[0]
-    return Boolean(first?.choice) || directionAsked(first) !== null
-  })
+  const fingered = useFingered()
   const [showNext, setShowNext] = React.useState(true)
   const asked = usePanelStore((state) => state.panel === 'lesson')
   // The lesson's whole address: its category, then the way down to it.
@@ -265,8 +260,6 @@ export function LessonIntro() {
   // Content, loaded with the lesson's section: here once its exercise is.
   const about = lesson.lesson.exercise && onKeys ? lessonAbout(lesson.lesson.exercise) : null
   if (!about) return null
-  // A lesson with a chart of names, or of questions to choose, has nothing to finger.
-  const fingered = !about.keyChart && !chooses
   const open = asked || (closed !== key && !introHidden(key))
 
   const close = () => {
@@ -296,6 +289,8 @@ export function LessonIntro() {
           checked: showNext,
           onChange: setShowNext,
         }}
+        // Unless the hands are drawn in the dialog already.
+        start={fingered && !about.fingerChart && <FingerNumbers />}
         footer={
           <>
             {finished && (
@@ -325,8 +320,6 @@ export function LessonIntro() {
             <div className="lesson-intro__head">
               <h3 className="lesson-intro__heading">Your objective</h3>
               <div className="lesson-intro__actions">
-                {/* Until every lesson has its reminder, Finger numbers waits here where one has none. */}
-                {!about.remember && fingered && <FingerNumbers>Finger numbers</FingerNumbers>}
                 {about.narration && <Narration file={about.narration} open={open} />}
               </div>
             </div>
@@ -337,19 +330,10 @@ export function LessonIntro() {
           {about.remember && (
             <div className="lesson-intro__remember">
               <Lightbulb size={20} aria-hidden />
-              {/* Not a <p>: the finger chart opens inside it. */}
-              <div>
+              <p>
                 <strong>Remember: </strong>
                 {about.remember}
-                {/* What the numbers on the notes mean, for whoever looks: a link
-                  to the hands, unless they are drawn below. */}
-                {fingered && !about.fingerChart && (
-                  <>
-                    {' '}
-                    See <FingerNumbers>finger numbers</FingerNumbers> here.
-                  </>
-                )}
-              </div>
+              </p>
             </div>
           )}
           {fingered && about.fingerChart && <FingerNumbersShown when={open} />}

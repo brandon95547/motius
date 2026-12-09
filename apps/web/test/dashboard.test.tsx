@@ -1216,19 +1216,26 @@ describe('Piano Foundations', () => {
   })
 
   it('keeps the finger numbers a click away where the hands are not drawn', async () => {
-    // After Piano Foundations: at the end of the lesson's reminder.
+    // After Piano Foundations: a button at the footer's start, not in the reminder.
     await open('#/scales-intervals-and-keys/intervals/measuring-intervals/melodic-intervals')
     const dialog = screen.getByRole('dialog', { name: 'Melodic intervals' })
     const reminder = dialog.querySelector('.lesson-intro__remember')!
-    expect(reminder.textContent).toContain('See finger numbers here.')
+    expect(reminder.textContent).not.toMatch(/finger numbers/i)
     expect(dialog.querySelector('.finger-chart')).toBeNull()
-    fireEvent.click(within(reminder as HTMLElement).getByRole('button', { name: 'finger numbers' }))
+    const footer = dialog.querySelector('footer')!
+    fireEvent.click(within(footer).getByRole('button', { name: 'Finger numbers' }))
+    // A dialog of its own, over the introduction, which stays open under it.
     const chart = screen.getByRole('dialog', { name: 'Finger numbers' })
+    expect(chart).not.toBe(dialog)
     // The chart loads the first time it opens.
     await waitFor(() => expect(chart.textContent).toContain('Left hand'))
     expect(chart.textContent).toContain('Right hand')
     expect(chart.textContent).toMatch(/1\s*thumb/)
     expect(chart.textContent).toMatch(/5\s*little finger/)
+    // Escape closes the one on top, and only it.
+    await waitFor(() => fireEvent.keyDown(document, { key: 'Escape' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Finger numbers' })).toBeNull())
+    expect(screen.getByRole('dialog', { name: 'Melodic intervals' })).toBeTruthy()
   })
 
   it('shows a lesson’s introduction next time unless Show next time is unticked', async () => {

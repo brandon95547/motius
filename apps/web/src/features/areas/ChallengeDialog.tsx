@@ -15,6 +15,7 @@ import { Dialog } from '@/ui/Dialog'
 import { Chip } from '@/ui/Display'
 import { Narration, readsItself } from '@/ui/Narration'
 import { DrawingCards } from './DrawingCards'
+import { FingerNumbers, useFingered } from './FingerNumbers'
 
 /**
  * A lesson's challenge, before it begins (`state/challenges.ts` says when),
@@ -38,6 +39,7 @@ export function ChallengeDialog() {
   useChallengeSound(due && !asked ? due : null)
   const exercise = useLearningStore((state) => state.exercise)
   const steps = React.useMemo(() => challengeSteps(exercise), [exercise])
+  const fingered = useFingered()
   if (!shown) return null
   const words = emphasized(shown.text, shown.tags)
   // Read again: the lesson's introduction a click away.
@@ -54,6 +56,7 @@ export function ChallengeDialog() {
       aside={<ChallengeDots at={shown.number} steps={steps} />}
       size="sm"
       flush
+      start={fingered && <FingerNumbers />}
       footer={
         <>
           {asked && (

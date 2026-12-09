@@ -127,25 +127,11 @@
   justify-content: space-between;
   gap: 12px;
 }
-/* Finger numbers, a link in the reminder's sentence that opens the chart. */
-.finger-numbers-link {
-  color: var(--ds-accent-text);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  border-radius: var(--radius-sm);
-}
-.finger-numbers-link:hover {
-  text-decoration-thickness: 2px;
-}
-.finger-numbers-link:focus-visible {
-  outline: 2px solid var(--ds-focus-ring);
-  outline-offset: 2px;
-}
-/* The chart: both hands, palms down, each fingertip numbered. */
+/* Finger numbers' own dialog: the hands, the numbers' names on one line and
+   the sentence, with 14px numbers on the fingertips. */
 .finger-numbers {
-  width: min(22rem, calc(100vw - 2rem));
-  padding: 16px;
+  width: min(100%, 24rem);
+  margin-inline: auto;
 }
 /* The same hands drawn under a lesson's reminder: each hand 142px wide or
    more, so its numbers draw at 13px. */
