@@ -1,4 +1,4 @@
-import badge from '@/assets/sounds/badge.mp3'
+import badge from '@/assets/sounds/badge.m4a'
 import challenge from '@/assets/sounds/challenge.m4a'
 import rightAnswer from '@/assets/sounds/right-answer.m4a'
 import miss from '@/assets/sounds/miss.m4a'
@@ -41,9 +41,10 @@ const EFFECTS = {
   // success-2.mp3 opens on 0.13 s of silence: started on its first sound
   // rather than an eighth of a second after the last note.
   success: { url: success, lufs: -25.2, offset: 0.12 },
-  // A badge earned: "Success.wav" by Kagateni on Freesound (CC0), its 0.6 s of
-  // leading silence cut off in the file.
-  badge: { url: badge, lufs: -15.1, offset: 0 },
+  // A badge earned: "Success/Finish UI Sound Effect" by nomagician on Pixabay
+  // (#467873, Pixabay Content License), as AAC at 96 kbps, its 0.2 s of
+  // leading silence and silent tail cut off in the file (the user, 2026-12-09).
+  badge: { url: badge, lufs: -26.0, offset: 0 },
   // A gold badge earned: "Mission Successful" by rocketpancake on Freesound
   // (CC0), as AAC at 96 kbps.
   goldBadge: { url: goldBadge, lufs: -19.8, offset: 0 },
