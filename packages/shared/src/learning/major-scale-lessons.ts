@@ -138,7 +138,7 @@ const FORMULA_SCALES: readonly {
     root: MIDDLE_C + 5,
     challenge: {
       tags: ['F major', 'B♭'],
-      text: 'Now start on F. Whole, whole takes you F, G, A. The next step is a half step, so it lands on the black key below B: F major uses B♭.',
+      text: 'Now start on F. Two whole steps take you F, G, A. The next step is a half step, so it lands on the black key below B: F major uses B♭.',
     },
   },
 ]
