@@ -73,6 +73,7 @@ export function Dialog({
   children,
   footer,
   size = 'sm',
+  fillsPhone = false,
   flush,
   showNext,
   start,
@@ -87,6 +88,8 @@ export function Dialog({
   children: React.ReactNode
   footer?: React.ReactNode
   size?: DialogSize
+  /** A notice with more than a line or two to show (a drawing): on a phone it fills the screen, as a small one does. */
+  fillsPhone?: boolean
   /** The body lays itself out and scrolls its own regions: no padding here. */
   flush?: boolean
   /**
@@ -151,7 +154,7 @@ export function Dialog({
         className={cn(
           'relative flex flex-col overflow-hidden bg-[var(--c-bar-raised)] shadow-e5 outline-none',
           'motion-safe:animate-[scale-in_200ms_cubic-bezier(0.32,0.72,0,1)_both]',
-          isNarrow && size !== 'notice'
+          isNarrow && (size !== 'notice' || fillsPhone)
             ? 'h-dvh w-full'
             : cn(
                 'aspect-[4/3] rounded-[var(--radius-2xl)] border border-[var(--ds-border)]',

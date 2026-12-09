@@ -49,15 +49,15 @@ export function FingerNumbers() {
         open={open}
         onClose={close}
         title="Finger numbers"
-        // Small, not a notice: on a phone a notice is a short card the hands
-        // and their names do not fit in, where a small dialog fills the screen.
-        size="sm"
+        size="notice"
+        // On a phone a notice is a short card the hands do not fit in.
+        fillsPhone
         footer={<Button onClick={close}>Got it</Button>}
       >
         {/* The chart, loaded the first time it opens. */}
         <OnDemand when={open}>
           <div className="finger-numbers">
-            <FingerChart largeTips />
+            <FingerChart largeTips note={null} />
           </div>
         </OnDemand>
       </Dialog>
