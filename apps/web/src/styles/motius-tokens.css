@@ -123,12 +123,33 @@
   /* Its deeper step: a black key asked for in a lesson. Dark labels read on
      both (6.6:1 and 4.9:1). */
   --c-lessons-deep: #9468f8;
+  /* A question heard by ear, drawn as a sound lit while it plays. */
+  --c-heard: var(--c-lessons);
   /* Peaceful's stage: white (the user's choice, 2026-11-21; it was violet). */
   --c-stage: #ffffff;
   /* What a lesson asks by ear, written large in the middle of the stage: the
      ink, half shown, so it reads as a word to the player, not as the music
      (4.0:1 on white, over the 3:1 large text needs). */
   --c-stage-say: rgb(21 23 27 / 0.55);
+  /* A game's instruction, larger still and fainter: 85% of that ink, 3.1:1
+     on white, over the 3:1 text this large needs. */
+  --c-stage-say-large: rgb(21 23 27 / 0.47);
+  /* Interval Rush's glass cubes: the lessons' violet, clear enough to see
+     the stage through, with a deep violet interval on the face (8.9:1 on
+     white through the glass). A cube that lands cracks in the faint red. */
+  --c-glass-face: rgb(167 139 250 / 0.2);
+  --c-glass-edge: rgb(124 92 230 / 0.75);
+  --c-glass-shine: rgb(255 255 255 / 0.75);
+  --c-glass-glow: rgb(167 139 250 / 0.55);
+  --c-glass-ink: #3b1d8f;
+  --c-glass-crack: rgb(220 38 38 / 0.18);
+  /* Health burning on a run of 10 or more in a row (the user, 2026-12-03):
+     pale yellow at the heart of the fire to deep orange at its edge, and the
+     orange glow round it. On the dark pill in every theme. */
+  --c-fire-core: #fff3b0;
+  --c-fire-mid: #ffa630;
+  --c-fire-edge: #ea580c;
+  --c-fire-glow: rgb(249 115 22 / 0.6);
   /* How much of a background film shows over the stage: one part film to three
      of the stage's own color. */
   --stage-backdrop-opacity: 0.25;
@@ -168,7 +189,6 @@
   --c-key-label-on-accent: rgb(0 0 0 / 0.8); /* a held key in Learn: 4.7:1 */
   --c-key-label-anchor: var(--ds-accent-active); /* the C that names its octave */
   --c-key-name-above: rgb(0 0 0 / 0.5); /* a black key's name, on the stage */
-  --c-key-done: var(--ds-success-active); /* a lesson's step played, filled in */
   --c-key-numeral: rgb(0 0 0 / 0.78); /* the finger number */
   --c-key-numeral-black: rgb(255 255 255 / 0.88);
   --c-key-cue: rgb(0 0 0 / 0.55); /* "thumb under" */
@@ -188,11 +208,9 @@
      The tints a key wears for what it means. Channels rather than colours,
      because each role sets its own strength — `rgb(var(--c-wash-white) / 0.13)`
      — and the black keys take a lighter violet so a wash still reads on a
-     near-black face. The upper tetrachord has its own hue: the two halves of a
-     scale are equal, so they differ in colour, not in strength. */
+     near-black face. */
   --c-wash-white: 112 111 211;
   --c-wash-black: 150 149 240;
-  --c-wash-upper: 51 217 178;
 
   /* --- Paper's shadows -------------------------------------------------- */
   --shadow-staff-card: 0 1px 2px rgb(0 0 0 / 0.1), 0 6px 16px -8px rgb(0 0 0 / 0.3);
@@ -241,7 +259,7 @@
   --c-dash-ink: #ffffff;
   --c-dash-body: #d0cdc9;
   --c-dash-quiet: #aeafaf;
-  --c-dash-room: #111214; /* under the photograph, while it loads */
+  --c-dash-room: #111214; /* under the picture, while it loads */
   --c-dash-shade: 8 8 10; /* channels: the room's darkening */
   --c-dash-card: var(--c-bar-raised); /* the cards sit a notch above the bars */
   --c-dash-card-edge: rgb(255 255 255 / 0.13);
@@ -254,6 +272,13 @@
   --c-badge-gold: #f2c14e;
   --c-badge-gold-deep: #b8860b;
   --c-badge-gold-ink: #2a1d00;
+  /* A Training Camp game's answer, flashing on its key: the badges' gold. */
+  --c-key-hint: var(--c-badge-gold);
+  --c-key-missed: var(--ds-danger-active);
+  /* A Training Camp game's badge, earned: teal, with dark ink (10:1). */
+  --c-badge-game: #5eead4;
+  --c-badge-game-deep: #0d9488;
+  --c-badge-game-ink: #042f2e;
   --c-badge-locked: rgb(255 255 255 / 0.07);
   --c-badge-locked-edge: rgb(255 255 255 / 0.22);
   --c-badge-locked-ink: var(--c-dash-quiet);
@@ -262,21 +287,11 @@
   --c-dash-nav: var(--c-bar); /* the bar along the bottom */
   --c-dash-nav-fg: #868787; /* a place you are not at */
   --c-dash-nav-here: #f0c080; /* and the one you are */
-  /* The photograph turned down by a flat 30% of black: an even dim over the
-     whole picture, not a gradient. A background layer has to be an image,
-     hence the one-colour gradient. */
-  --dash-room-dim: linear-gradient(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.3));
   --dash-room-fade: linear-gradient(
     180deg,
     rgb(var(--c-dash-shade) / 0.35),
     rgb(var(--c-dash-shade) / 0.15) 35%,
     rgb(var(--c-dash-shade) / 0.6)
-  );
-  /* Below 80rem the heading lands on the light columns; this shades them. */
-  --dash-room-side-shade: linear-gradient(
-    90deg,
-    rgb(var(--c-dash-shade) / 0.72),
-    rgb(var(--c-dash-shade) / 0.2) 70%
   );
   --shadow-dash-card: 0 22px 44px -22px rgb(0 0 0 / 0.85);
   --shadow-dash-card-hover: 0 28px 52px -22px rgb(0 0 0 / 0.9);
@@ -329,6 +344,7 @@
   --c-stage: #d9d9d9;
   /* The ink, a little more of it on this grey stage (4.2:1). */
   --c-stage-say: rgb(21 23 27 / 0.6);
+  --c-stage-say-large: rgb(21 23 27 / 0.51);
   --c-wash-white: 216 255 116;
   --c-wash-black: 226 255 149;
   /* The C that names its octave is written in the accent, and lime on an
@@ -354,11 +370,22 @@
    muted #8c909a, is 4.8:1 on this paper but 4.1:1 on a drawer and 3.4:1 in
    a field, where muted text mostly lives — the Bible's stays there. */
 :root[data-color-theme='dark-concert'] {
-  /* A black key's name over the keys: on this dark stage, white. */
-  --c-key-name-above: rgb(255 255 255 / 0.5);
+  /* A black key's name over the keys: on this dark stage, the UI Bible's
+     muted #aaaaaa, its lightest text, 8.1:1 (the user, 2026-12-03; it was
+     white at 50%, 5.3:1). */
+  --c-key-name-above: #aaaaaa;
   --c-stage: #101114;
-  /* White, half shown, on the dark stage (5.3:1). */
-  --c-stage-say: rgb(255 255 255 / 0.5);
+  /* On the dark stage, no dimmer than the UI Bible's lightest text allows:
+     its muted #aaaaaa, 8.1:1 here (the user, 2026-12-03; it was white at 50%,
+     5.3:1, and the game's instruction faded it to 4.2:1). Large text is not
+     faded further here. */
+  --c-stage-say: #aaaaaa;
+  --c-stage-say-large: #aaaaaa;
+  /* The glass lighter on the dark stage, its interval near white (14:1). */
+  --c-glass-face: rgb(196 181 253 / 0.16);
+  --c-glass-edge: rgb(196 181 253 / 0.8);
+  --c-glass-shine: rgb(255 255 255 / 0.3);
+  --c-glass-ink: #f5f3ff;
   /* Falling notes' rulings on a dark stage: light, not dark. */
   --c-fall-rule: rgb(255 255 255 / 0.11);
   --c-fall-lane: rgb(255 255 255 / 0.05);
@@ -393,7 +420,6 @@
   --c-key-label-pressed: rgb(0 0 0 / 0.85);
   /* 4.9:1 on the key: the lit blue's dark step is too pale to read there. */
   --c-key-label-anchor: #2b5fb5;
-  --c-key-done: var(--ds-success-active);
 
   --c-now: #f4c152;
   --c-now-deep: #c69612;

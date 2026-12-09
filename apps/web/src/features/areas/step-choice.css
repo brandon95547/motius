@@ -1,0 +1,212 @@
+/* A question with answers to choose from, in the middle of the stage. The
+   answers sit on the bar's color, as the stage's notices do, so they read on a
+   bright stage as on a dark one. */
+.step-choice {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  /* Clear of the progress at the top, and centered between. */
+  padding: 48px 12px;
+  text-align: center;
+}
+.step-choice__ask {
+  font-size: var(--text-h2);
+  line-height: var(--text-h2--line-height);
+  font-weight: 600;
+  color: var(--c-stage-say);
+}
+/* How to find the answer, quieter than the question over it. */
+.step-choice__reminder {
+  max-width: 40rem;
+  text-wrap: balance;
+  font-size: var(--text-body-lg);
+  line-height: 1.5;
+  color: var(--c-stage-say);
+}
+/* Four answers a row, a row that is not full centered under the others. */
+.step-choice__options {
+  --per-row: 4;
+  --gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: min(100%, 520px);
+  gap: var(--gap);
+}
+/* Five or six answers: three a row, not four over one or two (the user, 2026-12-07). */
+.step-choice__options[data-count='5'],
+.step-choice__options[data-count='6'] {
+  --per-row: 3;
+}
+/* Twelve answers (half steps, 1 to 12): two rows of six. */
+.step-choice__options[data-count='12'] {
+  --per-row: 6;
+}
+.step-choice__option {
+  flex: 0 0 calc((100% - (var(--per-row) - 1) * var(--gap)) / var(--per-row));
+  /* A longer answer (Not perfect or major) wraps rather than running out of
+     its button; the row's buttons stay one height. */
+  height: auto;
+  min-height: 44px;
+  padding: 4px;
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.2;
+  background-color: var(--c-bar);
+  color: var(--c-bar-fg);
+}
+.step-choice__option:hover {
+  background-color: var(--c-bar);
+}
+/* The tick or cross sits in the corner, so the name has the button's width. */
+.step-choice__option [aria-hidden='true'] {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+}
+.step-choice__option [aria-hidden='true'] svg {
+  width: 12px;
+  height: 12px;
+}
+.step-choice__option[aria-disabled='true'] {
+  cursor: default;
+}
+.step-choice__option[data-result='right'] {
+  border-color: var(--ds-success);
+  background-color: var(--ds-success);
+  color: var(--ds-success-fg);
+}
+.step-choice__option[data-result='wrong'] {
+  border-color: var(--ds-danger);
+  background-color: var(--ds-danger);
+  color: var(--ds-danger-fg);
+}
+.step-choice__says {
+  min-height: 1.5em;
+  text-wrap: balance;
+  font-size: var(--text-body-lg);
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--c-stage-say);
+}
+.step-choice__next {
+  min-height: 44px;
+}
+/* The key beside the question, at the stage's left as a book's map has it,
+   each row on one line. Where the stage is too small to keep it beside the
+   answers (75rem leaves 340px beside them), the Sizes button opens it over
+   the stage's corner. */
+.step-choice__legend-toggle {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  min-height: 44px;
+  background-color: var(--c-bar);
+  color: var(--c-bar-fg);
+}
+.step-choice__legend-toggle:hover {
+  background-color: var(--c-bar);
+}
+.step-choice__legend {
+  position: absolute;
+  top: 64px;
+  left: 12px;
+  z-index: 2;
+  display: none;
+  max-height: calc(100% - 76px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background-color: var(--c-bar);
+  color: var(--c-bar-fg);
+  text-align: left;
+}
+.step-choice__legend[data-open='true'] {
+  display: block;
+}
+@media (min-width: 75rem) and (min-height: 36rem) {
+  .step-choice__legend-toggle {
+    display: none;
+  }
+  .step-choice__legend {
+    top: 50%;
+    left: 24px;
+    display: block;
+    max-height: none;
+    transform: translateY(-50%);
+  }
+}
+.step-choice__legend-title {
+  margin-bottom: 6px;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-bar-fg-muted);
+}
+.step-choice__legend-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0;
+  white-space: nowrap;
+  font-size: var(--text-body);
+  line-height: 1.35;
+}
+.step-choice__legend-row + .step-choice__legend-row {
+  border-top: 1px solid var(--c-bar-line);
+}
+.step-choice__legend-row dt {
+  font-weight: 600;
+}
+.step-choice__legend-row dd {
+  color: var(--c-bar-fg-muted);
+  text-align: right;
+}
+@media (min-width: 48rem) {
+  .step-choice {
+    gap: 18px;
+  }
+  .step-choice__ask {
+    font-size: var(--text-h1);
+    line-height: var(--text-h1--line-height);
+  }
+}
+/* A short screen, a phone on its side: drawn closer, so all of it stays on the stage. */
+@media (max-height: 29.999rem) {
+  .step-choice {
+    gap: 4px;
+    padding: 44px 12px 4px;
+  }
+  /* No room for it: Next would land on the keys. */
+  .step-choice__reminder {
+    display: none;
+  }
+  .step-choice__ask,
+  .step-choice__says {
+    font-size: var(--text-body);
+    line-height: 1.4;
+  }
+  /* A two-line answer, not three, so Next stays clear of the keys. */
+  .step-choice__option {
+    font-size: var(--text-body);
+  }
+}
+@media (max-height: 29.999rem) and (min-width: 36rem) {
+  /* Wide and short: all the answers in one row, however many there are. */
+  .step-choice__options {
+    --gap: 6px;
+    flex-wrap: nowrap;
+    width: min(100%, 840px);
+  }
+  .step-choice__option {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

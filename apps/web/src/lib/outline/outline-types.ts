@@ -1,14 +1,15 @@
-import type { LessonExerciseId, ProgressionType } from '@motius/shared'
+import type { LessonExerciseId } from '@motius/shared'
 import type { LearningTopic } from '@/state/learning-store'
 
 /**
- * Where everything in the app is: nine categories, and what is in each.
+ * Where everything in the app is: ten categories, and what is in each.
  *
  * The nine are the mock's (new dashboard.png, 2026-10-12), in its order and
  * its words, and they took the place of the four there were — Songs, Lessons,
  * Explore, Practice. Each of the nine is laid out from the outline written for
- * it, and holds that and nothing else. The practice areas, which were filed
- * under them before the outlines were written, are in the bar's Practice.
+ * it, and holds that and nothing else. The tenth, Training Camp, is the
+ * user's (2026-12-02): its games are played on a section's stage, as a lesson
+ * is, and the bar along the bottom leads to it as Training.
  *
  * The dashboard, the pages and stages under it and the bar along the bottom
  * are all drawn from this one table, so they cannot disagree about what a
@@ -24,8 +25,7 @@ import type { LearningTopic } from '@/state/learning-store'
  * keys, however deep the outline goes. Each lesson keeps an address of its
  * own, which opens the stage on it.
  *
- * A section that is built says what it opens: one of the practice areas, or a
- * panel. A category with nothing in it has a page of its own that says so —
+ * A section that is built says what it opens: the songs, or its next lesson. A category with nothing in it has a page of its own that says so —
  * the place is there, with its name on it, before what goes in it is. No
  * lesson is written yet, and the list says so of each.
  *
@@ -61,25 +61,22 @@ export type CategoryId =
   | 'musical-expression'
   | 'musical-structure-and-styles'
   | 'practice-and-repertoire'
+  | 'training-camp'
   // On no card: the bar along the bottom leads to these.
   | 'lessons'
   | 'songs'
-  | 'practice'
   | 'progress'
   | 'search'
+
+/** The Training Camp games there are: each is played on its section's stage. */
+export type GameId = 'interval-rush'
 
 /** Drawn like the icon set's own: square, in the current color, at the size asked for. */
 type PlaceIcon = React.ComponentType<{ size?: number }>
 
 /** What a card opens, where what it is for has been built. */
 export type Opens =
-  | {
-      readonly kind: 'area'
-      readonly topic: LearningTopic
-      /** The type of progression, where the area is Progressions. */
-      readonly progression?: ProgressionType
-    }
-  | { readonly kind: 'panel'; readonly panel: 'fundamentals' }
+  | { readonly kind: 'area'; readonly topic: LearningTopic }
   /** The player's next unfinished lesson, in the course's order. */
   | { readonly kind: 'next-lesson' }
 
@@ -106,6 +103,10 @@ export interface Section extends Place {
    * introduction are content, loaded with its section (`loadLessons`).
    */
   readonly exercise?: LessonExerciseId
+  /** A Training Camp game, played on the stage in place of a lesson. */
+  readonly game?: GameId
+  /** Games that practice what it teaches, offered after its lessons. */
+  readonly games?: readonly GameId[]
   /** What is under it, where it is a page of cards itself. */
   readonly sections?: readonly Section[]
 }
@@ -143,6 +144,10 @@ interface Outline {
   readonly under?: readonly (string | Outline)[]
   /** A lesson that is written: what it plays. */
   readonly exercise?: LessonExerciseId
+  /** A game, in place of a lesson. */
+  readonly game?: GameId
+  /** Games, in Training Camp, that practice what it teaches (the user, 2026-12-03). */
+  readonly games?: readonly GameId[]
 }
 
 /**
@@ -158,7 +163,7 @@ export const outlined = (
   items: readonly (string | Outline)[],
 ): Section[] =>
   items.map((item) => {
-    const { label, id, description, under, exercise, ...own } =
+    const { label, id, description, under, exercise, game, games, ...own } =
       typeof item === 'string' ? { label: item } : item
     const look = { icon: own.icon ?? of.icon, accent: own.accent ?? of.accent }
     return {
@@ -167,6 +172,8 @@ export const outlined = (
       ...look,
       ...(description && { description }),
       ...(exercise && { exercise }),
+      ...(game && { game }),
+      ...(games && { games }),
       ...(under && { sections: outlined(look, under) }),
     }
   })

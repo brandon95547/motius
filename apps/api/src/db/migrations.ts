@@ -221,6 +221,21 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 8,
+    name: 'voice_words',
+    up: /* sql */ `
+      -- What a recording says, typed by an admin where no lesson holds its
+      -- words: a guide's line, or a narration nothing plays yet. By the file's
+      -- place in the web app's public folder: 'guide/<name>.mp3'.
+      CREATE TABLE voice_words (
+        file        TEXT PRIMARY KEY,
+        words       TEXT NOT NULL,
+        updated_at  TEXT NOT NULL,
+        updated_by  TEXT NOT NULL
+      );
+    `,
+  },
 ]
 
 /** Applies every migration newer than the file's current `user_version`. */

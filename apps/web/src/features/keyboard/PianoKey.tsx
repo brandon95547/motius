@@ -55,6 +55,35 @@ export const PianoKey = React.memo(function PianoKey({
   const hit = useLearningStore((state) => state.hits[note])
   const falling = useViewStore((state) => state.stageView === 'falling')
   const label = noteName(note)
+
+  // A key lit or let go is followed, two frames later, by a change no one can
+  // see (`data-nudge`: a shade fainter for one frame). Some screens (an
+  // Intel MacBook Pro's, filmed doing it) sleep while nothing on them changes,
+  // and wake without showing the change that woke them: a key lit by a lesson
+  // while the student sat still came on only as it went out, or not at all.
+  // The second change brings the first through. Not on the first drawing.
+  const button = React.useRef<HTMLButtonElement>(null)
+  const lit = Boolean(active)
+  const drawn = React.useRef(false)
+  React.useEffect(() => {
+    const key = button.current
+    if (!drawn.current || !key) {
+      drawn.current = true
+      return
+    }
+    const frames: number[] = []
+    const after = (then: () => void) => frames.push(requestAnimationFrame(then))
+    after(() =>
+      after(() => {
+        key.dataset.nudge = ''
+        after(() => delete key.dataset.nudge)
+      }),
+    )
+    return () => {
+      for (const frame of frames) cancelAnimationFrame(frame)
+      delete key.dataset.nudge
+    }
+  }, [lit])
   // Middle C is the one landmark every player navigates from.
   const isAnchor = note === 60
 
@@ -66,9 +95,12 @@ export const PianoKey = React.memo(function PianoKey({
    * on notes, every white key carries its name (the black keys' are above the
    * keyboard, `NoteNamesAbove`): the exercise's spelling where it names the key
    * by a letter, its own letter otherwise: C, with no octave number, and
-   * middle C in bolder ink.
+   * middle C in bolder ink. A key counted in a question's answer shows its
+   * count instead.
    */
   const keyText = ((): { text: string; anchor?: boolean } | null => {
+    // A question's answer, whatever the labels are set to.
+    if (annotation?.count) return { text: annotation.count }
     if (keyLabels === 'off' || keyLabels === 'fingers') return null
     if (keyLabels === 'degrees') return annotation?.degree ? { text: annotation.degree } : null
     const spelled = annotation?.label && /^[A-G]/.test(annotation.label) ? annotation.label : null
@@ -90,6 +122,7 @@ export const PianoKey = React.memo(function PianoKey({
 
   return (
     <button
+      ref={button}
       type="button"
       // A key is not a toggle: aria-pressed would say it stays down. `data-active`
       // drives the paint, and the live region in the keyboard announces notes.
@@ -100,7 +133,6 @@ export const PianoKey = React.memo(function PianoKey({
       data-role={annotation?.role}
       data-hit={active && falling && hit ? (hit.hand ?? 'right') : undefined}
       data-hand={falling ? annotation?.hand : undefined}
-      data-group={annotation?.group}
       className={black ? 'piano-key piano-key--black' : 'piano-key piano-key--white'}
       style={style}
       onPointerDown={(event) => onPress(note, event)}

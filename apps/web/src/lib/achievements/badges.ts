@@ -1,8 +1,12 @@
 import type { Run } from '@motius/shared'
 import {
   Compass,
+  Crown,
   Flame,
   Footprints,
+  Gem,
+  Mountain,
+  ShieldCheck,
   Medal,
   Music,
   Piano,
@@ -12,6 +16,7 @@ import {
   Target,
   Trophy,
   Type,
+  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import { writtenLessons } from '@/lib/outline/outline'
@@ -26,7 +31,9 @@ import { anyWeekReached, type Streak } from './habits'
  *
  * Course badges (`course-…`) count the lessons — a chapter's, or a whole
  * section's, which is gold; habit badges (`habit-…`) count practice of any kind. A course badge for a part of the course with no
- * written lesson yet is not offered.
+ * written lesson yet is not offered. Game badges (`game-…`) are Training
+ * Camp's own (the user, 2026-12-02): drawn apart, and shelved apart, from the
+ * rest, and counted from the games' runs.
  */
 
 export interface BadgeContext {
@@ -54,6 +61,8 @@ export interface Badge {
    * steps; every other badge is the lessons' violet.
    */
   readonly gold?: boolean
+  /** A Training Camp game's badge: a hexagon in teal, on a shelf of its own. */
+  readonly game?: boolean
   /**
    * The lessons it asks to be played well, and how well: a lesson under
    * `prefix` counts toward it only at `accuracy` or better. A lesson's results
@@ -99,6 +108,15 @@ const count = (have: number, need: number): BadgeProgress => ({
 
 const LAYOUT = 'piano-foundations/keyboard-layout'
 
+/** The most any game run reached of one of its scores: its best wave, its longest run. */
+const bestGame =
+  (score: 'score' | 'wave' | 'bestRun' | 'flawless', need: number) =>
+  ({ runs }: BadgeContext): BadgeProgress =>
+    count(
+      Math.max(0, ...runs.map((run) => (run.kind === 'game' ? (run.game?.[score] ?? 0) : 0))),
+      need,
+    )
+
 export const BADGES: readonly Badge[] = [
   {
     id: 'course-first-steps',
@@ -136,6 +154,47 @@ export const BADGES: readonly Badge[] = [
     gold: true,
     mastery: { prefix: LAYOUT, accuracy: MASTERY_ACCURACY },
     progress: masterAll(LAYOUT),
+  },
+  {
+    id: 'game-first-shatter',
+    name: 'First Shatter',
+    takes: 'Clear the first wave of Interval Rush.',
+    icon: Gem,
+    game: true,
+    // Clearing a wave puts the game on the next.
+    progress: (context) => count(bestGame('wave', 2)(context).have >= 2 ? 1 : 0, 1),
+  },
+  {
+    id: 'game-chain-reaction',
+    name: 'Chain Reaction',
+    takes: 'Shatter 25 cubes in a row.',
+    icon: Zap,
+    game: true,
+    progress: bestGame('bestRun', 25),
+  },
+  {
+    id: 'game-flawless',
+    name: 'Flawless',
+    takes: 'Clear a wave of Interval Rush without losing a life.',
+    icon: ShieldCheck,
+    game: true,
+    progress: bestGame('flawless', 1),
+  },
+  {
+    id: 'game-survivor',
+    name: 'Survivor',
+    takes: 'Reach wave 10 of Interval Rush.',
+    icon: Mountain,
+    game: true,
+    progress: bestGame('wave', 10),
+  },
+  {
+    id: 'game-high-scorer',
+    name: 'High Scorer',
+    takes: 'Score 10,000 in one game of Interval Rush.',
+    icon: Crown,
+    game: true,
+    progress: (context) => count(bestGame('score', 10_000)(context).have >= 10_000 ? 1 : 0, 1),
   },
   {
     id: 'habit-warming-up',

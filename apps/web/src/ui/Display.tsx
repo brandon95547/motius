@@ -20,17 +20,23 @@ export function Chip({
   children,
   tone = 'neutral',
   icon,
+  size = 'sm',
   className,
 }: {
   children: React.ReactNode
   tone?: Tone
   icon?: React.ReactNode
+  /** A small tag, or a larger pill that names what a dialog is about. */
+  size?: 'sm' | 'md'
   className?: string
 }) {
   return (
     <span
       className={cn(
-        'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 text-label-sm',
+        'inline-flex shrink-0 items-center gap-1.5 border',
+        size === 'sm'
+          ? 'h-6 rounded-[var(--radius-sm)] px-2 text-label-sm'
+          : 'h-8 rounded-full px-3.5 text-label',
         chipTone[tone],
         className,
       )}

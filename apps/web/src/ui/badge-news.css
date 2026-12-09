@@ -1,0 +1,60 @@
+/* After a lesson or a game (`BadgeNews.tsx`): the badge it earned, revealed,
+   or the one to aim for next. */
+.badge-news {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--c-dash-card-edge);
+  border-radius: var(--radius-lg);
+}
+.badge-news[data-earned='true'] {
+  border-color: var(--c-lessons);
+  background-color: var(--c-badge-locked);
+}
+.badge-news__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* 15px, as every dialog's smaller text (the user, 2026-11-23). */
+  font-size: var(--text-ui);
+  line-height: var(--text-body--line-height);
+  color: var(--ds-fg-secondary);
+}
+.badge-news__title {
+  font-weight: 600;
+  color: var(--ds-fg);
+}
+.badge-news[data-earned='true'] .badge-news__title {
+  color: var(--c-lessons);
+}
+.badge-news[data-challenge='true'] {
+  border-color: var(--c-badge-gold-deep);
+}
+.badge-news[data-challenge='true'] .badge-news__title {
+  color: var(--c-badge-gold);
+}
+.badge-news[data-gold='true'] {
+  border-color: var(--c-badge-gold);
+}
+.badge-news[data-gold='true'] .badge-news__title {
+  color: var(--c-badge-gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .badge-news__badge {
+    animation: badge-reveal 700ms var(--ease-emphasized) both;
+  }
+}
+@keyframes badge-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12) rotate(3deg);
+  }
+  to {
+    transform: none;
+  }
+}

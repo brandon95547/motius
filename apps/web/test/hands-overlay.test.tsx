@@ -162,6 +162,33 @@ describe('the hands over the keys', () => {
     expect(finger(container, 'right', 3).x).toBeCloseTo(keyX(66), 3)
   })
 
+  it('fades a waiting hand out of the way of the other playing over its keys, and back when it has them again', () => {
+    const { container } = open([
+      // The right hand on C, E and G; then the left hand's thumb on that C,
+      // where the right hand waits; then the right hand up a fifth, clear of it.
+      note(60, 0, 1000, 'right', 1),
+      note(64, 0, 1000, 'right', 3),
+      note(67, 0, 1000, 'right', 5),
+      note(60, 1000, 1000, 'left', 1),
+      note(67, 2000, 1000, 'right', 1),
+    ])
+    expect(hand(container, 'right').dataset.aside).not.toBe('true')
+
+    act(() => useSongStore.getState().advance(1))
+    expect(hand(container, 'right').dataset.aside).toBe('true')
+    expect(hand(container, 'left').dataset.aside).not.toBe('true')
+
+    act(() => useSongStore.getState().advance(1))
+    expect(hand(container, 'right').dataset.aside).not.toBe('true')
+    expect(hand(container, 'left').dataset.aside).not.toBe('true')
+  })
+
+  it('leaves both hands drawn where both are playing', () => {
+    const { container } = open(fingered)
+    expect(hand(container, 'left').dataset.aside).not.toBe('true')
+    expect(hand(container, 'right').dataset.aside).not.toBe('true')
+  })
+
   it('draws only the hand being played', () => {
     const { container } = open(fingered, { part: 'right' })
     expect(hand(container, 'right').style.display).toBe('')

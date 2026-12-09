@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { LEAD_IN_BEATS, ON_TIME_MS, stepAtBeat, type ExerciseTimeline } from '@motius/shared'
+import { challengeWaiting } from '@/state/challenges'
 import { fallingClock, useFallingStore } from '@/state/falling-store'
 import { learningActions, useLearningStore } from '@/state/learning-store'
 
@@ -9,8 +10,11 @@ import { learningActions, useLearningStore } from '@/state/learning-store'
  *
  * The position is a beat — the one at the keys right now — written straight
  * onto the track as a transform, never rendered. What moves it follows the mode:
- * - **Learn** (wait mode): the music goes on at the tempo until the step being
- *   asked for reaches the keys, and waits there until it is played.
+ * - **Learn** (wait mode): the step being asked for falls to the keys in a
+ *   moment (`LEARN_FALL_MS`), whatever the tempo, and waits there until it is
+ *   played. Learn is not about time, so a player who plays quickly never waits
+ *   for the music: what they play counts at once, and the music catches up.
+ *   A lesson of questions in Practice waits too, but at the tempo.
  * - **Practice**: the music goes on at the tempo whatever is played. A step
  *   that goes by unplayed is missed, and where each played step was played is
  *   kept, to judge it against its beat.
@@ -28,6 +32,17 @@ import { learningActions, useLearningStore } from '@/state/learning-store'
 
 /** Practice starts this many beats before the first note reaches the keys. */
 const LEAD_IN = LEAD_IN_BEATS
+
+/**
+ * How long Learn's next step takes to reach the keys, from wherever the music
+ * stands: quick enough that a player never waits for it, slow enough to be
+ * seen falling, so it is clear where it lands (the user, 2026-12-03; slowed
+ * from 330 ms at their asking).
+ */
+export const LEARN_FALL_MS = 500
+
+/** Fast, then settling: a fall that slows into the keys, where it waits. */
+const easeOut = (t: number) => 1 - (1 - t) ** 3
 
 export interface FallingClock {
   /** Move the music by this many beats, holding it there: a drag or a scroll. */
@@ -52,6 +67,8 @@ export function useFallingClock(
   const origin = React.useRef({ beat: 0, ms: 0 })
   const moving = React.useRef(false)
   const counted = React.useRef(0)
+  // Learn's fall to the step asked for: from where, to where, since when.
+  const fall = React.useRef({ step: -1, from: 0, to: 0, ms: 0 })
 
   const starts = timeline?.stepStarts
   const last = starts ? starts[starts.length - 1]! : 0
@@ -100,6 +117,18 @@ export function useFallingClock(
     runFrom(practice ? starts[step]! - LEAD_IN : starts[step]!)
   }, [status, runs, mode, starts, stepAt, runFrom])
 
+  // Sent to a step from outside the field (a challenge's dot): the music goes
+  // there at once, back or forward, and the run goes on from it.
+  const sentTo = useFallingStore((state) => state.sentTo)
+  React.useEffect(() => {
+    if (sentTo === null || !starts) return
+    useFallingStore.setState({ sentTo: null })
+    useFallingStore.getState().clearPlayed()
+    counted.current = sentTo
+    fall.current.step = -1
+    runFrom(starts[sentTo] ?? 0)
+  }, [sentTo, starts, runFrom])
+
   // Going on after a pause, from anywhere that paused it (a tap, Space, the
   // bar's button): Practice's clock picks up exactly where the music stood.
   const paused = useFallingStore((state) => state.paused)
@@ -127,9 +156,13 @@ export function useFallingClock(
       const elapsed = (time - then) / beatMs
       then = time
       const learning = useLearningStore.getState()
-      const { paused } = useFallingStore.getState()
+      // A challenge waiting to begin holds the music as a pause does.
+      const paused = useFallingStore.getState().paused || challengeWaiting()
       const at = learning.session.stepIndex
       let now = fallingClock.now
+      // Held still (paused, dragged, a challenge waiting): Learn's fall starts
+      // again from where the music stands once it goes on.
+      if (paused || moving.current) fall.current.step = -1
 
       if (learning.demoStepIndex !== null) {
         const from = starts[learning.demoStepIndex] ?? 0
@@ -150,6 +183,16 @@ export function useFallingClock(
             if (now <= passed) break
             learning.missStep()
           }
+        } else if (learning.mode === 'learn') {
+          const due = starts[at] ?? 0
+          const f = fall.current
+          // A new step asked for (one played, or the run moved): fall to it
+          // from where the music stands, however far that is.
+          if (f.step !== at || f.to !== due)
+            fall.current = { step: at, from: now, to: due, ms: time }
+          const { from, to, ms } = fall.current
+          const t = Math.min(1, (time - ms) / LEARN_FALL_MS)
+          now = from >= to ? from : from + (to - from) * easeOut(t)
         } else {
           const due = starts[at] ?? 0
           now = now >= due ? now : Math.min(now + elapsed, due)

@@ -18,6 +18,7 @@ import { authPlugin, requireAccount } from './plugins/auth.js'
 import { googleVerifier, type VerifyGoogleCredential } from './clients/google.js'
 import { authRoutes } from './routes/auth.js'
 import { lessonRoutes } from './routes/lessons.js'
+import { voiceRoutes } from './routes/voices.js'
 import { runRoutes } from './routes/runs.js'
 import { goalRoutes } from './routes/goals.js'
 import { healthRoutes } from './routes/health.js'
@@ -185,6 +186,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}): Promise<Fast
         await signedIn.register(lessonRoutes)
         await signedIn.register(runRoutes, { bodyLimit: config.runsBodyLimitBytes })
         await signedIn.register(goalRoutes)
+        await signedIn.register(voiceRoutes)
       })
     },
     { prefix: API_PREFIX },

@@ -1,0 +1,20 @@
+/* A finished run's facts, a row each (FactList.tsx). */
+.fact-list {
+  align-self: stretch;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-lg);
+}
+.fact-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Snug, so four facts and two cards fit a results dialog unscrolled. */
+  padding: 9px 16px;
+}
+.fact-list li + li {
+  border-top: 1px solid var(--ds-border-subtle);
+}
+.fact-list svg {
+  flex: none;
+  color: var(--ds-accent-text);
+}

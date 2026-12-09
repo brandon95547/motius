@@ -170,3 +170,44 @@ describe('the badges', () => {
     expect(challengeFor('rhythm-and-timing/x', short, badgesOf(context(short)))).toBeNull()
   })
 })
+
+describe('Training Camp’s badges', () => {
+  const game = (score: number, wave: number, bestRun: number, flawless: number) =>
+    run(on(16), {
+      kind: 'game',
+      key: 'training-camp/intervals/interval-shatter',
+      mode: 'practice',
+      bpm: undefined,
+      game: { score, wave, bestRun, flawless },
+    })
+  const statusOf = (runs: Run[], id: string) =>
+    badgesOf({ runs, scored: runs, streak: streakOf(runs, on(16)), weeklyGoal: null }).find(
+      (status) => status.badge.id === id,
+    )!
+
+  it('are a game’s own, counted from the games played', () => {
+    const none = badgesOf({ runs: [], scored: [], streak: streakOf([], on(16)), weeklyGoal: null })
+    const games = none.filter((status) => status.badge.game)
+    expect(games.map((status) => status.badge.name)).toEqual([
+      'First Shatter',
+      'Chain Reaction',
+      'Flawless',
+      'Survivor',
+      'High Scorer',
+    ])
+    expect(games.every((status) => !status.earned)).toBe(true)
+    // A lesson's run counts toward none of them.
+    expect(statusOf([lesson('piano-foundations/x')], 'game-first-shatter').earned).toBe(false)
+  })
+
+  it('earns each by the best of any game: a wave cleared, a run, a clean wave, wave 10, a score', () => {
+    const runs = [game(1200, 2, 12, 0), game(10_400, 7, 26, 1)]
+    expect(statusOf(runs, 'game-first-shatter').earned).toBe(true)
+    expect(statusOf(runs, 'game-chain-reaction').earned).toBe(true)
+    expect(statusOf(runs, 'game-flawless').earned).toBe(true)
+    expect(statusOf(runs, 'game-survivor').progress).toEqual({ have: 7, need: 10 })
+    expect(statusOf(runs, 'game-high-scorer').earned).toBe(true)
+    // Ended on the first wave: nothing cleared yet.
+    expect(statusOf([game(300, 1, 3, 0)], 'game-first-shatter').earned).toBe(false)
+  })
+})

@@ -57,13 +57,16 @@ const NO_KEYS: readonly (number | null)[] = [null, null, null, null, null]
 const LEAD_MS = 110
 /** How long a hand takes to settle on a step it is shown rather than played. */
 const SETTLE_MS = 140
+/** A palm's width at rest, in white keys. */
+const PALM = 4.4
+
 /** A keyframe on the very moment asked about has begun. */
 const EDGE_MS = 0.5
 
 /** What a finger is doing: on a key that is down, on its way to one or showing one, or neither. */
 type FingerState = 'down' | 'ready' | 'idle'
 
-/** A hand as the numbers that draw it, in pixels: each finger's tip and root, then the palm. */
+/** A hand as the numbers that draw it, in pixels: each finger's tip and root, then the palm's middle and width. */
 type Numbers = number[]
 
 interface View {
@@ -85,6 +88,8 @@ interface View {
   shape: HandKeyframe | null
   /** The keys its fingers are going to or showing, which is none of them while it rests. */
   going: readonly (number | null)[]
+  /** How far across the keys it reaches where it is going, in pixels: its left and right edges. */
+  reach: readonly [number, number] | null
 }
 
 /** What the hands follow: each hand's keyframes, and where the music is in them. */
@@ -223,6 +228,7 @@ function Hands({ source, layout }: { source: HandsSource; layout: KeyboardLayout
         takesMs: 0,
         shape: null,
         going: NO_KEYS,
+        reach: null,
       }
       // Sized to the keys they are over: a finger is a little narrower than a
       // white key, and the thumb the widest of them.
@@ -232,7 +238,6 @@ function Hands({ source, layout }: { source: HandsSource; layout: KeyboardLayout
         finger.skin.setAttribute('stroke-width', String(Math.max(1, wide - 3)))
         finger.tip.setAttribute('r', String(unit * 0.16))
       }
-      views[hand].palm.setAttribute('width', String(unit * 4.4))
       views[hand].palm.setAttribute('height', String(size.height))
       views[hand].palm.setAttribute('rx', String(unit * 1.1))
     }
@@ -250,6 +255,8 @@ function Hands({ source, layout }: { source: HandsSource; layout: KeyboardLayout
         ]),
         x(pose.palmX),
         y(pose.palmY),
+        // As wide as the hand is stretched.
+        unit * PALM * pose.spread,
       ]
     }
 
@@ -271,7 +278,8 @@ function Hands({ source, layout }: { source: HandsSource; layout: KeyboardLayout
         finger.tip.setAttribute('cx', String(tipX))
         finger.tip.setAttribute('cy', String(tipY))
       }
-      view.palm.setAttribute('x', String(at[20]! - unit * 2.2))
+      view.palm.setAttribute('width', String(at[22]!))
+      view.palm.setAttribute('x', String(at[20]! - at[22]! / 2))
       view.palm.setAttribute('y', String(at[21]! - unit * 0.35))
     }
 
@@ -327,9 +335,21 @@ function Hands({ source, layout }: { source: HandsSource; layout: KeyboardLayout
       }
     }
 
+    /** How far across the keys a hand drawn with these numbers reaches: its fingers and its palm. */
+    const reachOf = (at: Numbers): [number, number] => {
+      const tips = FINGERS.map((_, index) => at[index * 4]!)
+      const palm = at[22]! / 2
+      const finger = unit * 0.35
+      return [
+        Math.min(Math.min(...tips) - finger, at[20]! - palm),
+        Math.max(Math.max(...tips) + finger, at[20]! + palm),
+      ]
+    }
+
     /** Where each hand is to be, from where the music has got to. */
     const place = () => {
       const { nowMs, sounding, leadMs, part } = source.at()
+      const playing: Record<Hand, boolean> = { left: false, right: false }
 
       for (const hand of HANDS) {
         const view = views[hand]
@@ -342,10 +362,32 @@ function Hands({ source, layout }: { source: HandsSource; layout: KeyboardLayout
         const shape = shapeAt(timeline, ahead)
         if (!shape) continue
         view.going = timeline[ahead]?.keys ?? NO_KEYS
+        playing[hand] = view.going.some((key) => key !== null)
         if (shape !== view.shape) {
           view.shape = shape
-          moveTo(view, numbers(shape.keys, hand), sounding ? LEAD_MS : SETTLE_MS)
+          const target = numbers(shape.keys, hand)
+          view.reach = reachOf(target)
+          moveTo(view, target, sounding ? LEAD_MS : SETTLE_MS)
         }
+      }
+
+      // A hand with nothing to play waits where it last played; where the
+      // other hand comes to play over those keys, the waiting one fades out
+      // until it has the keys to itself again, rather than the two drawn one
+      // on the other (Octaves, the user, 2026-12-07).
+      for (const hand of HANDS) {
+        const view = views[hand]
+        const other = views[hand === 'left' ? 'right' : 'left']
+        const shown = (h: View) => h.group.style.display !== 'none' && h.reach !== null
+        const aside =
+          !playing[hand] &&
+          playing[hand === 'left' ? 'right' : 'left'] &&
+          shown(view) &&
+          shown(other) &&
+          view.reach![0] < other.reach![1] &&
+          other.reach![0] < view.reach![1]
+        if ((view.group.dataset.aside === 'true') !== aside)
+          view.group.dataset.aside = String(aside)
       }
       mark()
     }

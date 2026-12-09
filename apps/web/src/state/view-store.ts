@@ -42,9 +42,10 @@ function storedHands(): boolean {
   try {
     const value =
       globalThis.localStorage?.getItem(HANDS_KEY) ?? globalThis.localStorage?.getItem(OLD_HANDS_KEY)
-    return value === 'on'
+    // On unless turned off (the user, 2026-11-29).
+    return value !== 'off'
   } catch {
-    return false
+    return true
   }
 }
 

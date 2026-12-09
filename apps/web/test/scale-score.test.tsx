@@ -1,15 +1,15 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_SCALE_SPEC, staffFor } from '@motius/shared'
+import { staffFor, type Exercise, type Hand } from '@motius/shared'
 import { useLearningStore } from '@/state/learning-store'
 import { useKeyboardStore } from '@/state/keyboard-store'
 import { STAFF_BANDS, STAFF_START } from '@/features/staff/staff-frame'
 
 /**
- * The Scales tab writes the scale out.
+ * The staff writes the exercise out.
  *
  * It used to draw only what was sounding, so the staff stood empty until a key
- * went down and a player never saw the scale as it is printed. These pin what
+ * went down and a player never saw a scale as it is printed. These pin what
  * the page must say: every note of the exercise, in its own key and spelling,
  * on its own hand's staff, with the reading states following the same position
  * the keyboard does.
@@ -65,11 +65,50 @@ const litSteps = (root: HTMLElement) =>
   drawnSteps(root).flatMap((step, i) => (step.querySelector('[data-sounding="true"]') ? [i] : []))
 const label = (root: HTMLElement) => root.querySelector('svg.staff')?.getAttribute('aria-label')
 
+/** Major-scale steps from a tonic, in semitones. */
+const MAJOR = [0, 2, 4, 5, 7, 9, 11, 12]
+const C_NAMES = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B' }
+
+/**
+ * A scale written by hand, for what no lesson plays yet: a flat key, a left
+ * hand above middle C, both hands at once. Each step is `notes`, one per hand
+ * in `hands`, a beat long.
+ */
+function written(
+  steps: readonly (readonly number[])[],
+  hands: readonly Hand[],
+  pitchNames: Readonly<Record<number, string>>,
+  keyFifths = 0,
+): Exercise {
+  return {
+    id: 'test:written',
+    kind: 'exercise',
+    title: 'Written',
+    subtitle: '',
+    steps: steps.map((notes, i) => ({
+      id: `step-${i}`,
+      notes,
+      fingers: hands.map((hand) => ({ finger: 1, hand })),
+      label: notes.map((note) => pitchNames[note % 12]).join(' + '),
+    })),
+    pitchClasses: Object.keys(pitchNames).map(Number),
+    rootPitchClass: steps[0]![0]! % 12,
+    pitchNames,
+    notes: steps.flat(),
+    keyFifths,
+    facts: [],
+    fingerings: [],
+    defaultBpm: 72,
+  }
+}
+const put = (exercise: Exercise) => act(() => useLearningStore.setState({ exercise }))
+
 beforeEach(() => {
   signatures.length = 0
   useLearningStore.setState({ autoTempo: false })
-  store().setTopic('scales')
-  store().updateSpec(DEFAULT_SCALE_SPEC)
+  // A through G with the left hand, then on up to A with the right: no metre, a beat a note.
+  store().setLesson('notes-a-through-g')
+  store().setTopic('lesson')
   store().setMode('learn')
 })
 afterEach(() => {
@@ -77,13 +116,13 @@ afterEach(() => {
   useKeyboardStore.getState().panic()
 })
 
-describe('the scale on the staff', () => {
+describe('the exercise on the staff', () => {
   it('writes out every note of the exercise, before anything is played', () => {
     const { container } = render(<ScaleScore />)
-    // A natural minor, right hand, two octaves up: fifteen notes.
+    // A to G in the left hand, A to A in the right: sixteen notes.
     expect(drawnSteps(container)).toHaveLength(store().exercise!.steps.length)
-    expect(drawnSteps(container)).toHaveLength(15)
-    expect(label(container)).toContain('A B C D E F G A B C D E F G A')
+    expect(drawnSteps(container)).toHaveLength(16)
+    expect(label(container)).toContain('A B C D E F G A A B C D E F G A')
   })
 
   it('marks your place the way the keyboard does, and moves with you', () => {
@@ -99,10 +138,10 @@ describe('the scale on the staff', () => {
     expect(rolesOf(container).slice(0, 3)).toEqual(['played', 'target', 'upcoming'])
   })
 
-  it('lights any note of the scale you hold, however far from your place', () => {
+  it('lights any note of the exercise you hold, however far from your place', () => {
     const { container } = render(<ScaleScore />)
     const steps = store().exercise!.steps
-    // The second octave's E: well past the handful after your place, before
+    // The right hand's D: well past the handful after your place, before
     // Start has been pressed.
     const far = steps[11]!.notes[0]!
     act(() => useKeyboardStore.getState().noteOn(far, 90, 'midi'))
@@ -112,7 +151,7 @@ describe('the scale on the staff', () => {
     expect(litSteps(container)).toEqual([])
   })
 
-  it('in Explore, writes the whole scale plainly and claims no place in it', () => {
+  it('in Explore, writes the whole exercise plainly and claims no place in it', () => {
     act(() => store().setMode('listen'))
     const { container } = render(<ScaleScore />)
     expect(new Set(rolesOf(container))).toEqual(new Set(['ahead']))
@@ -120,7 +159,14 @@ describe('the scale on the staff', () => {
   })
 
   it('writes it in its own key, spelled the way that key spells it', () => {
-    act(() => store().updateSpec({ rootPitchClass: 3, scaleTypeId: 'major' }))
+    put(
+      written(
+        MAJOR.map((step) => [63 + step]),
+        ['right'],
+        { 3: 'E♭', 5: 'F', 7: 'G', 8: 'A♭', 10: 'B♭', 0: 'C', 2: 'D' },
+        -3,
+      ),
+    )
     const { container } = render(<ScaleScore />)
     // E♭ major: three flats up front, and A♭ rather than G♯ in the notes.
     expect(signatures.at(-1)).toBe(-3)
@@ -128,7 +174,15 @@ describe('the scale on the staff', () => {
   })
 
   it('puts a left-hand scale on the bass staff, even where it climbs past middle C', () => {
-    act(() => store().updateSpec({ hand: 'left' }))
+    // C major from the C below middle C to the C above it.
+    put(
+      written(
+        [...MAJOR, ...MAJOR.slice(1).map((step) => step + 12)].map((step) => [48 + step]),
+        ['left'],
+        C_NAMES,
+      ),
+    )
+    expect(store().exercise!.notes.some((note) => note > 60)).toBe(true)
     const steps = scaleSteps(store().exercise!)
     const notes = steps.flatMap((step) => step.notes)
     expect(notes.every((note) => note.hand === 'left')).toBe(true)
@@ -136,7 +190,13 @@ describe('the scale on the staff', () => {
   })
 
   it('writes both hands as a grand staff: the left in the bass, the right in the treble', () => {
-    act(() => store().updateSpec({ hand: 'both' }))
+    put(
+      written(
+        MAJOR.map((step) => [48 + step, 60 + step]),
+        ['left', 'right'],
+        C_NAMES,
+      ),
+    )
     const steps = scaleSteps(store().exercise!)
     for (const step of steps) {
       // One beat, two notes — struck together, not one after the other.
@@ -150,7 +210,7 @@ describe('the scale on the staff', () => {
     expect(drawnSteps(container)).toHaveLength(store().exercise!.steps.length)
   })
 
-  it('prints the scale plainly: bar lines, but no metre, no bar numbers and no fingering', () => {
+  it('prints an exercise with no metre plainly: bar lines, but no metre, no bar numbers and no fingering', () => {
     const { container } = render(<ScaleScore />)
     expect(container.querySelector('.staff__time')).toBeNull()
     expect(container.querySelector('.staff__bar-number')).toBeNull()

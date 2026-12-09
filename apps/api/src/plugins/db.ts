@@ -7,6 +7,7 @@ import { LessonSettingsRepository } from '../repositories/lesson-settings-reposi
 import { RunRepository } from '../repositories/run-repository.js'
 import { SongCategoryRepository } from '../repositories/song-category-repository.js'
 import type { Warn } from '../repositories/stored-json.js'
+import { VoiceWordsRepository } from '../repositories/voice-words-repository.js'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -16,6 +17,7 @@ declare module 'fastify' {
     lessonSettings: LessonSettingsRepository
     runs: RunRepository
     songCategories: SongCategoryRepository
+    voiceWords: VoiceWordsRepository
   }
 }
 
@@ -45,6 +47,7 @@ export const dbPlugin = fp<DbPluginOptions>(
     app.decorate('lessonSettings', new LessonSettingsRepository(db))
     app.decorate('runs', new RunRepository(db, warn))
     app.decorate('songCategories', new SongCategoryRepository(db, warn))
+    app.decorate('voiceWords', new VoiceWordsRepository(db))
 
     app.addHook('onClose', async () => {
       db.close()

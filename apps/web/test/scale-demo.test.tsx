@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_SCALE_SPEC, loadLessons } from '@motius/shared'
+import { loadLessons, type ExerciseStep } from '@motius/shared'
 import { useLearningStore } from '@/state/learning-store'
 import { useKeyboardStore } from '@/state/keyboard-store'
 
@@ -37,8 +37,9 @@ beforeEach(() => {
   noteOn.mockClear()
   noteOff.mockClear()
   useKeyboardStore.getState().panic()
-  useLearningStore.getState().setTopic('scales')
-  useLearningStore.getState().updateSpec(DEFAULT_SCALE_SPEC)
+  // A through G and on to A: one note a beat, each with its finger.
+  useLearningStore.getState().setLesson('notes-a-through-g')
+  useLearningStore.getState().setTopic('lesson')
   // The demonstration follows the tempo control, so every test pins it: a beat
   // a second makes the arithmetic below readable.
   useLearningStore.getState().setTargetBpm(60)
@@ -47,6 +48,18 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
 })
+
+/** The lesson, rewritten for what no lesson plays yet: each step through `change`, `count` of them. */
+const rewrite = (change: (step: ExerciseStep) => Partial<ExerciseStep>, count?: number) => {
+  const exercise = useLearningStore.getState().exercise!
+  const steps = Array.from({ length: count ?? exercise.steps.length }, (_, i) => {
+    const step = exercise.steps[i % exercise.steps.length]!
+    return { ...step, id: `step-${i}`, ...change(step) }
+  })
+  useLearningStore.setState({
+    exercise: { ...exercise, steps, notes: steps.flatMap((step) => step.notes) },
+  })
+}
 
 describe('scale demo', () => {
   it('walks the exercise in order, one note at a time', () => {
@@ -91,7 +104,7 @@ describe('scale demo', () => {
     act(() => void vi.advanceTimersByTime(1090))
     expect(sounded().length).toBe(5)
 
-    // It carried on up the scale rather than going back to the first note.
+    // It carried on through the lesson rather than going back to the first note.
     expect(sounded()).toEqual(useLearningStore.getState().exercise!.notes.slice(0, 5))
     expect(result.current.status).toBe('playing')
   })
@@ -131,7 +144,14 @@ describe('scale demo', () => {
   })
 
   it('plays staccato octaves short, and both notes of each', () => {
-    useLearningStore.getState().updateSpec({ texture: 'staccato-octaves', octaves: 1 })
+    const plain = useLearningStore.getState().exercise!
+    rewrite((step) => ({
+      notes: [step.notes[0]!, step.notes[0]! + 12],
+      fingers: [step.fingers[0]!, { ...step.fingers[0]!, finger: 5 }],
+    }))
+    useLearningStore.setState({
+      exercise: { ...useLearningStore.getState().exercise!, staccato: true },
+    })
     const { result } = mount()
     act(() => result.current.toggle())
     const first = useLearningStore.getState().exercise!.steps[0]!.notes
@@ -143,9 +163,9 @@ describe('scale demo', () => {
     act(() => void vi.advanceTimersByTime(500))
     expect(litKeys()).toEqual([])
 
-    // The same scale in single notes is still sounding at that point.
+    // The same notes, single and played legato, are still sounding at that point.
     act(() => result.current.stop())
-    act(() => useLearningStore.getState().updateSpec({ texture: 'single' }))
+    act(() => useLearningStore.setState({ exercise: plain }))
     act(() => result.current.toggle())
     act(() => void vi.advanceTimersByTime(500))
     expect(litKeys()).toHaveLength(1)
@@ -222,8 +242,8 @@ describe('scale demo guidance', () => {
 })
 
 describe('scale demo, where a step is not a beat', () => {
-  it('plays four notes to the beat when the scale is in semiquavers', () => {
-    useLearningStore.getState().updateSpec({ notesPerBeat: 4 })
+  it('plays four notes to the beat when the exercise is in semiquavers', () => {
+    rewrite(() => ({ beats: 1 / 4 }))
     const { result } = mount()
     act(() => result.current.toggle())
     // 60 BPM: a beat a second, so a note every quarter of one.
@@ -231,11 +251,10 @@ describe('scale demo, where a step is not a beat', () => {
     expect(sounded().length).toBe(4)
     act(() => void vi.advanceTimersByTime(1000))
     expect(sounded().length).toBe(8)
-    useLearningStore.getState().updateSpec({ notesPerBeat: undefined })
   })
 
   it('keeps to the beat rather than drifting later with every note', () => {
-    useLearningStore.getState().updateSpec({ notesPerBeat: 4, octaves: 2, direction: 'up-down' })
+    rewrite(() => ({ beats: 1 / 4 }), 29)
     const { result } = mount()
     act(() => result.current.toggle())
     // 28 semiquavers are exactly seven beats: the 29th note is due at 7000ms,
@@ -244,7 +263,6 @@ describe('scale demo, where a step is not a beat', () => {
     expect(sounded().length).toBe(28)
     act(() => void vi.advanceTimersByTime(20))
     expect(sounded().length).toBe(29)
-    useLearningStore.getState().updateSpec({ notesPerBeat: undefined, direction: 'up' })
   })
 
   it('starts the click again from beat one, and comes in with it', () => {

@@ -1,0 +1,56 @@
+/* Names over their keys (`KeyChart.tsx`), in a lesson's introduction. */
+.key-chart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.key-chart__keys {
+  width: 100%;
+  max-width: 420px;
+}
+.key-chart__keys svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* A column to a key; a longer name reaches past its own, into a short one's room. */
+.key-chart__names {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  justify-items: center;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Every key lit as the keys a question marks are. */
+.key-chart .key-row__white[data-lit='true'] {
+  fill: var(--c-lessons);
+  stroke: var(--c-key-white-lip);
+}
+/* A phone on its side: the chart beside the words, so all of it shows at once. */
+@media (max-height: 29.999rem) and (min-width: 36rem) {
+  .lesson-intro[data-chart='true'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2px 20px;
+    font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
+  }
+  .lesson-intro[data-chart='true'] .lesson-progress {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+  .lesson-intro[data-chart='true'] .lesson-intro__part {
+    grid-column: 1;
+  }
+  .lesson-intro[data-chart='true'] .lesson-intro__remember {
+    grid-column: 1;
+  }
+  .lesson-intro[data-chart='true'] .key-chart {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: start;
+  }
+}

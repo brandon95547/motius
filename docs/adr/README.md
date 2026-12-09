@@ -16,3 +16,8 @@ One short record per significant decision: its context, the choice and why. A re
 | [0010](0010-budgets-measured-on-production-builds.md) | Budgets are measured on a production build              | Accepted |
 | [0011](0011-budgets-from-the-research.md)             | Budgets from the research, and a growth alarm           | Accepted |
 | [0012](0012-song-export.md)                           | Songs export as MusicXML and MIDI                       | Accepted |
+| [0013](0013-questions-answered-by-choosing.md)        | A lesson's step can be answered by choosing             | Accepted |
+| [0014](0014-recordings-and-their-words.md)            | Every recording is listed, with its words, for admins   | Accepted |
+| [0015](0015-sound-served-by-hash.md)                  | Sound is served by its hash alone                       | Accepted |
+| [0016](0016-training-camp-games.md)                   | Training Camp's games are played on a section's stage   | Accepted |
+| [0017](0017-practice-areas-removed.md)                | The practice areas are removed; Practice is Training    | Accepted |

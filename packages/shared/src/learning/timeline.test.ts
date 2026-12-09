@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildLessonExercise } from './lesson-builders.js'
-import { buildScaleExercise } from './scale-exercise.js'
 import { buildSong, type SongNote } from '../songs/song.js'
 import { crossingNotes, songTimeline, stepAtBeat, timelineOf, timingOf } from './timeline.js'
-import { DEFAULT_SCALE_SPEC } from './practice-defaults.js'
 
 /**
  * The timeline falling notes are drawn from: every note at its beat, as long as
@@ -11,7 +9,7 @@ import { DEFAULT_SCALE_SPEC } from './practice-defaults.js'
  */
 describe('an exercise laid out in time', () => {
   it('starts each step where the one before ends', () => {
-    const scale = buildScaleExercise(DEFAULT_SCALE_SPEC)
+    const scale = buildLessonExercise('finding-c-and-f')
     const { notes, stepStarts } = timelineOf(scale)
     expect(stepStarts).toHaveLength(scale.steps.length + 1)
     expect(stepStarts[0]).toBe(0)
@@ -111,18 +109,6 @@ describe('crossingNotes', () => {
     expect(crossed(notes).sort()).toEqual(['left 3 53', 'right 1 62'])
   })
 
-  it('finds them in a scale, both ways: the thumb under going up, a finger over coming down', () => {
-    const { notes } = timelineOf(
-      buildScaleExercise({ ...DEFAULT_SCALE_SPEC, direction: 'up-down' }),
-    )
-    const found = crossingNotes(notes)
-    expect(found.size).toBeGreaterThan(0)
-    const up = [...found].filter((note) => note.hand === 'right' && note.finger === 1)
-    const over = [...found].filter((note) => note.hand === 'right' && note.finger !== 1)
-    expect(up.length).toBeGreaterThan(0)
-    expect(over.length).toBeGreaterThan(0)
-  })
-
   it('finds them in a song, on black keys too', () => {
     const note = (step: number, pitch: number, finger: number) => ({
       step,
@@ -134,6 +120,13 @@ describe('crossingNotes', () => {
     })
     // E♭ with 3, then F with the thumb tucked under.
     expect(crossed([note(0, 63, 3), note(1, 65, 1)])).toEqual(['right 1 65'])
+  })
+
+  it('marks none after a rest, where the hand is free to move', () => {
+    // Each pair of 2nds stands alone: from one to the next is not a crossing.
+    const range = { low: 36, high: 96 }
+    const { notes } = timelineOf(buildLessonExercise('counting-intervals', { range }))
+    expect(crossed(notes)).toEqual([])
   })
 
   it('leaves out fingers in order, a key played again, chords, and the other hand', () => {

@@ -54,11 +54,26 @@ is closed or a run starts: its chapter above its name, where it comes in the
 section with a thin bar of the lessons played, Your objective in a sentence,
 How to play a line at a time (led by Left hand or Right hand where each has its
 own part, with Finger numbers beside it, a chart of both
-hands, wherever the lines use them), one thing to Remember, and Start lesson. Each lesson's `about` in
+hands, wherever the lines use them), one thing to Remember, and Start lesson.
+Every Piano Foundations lesson draws both hands under its reminder, captioned
+Left hand and Right hand, so a reminder about the hands says only what the
+numbers on the notes are; after Piano Foundations the reminder links to that
+chart. Each lesson's `about` in
 `lib/outline/categories.ts` holds those parts. Unticking "Show lesson instructions next time"
 opens that lesson straight on the stage
 from then on; the bar's About this lesson (ⓘ) opens the introduction again at
-any time, and ticking the box there turns it back on. Both dialogs have
+any time, and ticking the box there turns it back on. Until something
+begins, the stage shows a Start card in its middle for the mode chosen in the
+bar (Listen, Lesson or Practice): what that mode does, and Start, which
+presses the bar's Play (or Space). It is not a dialog, so the bar stays live
+and a new mode there changes the card; closed, it stays away until the mode
+or the lesson changes. In Pitch recognition, Lesson mode lights each question's notes on the keys
+as they play; Practice leaves it to the ear. High or low? asks each question on a card
+(`HigherOrLower`): one sound in the middle, lit while either note plays (the same for both, so
+it never shows which way the second went),
+a speaker to hear them again, and Lower and Higher, which answer as a key of
+that side would, so the keys answer too. A wrong answer sounds the miss cue; a right one sounds its cue while
+the sound fades out, and the next question waits for it and fades back in. Both dialogs have
 Previous lesson (none on the first). A run ends in Lesson N results: where the
 lesson is in the section, a bar of how many of its lessons have been played,
 the accuracy as a ring, what the run was made of (steps, wrong notes, misses)
@@ -120,14 +135,14 @@ outline, and the exercise is built in
 `packages/shared/src/learning/lesson-exercise.ts`. Lessons are written against
 the fingering guide kept outside this repo (see `CLAUDE.md`).
 
-**Two black keys, played in Lesson mode**, puts the whole pattern on the
-keys from the start: every group of two lit, the first one (the lowest, for
-the left hand) in the strong "start here" colour with its fingers. Each group
-played fills in as done and the next takes the strong colour, so the keyboard
-fills up as the lesson goes, with the count beside it. A group of three pressed
-instead is said for what it is ("That's three. Look for a pair."); a white key
-flashes red. The introduction is an objective and two lines. (`Exercise.marksProgress` and
-`wrongHints`, which the other lessons can take up as they are reworked.)
+**Two black keys, played in Lesson mode**, marks the group to play in the
+strong "start here" colour with its fingers, the next few in a quieter wash,
+and the groups already played in the quiet wash every lesson leaves behind
+(played keys turning green was tried and dropped, the user, 2026-12-03). A
+group of three pressed instead is said for what it is ("That's three. Look
+for a pair."); a white key flashes red. The introduction is an objective and
+two lines. (`Exercise.wrongHints`, which the other lessons can take up as they
+are reworked.)
 
 The rest are not written yet: each says so, and the keys are free to play
 meanwhile. Each has the address it will keep —
@@ -137,15 +152,13 @@ that already exists. An address that stops at a section or a topic opens its
 first lesson.
 
 Under the dashboard and those pages a bar along the bottom leads to the other
-places at the top of the app: Home (the dashboard), Lessons, Songs, Practice,
-Progress and Search. Songs is the song library. Practice has the other practice
-areas, which no outline names — Scales, Chords, Arpeggios, Cadences, Fingering
-Exercises, Daily Practice — until the lessons that use them say where they
-belong. Progress is your practice history (below). Lessons and Search are not
-built, and say so. The bar is not
-there in an area, where the bottom of the screen is the keyboard's and the menu
-is the way out: it has the Dashboard, and the app's tools (Fundamentals, Keyboard
-& MIDI setup, Import a song), but not the dashboard's places over again.
+places at the top of the app: Home (the dashboard), Lessons, Songs, Training,
+Progress and Search. Songs is the song library. Training opens Training Camp,
+the games. Progress is your practice history (below). Lessons and Search are
+not built, and say so. The bar is not there on a stage, where the bottom of the
+screen is the keyboard's and the menu is the way out: it has the Dashboard, and
+the app's tools (Keyboard & MIDI setup, Import a song), but not the dashboard's
+places over again. The old address `#/practice` opens Training Camp.
 
 Where you are is said in the bar across the top — `Dashboard › Piano
 Foundations › Keyboard Layout` — and each step of it is a way back; on a
@@ -174,13 +187,13 @@ dashboard, those pages and stages and the bar along the bottom are all drawn.
   the browser the first time) and opens Keyboard & MIDI setup. Once the browser
   has allowed it, the keyboard is connected as the page opens, with no click.
 - **A live grand staff** above the keyboard, and view controls beneath it —
-  follow, key labels (off, notes, degrees or fingers) and scale structure.
+  follow and key labels (off, notes, degrees or fingers).
 - **One View menu on every screen** (the eye on the top bar), for what is the
   same wherever you are, each choice kept from screen to screen: what is above
   the keys (Staff or Falling notes), the see-through hands on the keys, the
   background film, and the color theme.
-- **One set of playing controls** on the top bar, the same in a practice area,
-  a lesson and a song, in the same order: mode, tempo, metronome, Record and
+- **One set of playing controls** on the top bar, the same in a lesson and a
+  song, in the same order: mode, tempo, metronome, Record and
   one **Play** button. The mode says what Play does, the same three everywhere:
   - **Listen** plays the music to you — an exercise's demonstration, or the
     song.
@@ -202,8 +215,10 @@ dashboard, those pages and stages and the bar along the bottom are all drawn.
   green, left blue), labeled as the keys are (Key labels: note name, degree or
   finger), reaching the keys on its beat. The key a note falls to is asked for
   in its hand's color.
-  - **Learn** is wait mode: the notes fall at the tempo and stop at the keys
-    until they are played.
+  - **Learn** is wait mode, and not about time: the next note falls to the keys
+    in about half a second, whatever the tempo, and stops there until it
+    is played. A note played before its bar arrives counts at once, and the
+    music catches up, so a quick player never waits for it.
   - **Practice**: they fall at the tempo after a four-beat lead-in, in time with
     the click. Each step is ringed on time (within 150 ms) or early/late, and
     one that goes by unplayed is missed and the run moves on.
@@ -213,7 +228,8 @@ dashboard, those pages and stages and the bar along the bottom are all drawn.
     keyboard's top edge above it; a played step flashes.
   - **Tap the notes, press Space, or use the bar's Pause** to pause and go on
     (during a run the bar's button is Pause / Go on, with Back to the start
-    beside it); the music goes on from exactly where it stood. No control on
+    beside it); the music goes on from exactly where it stood. Keys played while it is
+    paused sound, but count for nothing. No control on
     the bar takes focus from a click, so Space and the keys stay with the music.
     **Drag or scroll** them to move through the music (a run is paused, and
     goes on from the step it is left at).
@@ -222,78 +238,6 @@ dashboard, those pages and stages and the bar along the bottom are all drawn.
     you are on and wait, the steps played marked done; in Practice each step
     is ringed as it was played, or marked missed. Pausing and dragging
     are for exercises; a song is moved with its own controls.
-
-### Learning a scale
-
-- **Listen, Learn, Practice.** Listen lights every note of the scale across
-  the whole keyboard and plays it to you when you press Play; Learn walks you through one note at a time with the
-  recommended finger on the key; Practice takes the guidance away and keeps
-  score.
-- **A hundred and twenty scale types** — major, all three minors, the five
-  modes, both pentatonics, blues, chromatic and whole tone, and after them the
-  bebop scales, the symmetric ones, the modes of the melodic minor, the
-  harmonic minor and the harmonic major, the double harmonic and Hungarian
-  scales, the Neapolitans, Japanese and Ethiopian pentatonics, Balinese pelog,
-  the thaats of Hindustani music and the melakartas of Carnatic — in every key,
-  one to three octaves, ascending, descending or both. Right hand, left hand,
-  or both together: the left hand sits an octave below the right, the way scale
-  books print a scale "in octaves".
-- **One scale, one name.** A set of notes is in the list once, under the name
-  it usually goes by, and is found by any of its others: the picker is typed
-  into, and "acoustic", "overtone" and "Vachaspati" all find Lydian Dominant.
-  "Understand this scale" says what each is and what else it is called.
-- **The other lines of the page.** With both hands: contrary motion from a
-  shared note, and the hands a third or a sixth apart — each starting where
-  The Brown Scale Book starts it when the connected keyboard reaches that far,
-  and an octave higher when it does not.
-- **Thirds, octaves and the cadence.** A hand can play the scale in double
-  thirds (major keys), or in octaves, staccato or legato; and a major or minor
-  scale that comes back down can close with I – IV – V – I, the way the book
-  ends each one.
-- **Fingering from the book, and a choice of book.** The recommended fingers
-  for major, minor and chromatic scales are the ones printed in The Brown Scale
-  Book — the traditional fingering, and the default. Settings ▸ Fingering
-  switches to the **Natural** system, after Penelope Roskell, which puts the
-  long fingers on the black keys: the same in most keys, and a different left
-  hand in G, D, A and F major and in a number of the minors.
-- **Play it to hear it.** In Listen, Play walks the scale at the tempo you
-  have set, driving the same finger and target guidance Learn uses.
-- **Chords and arpeggios.** Two more areas, built on the same engine: each
-  key's triad, its four-note form and its seventh chord (dominant in a major
-  key, diminished in a minor) in every position, solid and broken; and the
-  same chords as two-octave arpeggios from each position. Fingered from The
-  Brown Scale Book in all twenty-four keys.
-- **"Understand this scale"** explains the one you have selected: how it is
-  built from its tetrachords, its degrees, its relative key, and the fingering
-  principle behind the hand you are being shown.
-
-### Fingering exercises
-
-A fingering is a hand position and the ways of leaving it. A piece asks for
-all of those at once and in passing, which is the worst way to meet any of them
-for the first time, so each has an exercise that is nothing else — in any key,
-major or minor, with the staff, the keys, Learn and Practice and the tempo that
-every other area has (Practice ▸ Fingering Exercises).
-
-- **Five-Finger Position** — five fingers on five keys, up and back: the
-  position everything else leaves.
-- **Passing the Thumb** — back and forth over each place _this key's scale_
-  passes the thumb: under the 3rd finger after E and under the 4th after B, in
-  C major. One hand at a time, because the hands cross in different places.
-- **Passing the Thumb in an Arpeggio** — the same across a chord, where the
-  thumb has a third or a fourth to travel.
-- **Broken Chords** — I, IV and V taken as shapes and played a finger at a
-  time.
-- **Changing Fingers on a Repeated Note** — each note three times, 3 2 1.
-- **Finger Independence** — one figure carried up the scale and back, every
-  finger playing in every bar. The figure is the first of Hanon's.
-
-The crossings and the chord shapes are taken from the fingering system chosen
-under Settings ▸ Fingering, so what is drilled here is what the scales area
-teaches and what a song is fingered with, and changes when the system does:
-the left hand passes over its thumb on D and G in G major traditionally, and on
-B and E under the Natural system. "Understand this exercise" says what each one
-trains and how to practise it. (`learning/fingering-exercise.ts`.)
 
 ### Songs
 
@@ -362,8 +306,8 @@ trains and how to practise it. (`learning/fingering-exercise.ts`.)
   when the music thickens, and the bars before the change are shared between
   the last two lines rather than leaving one alone.
 - **Fingering is worked out for files that have none** — see below.
-- **Hands over the keys, playing the fingering.** Switched on from View ▸ Hands
-  on the keys, for songs and for exercises and lessons alike, two see-through hands are drawn on the keyboard where the fingering
+- **Hands over the keys, playing the fingering.** On unless switched off from
+  View ▸ Hands on the keys, for songs and for exercises and lessons alike, two see-through hands are drawn on the keyboard where the fingering
   puts them: each finger on its key, the others where the hand would have
   them, the thumb reaching in from the side. Playing, a finger sets off just
   before its note and is on the key as it sounds, and its tip fills when the
@@ -426,8 +370,7 @@ away with them.
 
 ### Progress: your practice history
 
-- **Every finished run is kept**: a lesson's, a run in a practice area (Learn or
-  Practice), and a song played through in Practice — what it was, when, at
+- **Every finished run is kept**: a lesson's, a game's, and a song played through in Practice — what it was, when, at
   what tempo, and how it went (accuracy, mistakes, misses, and for a song how
   many steps were on time). Kept with the player's account (`/runs`), so it
   follows them to any device (`state/history-store.ts`, saved by
@@ -436,14 +379,12 @@ away with them.
   goes with the next load. The history a device kept before there were
   accounts goes to the first account signed in on it.
 - **The Progress page** (the bottom bar's Progress) is the one home for it,
-  like a game's records: totals, the latest runs, then each lesson, practice
-  area exercise and song played with its best score, how many tries, and when
+  like a game's records: totals, the latest runs, then each lesson and song
+  played with its best score, how many tries, and when
   it was last played. Each row opens what it is a record of.
 - **A summary where it helps**: each lesson's best beside its name in the
   lessons list, and "Your best" and the section's progress bar in the dialog at the end of a
   lesson.
-- The bar's own run panel (the gauge, on an exercise) is **This run**: the run
-  going now, not the history.
 
 ### Recording
 
@@ -710,12 +651,9 @@ packages/shared/src/learning/   the Exercise model, builders, the session engine
 ```
 
 Nothing downstream — not the engine, not the keyboard, not the dashboard — knows
-which of those it is looking at. Chords and Arpeggios arrived that way: a
-builder each (`learning/chord-exercise.ts`) that returns steps, and the
-highlighting, the finger badges, the staff, the scoring and the dashboard worked
-on them as they were. Progressions and Exercises are still to come; their cards
-are shown and locked rather than hidden, because the shape of the thing is the
-promise.
+which of those it is looking at. A lesson's builder returns steps, and the
+highlighting, the finger badges, the staff, the scoring and the falling notes
+work on them as they are.
 
 The session engine is a **pure reducer over note events**, deliberately:
 everything interesting in it — when a step advances, what counts as a mistake,

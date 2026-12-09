@@ -4,6 +4,7 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { FingerChart } from '@/ui/FingerChart'
 import { NarratedText } from '@/ui/Narration'
+import { HANDS_REMINDER } from '@/lib/recordings'
 
 /**
  * Which hand is which, in the middle of the screen, as the notes are about to
@@ -27,9 +28,8 @@ export function HandsReminder() {
       footer={<Button onClick={close}>Got it</Button>}
     >
       <FingerChart compact note={null} />
-      <NarratedText file="which-hand-is-which.mp3" open={open}>
-        Blue is your left hand, green your right. The number on each bar is the finger that plays
-        it.
+      <NarratedText file={HANDS_REMINDER.file} open={open}>
+        {HANDS_REMINDER.words}
       </NarratedText>
     </Dialog>
   )

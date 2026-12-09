@@ -1,5 +1,5 @@
 import { CATEGORIES, DESTINATIONS } from './categories'
-import type { Category, Section } from './outline-types'
+import type { Category, GameId, Section } from './outline-types'
 
 /**
  * Where everything in the app is, and the ways to look a place up in it. The
@@ -70,6 +70,31 @@ export const isBuilt = (place: Category | Section): boolean =>
   Boolean(place.opens) || (place.sections?.length ?? 0) > 0
 
 export const COMING_SOON = 'Coming soon'
+
+/** Where a game is played: its Training Camp entry, and the way down to it. */
+export interface GamePlace {
+  readonly category: Category
+  readonly path: readonly string[]
+  readonly section: Section
+}
+
+/** Where a game is played, wherever it is offered from. */
+export function gamePlace(game: GameId): GamePlace | null {
+  for (const category of CATEGORIES) {
+    const walk = (sections: readonly Section[], path: readonly string[]): GamePlace | null => {
+      for (const section of sections) {
+        const here = [...path, section.id]
+        if (section.game === game) return { category, path: here, section }
+        const found = section.sections && walk(section.sections, here)
+        if (found) return found
+      }
+      return null
+    }
+    const found = walk(category.sections, [])
+    if (found) return found
+  }
+  return null
+}
 
 /** A lesson that is written — it has an exercise to play — and its address. */
 export interface WrittenLesson {

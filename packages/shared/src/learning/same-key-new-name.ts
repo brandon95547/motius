@@ -1,0 +1,115 @@
+import type { NoteRange } from '../domain/device-schemas.js'
+import type { Exercise } from './exercise.js'
+import {
+  answersOf,
+  type Challenge,
+  drawn,
+  FOURTH_AND_FIFTH,
+  inKey,
+  p,
+  qualityLesson,
+  unkeyed,
+} from './quality-challenges.js'
+
+/*
+ * Same key, new name (the user, 2026-12-09): the lesson after Augmented and
+ * diminished intervals, which spells every black key as a sharp. Here the key
+ * changes to D-flat major, which uses G♭ in place of G, so the black key the
+ * last lesson called F♯ is called G♭, and C to it is a diminished 5th, not an
+ * augmented 4th. The student meets the second name only once the first is
+ * learned, and told why it changed. Every black key here is a flat.
+ *
+ * It goes: the diminished 5th and augmented 4th in D-flat major, each question
+ * naming its key; notes lowered on the way down, from no key; the diminished
+ * 7th, from the minor 7th; then all of them, mixed.
+ */
+
+const CHALLENGES: readonly Challenge[] = [
+  {
+    tags: ['D-flat major', 'Diminished 5th', 'Augmented 4th'],
+    text: "Name the following intervals. We're playing in D-flat major. It uses G♭ in place of G. C to G is a perfect 5th. Lowered to G♭, it is a diminished 5th. G♭ to C is an augmented 4th.",
+    shows: [p('C', 4, 'G', 4), p('C', 4, 'G♭', 4), p('G♭', 4, 'C', 5)],
+    answers: FOURTH_AND_FIFTH,
+    pairs: inKey(
+      'D-flat major',
+      p('C', 4, 'G♭', 4),
+      p('D♭', 4, 'A♭', 4),
+      p('G♭', 4, 'C', 5),
+      p('E♭', 4, 'A♭', 4),
+      p('F', 4, 'C', 5),
+      p('A♭', 3, 'D♭', 4),
+      p('B♭', 3, 'E♭', 4),
+      p('C', 4, 'F', 4),
+    ),
+  },
+  {
+    tags: ['Diminished 5th'],
+    text: 'Name the following intervals. Not every note comes from the key. A note can be lowered on its way down: in C major, A lowered to A♭ on its way to G. A flat lowers a note without changing its letter, so D to A♭ is still a 5th, a half step short: a diminished 5th.',
+    shows: [p('D', 4, 'A', 4), p('D', 4, 'A♭', 4)],
+    answers: FOURTH_AND_FIFTH,
+    pairs: unkeyed(
+      p('D', 4, 'A♭', 4),
+      p('A', 3, 'E♭', 4),
+      p('F', 4, 'C', 5),
+      p('G', 4, 'D♭', 5),
+      p('E', 4, 'B♭', 4),
+      p('D', 4, 'A', 4),
+      p('B', 3, 'F', 4),
+    ),
+  },
+  {
+    tags: ['Diminished 7th'],
+    text: 'Name the following intervals. Minor intervals can be diminished too. Lower the top key a half step: E to D is a minor 7th, and E to D♭ is a diminished 7th.',
+    shows: [p('E', 4, 'D', 5), p('E', 4, 'D♭', 5)],
+    answers: answersOf('Diminished 5th', 'Perfect 5th', 'Diminished 7th', 'Minor 7th'),
+    pairs: unkeyed(
+      p('E', 4, 'D♭', 5),
+      p('G', 3, 'F', 4),
+      p('B', 3, 'A♭', 4),
+      p('C', 4, 'G♭', 4),
+      p('D', 4, 'C', 5),
+      p('A', 3, 'G♭', 4),
+      p('F', 4, 'C', 5),
+    ),
+  },
+  {
+    tags: ['Diminished', 'Augmented', 'Perfect', 'Minor'],
+    text: 'Now all of them, mixed. Where a question names its key, that key gives the names. Count the letters to name the interval, then the half steps to find its quality.',
+    shows: [],
+    answers: answersOf(
+      'Perfect 4th',
+      'Augmented 4th',
+      'Diminished 5th',
+      'Perfect 5th',
+      'Diminished 7th',
+      'Minor 7th',
+    ),
+    pairs: [
+      ...inKey('D-flat major', p('C', 4, 'G♭', 4), p('G♭', 4, 'C', 5)),
+      ...unkeyed(p('D', 4, 'A♭', 4), p('E', 4, 'D♭', 5)),
+      ...inKey('D-flat major', p('A♭', 3, 'D♭', 4), p('C', 4, 'B♭', 4)),
+      ...unkeyed(p('B', 3, 'A♭', 4), p('A', 3, 'E♭', 4)),
+      ...inKey('D-flat major', p('D♭', 4, 'A♭', 4)),
+      ...unkeyed(p('G', 3, 'F', 4)),
+    ],
+  },
+]
+
+/**
+ * What the introduction draws: the last lesson's F♯, and the same key as G♭.
+ */
+export const INTRODUCED = [p('C', 4, 'F♯', 4), p('C', 4, 'G♭', 4)].map((pair) => drawn(pair))
+
+/** Same key, new name: its questions, in its challenges. */
+export function sameKeyNewName(range: NoteRange): Exercise {
+  return qualityLesson(
+    range,
+    {
+      id: 'lesson:same-key-new-name',
+      title: 'Same key, new name',
+      subtitle: 'Flats in D-flat major',
+      facts: [{ label: 'Intervals', value: 'Augmented 4th to diminished 7th' }],
+    },
+    CHALLENGES,
+  )
+}

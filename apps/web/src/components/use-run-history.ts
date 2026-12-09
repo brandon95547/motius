@@ -2,7 +2,7 @@ import * as React from 'react'
 import { accuracy, practiceSummary } from '@motius/shared'
 import { useGoalsStore } from '@/state/goals-store'
 import { useHistoryStore } from '@/state/history-store'
-import { LEARNING_TOPIC_LABELS, useLearningStore } from '@/state/learning-store'
+import { useLearningStore } from '@/state/learning-store'
 import { lessonUp } from './use-lesson-settings'
 import { useSongStore } from '@/state/song-store'
 
@@ -34,27 +34,17 @@ export function useRunHistory() {
         missed: session.missedSteps.length,
         at: Date.now(),
       }
-      if (topic === 'lesson') {
-        const up = lessonUp()
-        if (!up) return
-        add({
-          ...score,
-          kind: 'lesson',
-          key: up.key,
-          title: up.lesson.lesson.label,
-          place: up.category.label,
-          opens: `#/${up.key}`,
-        })
-        return
-      }
+      // A lesson's run: a song's is kept below, and nothing else keeps score.
+      if (topic !== 'lesson') return
+      const up = lessonUp()
+      if (!up) return
       add({
         ...score,
-        kind: 'exercise',
-        key: exercise.id,
-        title: exercise.title,
-        detail: exercise.subtitle,
-        place: LEARNING_TOPIC_LABELS[topic],
-        opens: `#/${topic}`,
+        kind: 'lesson',
+        key: up.key,
+        title: up.lesson.lesson.label,
+        place: up.category.label,
+        opens: `#/${up.key}`,
       })
     })
 

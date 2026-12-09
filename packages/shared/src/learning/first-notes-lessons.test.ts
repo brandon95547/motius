@@ -77,13 +77,13 @@ describe('First Notes', () => {
     ).toEqual([...round, ...round, ...round, ...round])
   })
 
-  it('plays pattern 1 four times, then pattern 2 four times', () => {
+  it('plays pattern 1 twice, then pattern 2 twice, and again', () => {
     const steps = buildLessonExercise('patterns-1-and-2').steps
     const one = ['lC5', 'lG1', 'rC1', 'rE3']
     const two = ['lC5', 'lG1', 'rC1', 'rD2']
     expect(
       steps.map((step) => `${step.fingers[0]!.hand[0]}${step.label}${step.fingers[0]!.finger}`),
-    ).toEqual([...one, ...one, ...one, ...one, ...two, ...two, ...two, ...two])
+    ).toEqual([...one, ...one, ...two, ...two, ...one, ...one, ...two, ...two])
   })
 
   it('plays the whole melody: patterns 1, 2, 1 and 4, twice each', () => {

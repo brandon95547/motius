@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  DEFAULT_ARPEGGIO_SPEC,
-  DEFAULT_CHORD_SPEC,
-  DEFAULT_SCALE_SPEC,
-  tempo,
-  PROGRESSION_TYPES,
-} from '@motius/shared'
+import { tempo, type LessonExerciseId } from '@motius/shared'
 import { useLearningStore } from '@/state/learning-store'
 
 /**
@@ -20,18 +14,18 @@ const roles = () =>
 const roleOf = (note: number) => store().annotations[note]?.role
 const notes = () => store().exercise!.notes
 
-beforeEach(() => {
+/** Puts a lesson on the keys, once its section has loaded, with no run going. */
+const open = async (lesson: LessonExerciseId) => {
+  store().setTopic('lesson')
+  store().setLesson(lesson)
+  await vi.waitFor(() => expect(store().exercise?.id).toBe(`lesson:${lesson}`))
+}
+
+// Notes A to G: the left hand up from A to A, then the right hand from that A
+// to the next, one key a step and every finger from the fingering system.
+beforeEach(async () => {
   useLearningStore.setState({ autoTempo: false })
-  store().setTopic('scales')
-  // Every optional setting cleared as well: a patch only changes what it names,
-  // and one test's double thirds must not become the next one's.
-  store().updateSpec({
-    ...DEFAULT_SCALE_SPEC,
-    tonic: undefined,
-    motion: undefined,
-    texture: undefined,
-    cadence: undefined,
-  })
+  await open('notes-a-through-g')
   store().setMode('learn')
 })
 
@@ -76,26 +70,42 @@ describe('learn mode', () => {
     expect(store().session.mistakes).toBe(1)
   })
 
+  it('takes a key played a moment early as right: no flash, and marked played', () => {
+    const [first, second, third] = notes()
+    store().start()
+    store().noteOn(second!)
+    store().noteOn(first!)
+
+    expect(store().session.mistakes).toBe(0)
+    expect(store().hits[second!]?.step).toBe(1)
+    expect(roleOf(second!)).not.toBe('wrong')
+    expect(roleOf(third!)).toBe('target')
+  })
+
   it('ignores notes before the session is started', () => {
     store().noteOn(notes()[0]!)
     expect(store().session.completedSteps).toBe(0)
   })
 
   it('lights only the octaves the exercise walks', () => {
-    // An A two octaves below the exercise is still an A, but it is not part of
-    // this run — Learn is about a specific path, not about the scale in general.
+    // An A an octave below the exercise is still an A, but it is not part of
+    // this run — Learn is about a specific path, not about the notes in general.
     expect(roleOf(33)).toBeUndefined()
   })
 })
 
 describe('listen mode', () => {
-  beforeEach(() => store().setMode('listen'))
+  // Yankee Doodle: the notes of C major, with C its home.
+  beforeEach(async () => {
+    store().setMode('listen')
+    await open('middle-c-yankee-doodle')
+  })
 
-  it('lights every octave of the scale', () => {
-    expect(roleOf(33)).toBe('root') // A1
-    expect(roleOf(45)).toBe('root') // A2
-    expect(roleOf(35)).toBe('scale') // B1
-    expect(roleOf(34)).toBeUndefined() // A♯ is not in A minor
+  it('lights every octave of the notes it plays', () => {
+    expect(roleOf(36)).toBe('root') // C2
+    expect(roleOf(48)).toBe('root') // C3
+    expect(roleOf(38)).toBe('scale') // D2
+    expect(roleOf(37)).toBeUndefined() // C♯ is not in it
   })
 
   it('marks the tonic differently from the rest', () => {
@@ -108,9 +118,9 @@ describe('listen mode', () => {
     expect(Object.values(store().annotations).some((a) => a.finger !== undefined)).toBe(false)
   })
 
-  it('names every lit key with its spelled note', () => {
-    store().updateSpec({ rootPitchClass: 4, scaleTypeId: 'major' })
-    // E major's third black key is D♯, not E♭.
+  it('names every lit key with its spelled note', async () => {
+    await open('two-black-key-groups')
+    // The group of two is C♯ and D♯ in this lesson, not D♭ and E♭.
     const names = new Set(Object.values(store().annotations).map((a) => a.label))
     expect(names).toContain('D♯')
     expect(names).not.toContain('E♭')
@@ -141,46 +151,18 @@ describe('practice mode', () => {
 })
 
 describe('changing the exercise', () => {
-  it('starts the run again on the new scale rather than carrying the score across', () => {
+  it('starts over on another lesson rather than carrying the score across', async () => {
     store().start()
     store().noteOn(notes()[0]!)
     expect(store().session.completedSteps).toBe(1)
 
-    store().updateSpec({ rootPitchClass: 0 })
-    expect(store().session.status).toBe('running')
+    await open('finding-c-and-f')
     expect(store().session.completedSteps).toBe(0)
     expect(store().session.stepIndex).toBe(0)
   })
 
-  it('counts a run finished after the direction is turned round mid-run', () => {
-    // The reported bug: switch to descending partway up, play the scale down,
-    // and the run never knew you had finished — every note after the switch
-    // went to a run that had silently stopped.
-    store().start()
-    for (const note of notes().slice(0, 4)) store().noteOn(note)
-
-    store().updateSpec({ direction: 'down' })
-    for (const step of store().exercise!.steps) store().noteOn(step.notes[0]!)
-
-    expect(store().session.status).toBe('complete')
-    expect(store().session.completedSteps).toBe(store().exercise!.steps.length)
-  })
-
-  it('leaves a run that was not going alone', () => {
-    store().updateSpec({ direction: 'down' })
-    expect(store().session.status).toBe('idle')
-
-    store().start()
-    for (const step of store().exercise!.steps) store().noteOn(step.notes[0]!)
-    expect(store().session.status).toBe('complete')
-    // A finished run is looked at, not restarted: changing the scale after it
-    // waits for Start like any other.
-    store().updateSpec({ direction: 'up' })
-    expect(store().session.status).toBe('idle')
-  })
-
   it('ends the run when the guidance level changes', () => {
-    // Half a scale learned with the answers on screen is not half a scale
+    // Half a lesson learned with the answers on screen is not half a lesson
     // practised, and one score covering both would say it was.
     store().start()
     store().noteOn(notes()[0]!)
@@ -188,12 +170,14 @@ describe('changing the exercise', () => {
     expect(store().session.status).toBe('idle')
   })
 
-  it('builds something to play in every area that has exercises', () => {
-    for (const topic of ['scales', 'chords', 'arpeggios', 'progressions', 'exercises'] as const) {
-      store().setTopic(topic)
-      expect(store().exercise, topic).not.toBeNull()
-      expect(Object.keys(store().annotations).length, topic).toBeGreaterThan(0)
-    }
+  it('builds nothing on Songs, which plays its own, and the lesson again on the way back', () => {
+    store().setTopic('songs')
+    expect(store().exercise).toBeNull()
+    expect(Object.keys(store().annotations)).toHaveLength(0)
+
+    store().setTopic('lesson')
+    expect(store().exercise?.id).toBe('lesson:notes-a-through-g')
+    expect(Object.keys(store().annotations).length).toBeGreaterThan(0)
   })
 })
 
@@ -245,7 +229,7 @@ describe('auto tempo', () => {
     expect(store().targetBpm).toBe(68)
   })
 
-  it('moves only at the end of a run, never mid-scale', () => {
+  it('moves only at the end of a run, never mid-run', () => {
     useLearningStore.setState({ autoTempo: true, targetBpm: 72 })
     store().start()
     for (const note of notes().slice(0, -1)) {
@@ -257,76 +241,64 @@ describe('auto tempo', () => {
 })
 
 /**
- * Both hands is the first exercise whose steps are more than one note. The
- * engine has always allowed that; this is the keyboard being told about it.
+ * A group of black keys is a step of more than one note: every key of it is
+ * the target at once, each with its own finger.
  */
-describe('both hands together', () => {
+describe('a group of keys at once', () => {
   const step = (index: number) => store().exercise!.steps[index]!
 
-  beforeEach(() => store().updateSpec({ hand: 'both', octaves: 1 }))
+  beforeEach(() => open('two-black-key-groups'))
 
-  it('lights a target for each hand, with that hand’s finger', () => {
-    const [left, right] = step(0).notes
-    expect(roleOf(left!)).toBe('target')
-    expect(roleOf(right!)).toBe('target')
-    // A minor: the left hand starts on its little finger, the right on its thumb.
-    expect(store().annotations[left!]?.finger).toBe(5)
-    expect(store().annotations[right!]?.finger).toBe(1)
+  it('lights every key of the group as the target, each with its finger', () => {
+    const [low, high] = step(0).notes
+    expect(roleOf(low!)).toBe('target')
+    expect(roleOf(high!)).toBe('target')
+    // The left hand's first group: 4 on the lower key, 3 on the upper.
+    expect(store().annotations[low!]?.finger).toBe(4)
+    expect(store().annotations[high!]?.finger).toBe(3)
   })
 
-  it('waits for both hands before moving on, in either order', () => {
-    const [left, right] = step(0).notes
+  it('waits for every key of the group before moving on, in either order', () => {
+    const [low, high] = step(0).notes
     store().start()
 
-    store().noteOn(right!)
+    store().noteOn(high!)
     expect(store().session.stepIndex).toBe(0)
     expect(store().session.mistakes).toBe(0)
 
-    store().noteOn(left!)
+    store().noteOn(low!)
     expect(store().session.stepIndex).toBe(1)
     expect(step(1).notes.map(roleOf)).toEqual(['target', 'target'])
   })
 
-  it('counts the other hand running ahead as a mistake, not as progress', () => {
+  it('counts running ahead to the next group as a mistake, not as progress', () => {
     store().start()
     store().noteOn(step(0).notes[1]!)
-    // The right hand goes on to its next note while the left has not played.
+    // A key of the next group while this one is not finished.
     store().noteOn(step(1).notes[1]!)
     expect(store().session.stepIndex).toBe(0)
     expect(store().session.mistakes).toBe(1)
-  })
-
-  it('draws a crossing cue on the key of the hand that crosses, and only there', () => {
-    // A minor, one octave: the right thumb passes under on D, the fourth step.
-    store().start()
-    for (const index of [0, 1, 2]) for (const note of step(index).notes) store().noteOn(note)
-
-    const [left, right] = step(3).notes
-    expect(step(3).label).toBe('D')
-    expect(store().annotations[right!]?.cue).toBe('Thumb under')
-    expect(store().annotations[left!]?.cue).toBeUndefined()
   })
 })
 
 /**
  * The fingering system is a setting beside the music, not part of it: it puts
- * numbers on the notes the spec already chose.
+ * numbers on the notes the lesson already chose.
  */
 describe('the fingering system', () => {
-  const rightHand = () => store().exercise!.steps.map((step) => step.fingers[0]!.finger)
+  const fingers = () => store().exercise!.steps.map((step) => step.fingers[0]!.finger)
 
   it('is Traditional / Orthodox unless told otherwise', () => {
     expect(store().fingeringSystem).toBe('traditional')
   })
 
-  it('fingers a scale the way the Brown Scale Book prints it', () => {
-    // A♭ major, right hand: opened on 2 3, and 3 4 on those notes an octave up.
-    store().updateSpec({ rootPitchClass: 8, scaleTypeId: 'major', octaves: 2 })
-    expect(rightHand().join('')).toBe('231231234123123')
+  it('fingers a run up the white keys as the scale it begins', () => {
+    // A to G as A minor: the left hand 5 4 3 2 1, then 3 over the thumb to F;
+    // the right hand from A with the thumb under to D.
+    expect(fingers().join('')).toBe('5432132112312345')
     expect(store().exercise!.fingerings[0]!.source).toBe('standard')
-    // And it reaches the keys: the first target carries the book's finger.
-    const first = store().exercise!.steps[0]!.notes[0]!
-    expect(store().annotations[first]?.finger).toBe(2)
+    // And it reaches the keys: the first target carries the system's finger.
+    expect(store().annotations[notes()[0]!]?.finger).toBe(5)
   })
 
   it('re-fingers the same notes without ending the run', () => {
@@ -342,313 +314,15 @@ describe('the fingering system', () => {
   })
 })
 
-/**
- * D♯ minor and E♭ minor are the same piano keys and two different keys. The
- * book prints the first; the player may be reading the second.
- */
-describe('a key and its enharmonic twin', () => {
-  beforeEach(() => store().updateSpec({ rootPitchClass: 3, scaleTypeId: 'harmonic-minor' }))
-
-  it('is D♯ minor first, as the book has it', () => {
-    expect(store().exercise!.title).toBe('D♯ Harmonic Minor')
-    expect(store().exercise!.keyFifths).toBe(6)
-  })
-
-  it('can be written as E♭ minor: other names, other signature, same keys and fingers', () => {
-    const sharp = store().exercise!
-    store().updateSpec({ tonic: 'E♭' })
-    const flat = store().exercise!
-
-    expect(flat.title).toBe('E♭ Harmonic Minor')
-    expect(flat.keyFifths).toBe(-6)
-    expect(flat.id).not.toBe(sharp.id)
-    expect(
-      flat.steps
-        .map((step) => step.label)
-        .slice(0, 8)
-        .join(' '),
-    ).toBe('E♭ F G♭ A♭ B♭ C♭ D E♭')
-    expect(flat.notes).toEqual(sharp.notes)
-    expect(flat.steps.map((step) => step.fingers[0]!.finger)).toEqual(
-      sharp.steps.map((step) => step.fingers[0]!.finger),
-    )
-  })
-
-  it('leaves the other name behind when the key changes', () => {
-    store().updateSpec({ tonic: 'E♭' })
-    // C has one name. A leftover E♭ must not follow the player there.
-    store().updateSpec({ rootPitchClass: 0 })
-    expect(store().exercise!.title).toBe('C Harmonic Minor')
-    // Nor wait there for them: back on this key it is D♯ minor again.
-    store().updateSpec({ rootPitchClass: 3 })
-    expect(store().exercise!.title).toBe('D♯ Harmonic Minor')
-  })
-})
-
-/**
- * Two hands on two different notes: contrary motion, and the hands a third or
- * a sixth apart. Each key is labelled with its own note, not with the pair.
- */
-describe('the hands on different notes', () => {
-  const step = (index: number) => store().exercise!.steps[index]!
-
-  it('labels each key with the note that hand plays', () => {
-    store().updateSpec({ rootPitchClass: 0, scaleTypeId: 'major', hand: 'both', motion: 'third' })
-    const [left, right] = step(0).notes
-    expect(step(0).label).toBe('C + E')
-    expect(store().annotations[left!]?.label).toBe('C')
-    expect(store().annotations[right!]?.label).toBe('E')
-  })
-
-  it('runs contrary motion a pair of notes at a time', () => {
-    store().updateSpec({
-      rootPitchClass: 0,
-      scaleTypeId: 'major',
-      hand: 'both',
-      motion: 'contrary',
-      octaves: 1,
-    })
-    store().start()
-    // Both hands share the first note, so one key press is the whole step.
-    expect(step(0).notes).toEqual([60, 60])
-    store().noteOn(60)
-    expect(store().session.stepIndex).toBe(1)
-    // Then they part: B below and D above.
-    expect(step(1).notes).toEqual([59, 62])
-    store().noteOn(62)
-    expect(store().session.stepIndex).toBe(1)
-    store().noteOn(59)
-    expect(store().session.stepIndex).toBe(2)
-    expect(store().session.mistakes).toBe(0)
-  })
-})
-
 describe('the keys the player has', () => {
   afterEach(() => store().setPlayableRange(null))
 
-  it('puts an exercise where the book prints it once the keyboard reaches', () => {
-    // G major in contrary motion: the page starts on the G below middle C and
-    // the left hand goes two octaves down from there, off the end of a 61.
-    store().updateSpec({
-      rootPitchClass: 7,
-      scaleTypeId: 'major',
-      hand: 'both',
-      motion: 'contrary',
-      octaves: 2,
-    })
-    expect(store().exercise!.steps[0]!.notes).toEqual([67, 67])
-
-    store().setPlayableRange({ low: 21, high: 108 })
-    expect(store().exercise!.steps[0]!.notes).toEqual([55, 55])
-
-    // Unplugged, it comes back onto the keys there are.
-    store().setPlayableRange(null)
-    expect(store().exercise!.steps[0]!.notes).toEqual([67, 67])
-  })
-
   it('leaves a run alone when the exercise has not moved', () => {
-    store().updateSpec({ ...DEFAULT_SCALE_SPEC })
     store().start()
     store().noteOn(notes()[0]!)
     const session = store().session
     store().setPlayableRange({ low: 21, high: 108 })
     expect(store().session).toBe(session)
-  })
-})
-
-/**
- * Chords and arpeggios are areas of their own, with their own settings, built
- * by the same store and drawn on the same keys.
- */
-describe('the chords and arpeggios areas', () => {
-  afterEach(() => {
-    store().updateChordSpec({ ...DEFAULT_CHORD_SPEC, tonic: undefined })
-    store().updateArpeggioSpec({ ...DEFAULT_ARPEGGIO_SPEC, tonic: undefined })
-  })
-
-  it('builds the area that is open from that area’s own settings', () => {
-    store().setTopic('chords')
-    expect(store().exercise!.kind).toBe('chord')
-    expect(store().exercise!.title).toBe('C Major Triads')
-
-    store().setTopic('arpeggios')
-    expect(store().exercise!.kind).toBe('arpeggio')
-
-    // And the scale is as it was left.
-    store().setTopic('scales')
-    expect(store().exercise!.title).toBe('A Natural Minor')
-  })
-
-  it('lights a whole chord as one target, each key with its own note and finger', () => {
-    store().setTopic('chords')
-    const [c, e, g] = store().exercise!.steps[0]!.notes
-    for (const note of [c, e, g]) expect(roleOf(note!)).toBe('target')
-    expect(store().annotations[c!]).toMatchObject({ label: 'C', finger: 1 })
-    expect(store().annotations[e!]).toMatchObject({ label: 'E', finger: 3 })
-    expect(store().annotations[g!]).toMatchObject({ label: 'G', finger: 5 })
-  })
-
-  it('moves on only when every note of the chord has been played', () => {
-    store().setTopic('chords')
-    store().start()
-    const [c, e, g] = store().exercise!.steps[0]!.notes
-    store().noteOn(c!)
-    store().noteOn(g!)
-    expect(store().session.stepIndex).toBe(0)
-    store().noteOn(e!)
-    expect(store().session.stepIndex).toBe(1)
-    expect(store().session.mistakes).toBe(0)
-  })
-
-  it('runs an arpeggio a note at a time, with the book’s fingers on the keys', () => {
-    store().setTopic('arpeggios')
-    store().updateArpeggioSpec({ rootPitchClass: 3, direction: 'up' })
-    // E♭ major: the thumb waits for G.
-    const steps = store().exercise!.steps
-    expect(steps.map((step) => step.fingers[0]!.finger).join('')).toBe('2124124')
-    expect(store().annotations[steps[0]!.notes[0]!]?.finger).toBe(2)
-  })
-
-  it('forgets a key’s other name when the key changes, in these areas too', () => {
-    store().setTopic('arpeggios')
-    store().updateArpeggioSpec({ rootPitchClass: 3, mode: 'minor', tonic: 'E♭' })
-    expect(store().exercise!.title).toBe('E♭ Minor Arpeggio')
-    store().updateArpeggioSpec({ rootPitchClass: 9 })
-    expect(store().arpeggioSpec.tonic).toBeUndefined()
-  })
-})
-
-/**
- * A hand playing two notes at once, and a scale that ends on chords: the same
- * engine and the same keys, asked for more than one note a step.
- */
-describe('thirds, octaves and the cadence', () => {
-  const step = (index: number) => store().exercise!.steps[index]!
-
-  it('lights both notes of a third, each with its own name and finger', () => {
-    store().updateSpec({
-      rootPitchClass: 0,
-      scaleTypeId: 'major',
-      hand: 'right',
-      texture: 'double-thirds',
-    })
-    const [c, e] = step(0).notes
-    expect(store().annotations[c!]).toMatchObject({ role: 'target', label: 'C', finger: 1 })
-    expect(store().annotations[e!]).toMatchObject({ role: 'target', label: 'E', finger: 3 })
-
-    // Both have to be played before the hand moves on.
-    store().start()
-    store().noteOn(e!)
-    expect(store().session.stepIndex).toBe(0)
-    store().noteOn(c!)
-    expect(store().session.stepIndex).toBe(1)
-  })
-
-  it('falls back to single notes when the scale changes to one with no double thirds', () => {
-    store().updateSpec({ rootPitchClass: 0, scaleTypeId: 'major', texture: 'double-thirds' })
-    expect(step(0).notes).toHaveLength(2)
-    store().updateSpec({ scaleTypeId: 'blues' })
-    expect(step(0).notes).toHaveLength(1)
-    // And comes back when the scale does: the choice was not thrown away.
-    store().updateSpec({ scaleTypeId: 'major' })
-    expect(step(0).notes).toHaveLength(2)
-  })
-
-  it('runs the cadence as four chords after the last note of the scale', () => {
-    store().updateSpec({
-      rootPitchClass: 0,
-      scaleTypeId: 'major',
-      hand: 'right',
-      octaves: 1,
-      direction: 'up-down',
-      cadence: true,
-    })
-    const steps = store().exercise!.steps
-    expect(steps).toHaveLength(19)
-    store().start()
-    for (const each of steps) for (const note of new Set(each.notes)) store().noteOn(note)
-    expect(store().session.status).toBe('complete')
-    expect(store().session.mistakes).toBe(0)
-  })
-})
-
-describe('the Progressions area', () => {
-  beforeEach(() => store().setTopic('progressions'))
-
-  it('opens on Cadences, the first of its types', () => {
-    expect(PROGRESSION_TYPES[0]).toBe('cadences')
-    expect(store().progressionType).toBe('cadences')
-  })
-
-  it('opens on the cadence of C major in its three positions', () => {
-    expect(store().exercise?.kind).toBe('progression')
-    expect(store().exercise?.title).toBe('C Major Cadence')
-    expect(store().exercise?.steps).toHaveLength(15)
-  })
-
-  it('keeps its own settings, apart from the other areas', () => {
-    store().updateCadenceSpec({ rootPitchClass: 9, mode: 'minor', position: 0 })
-    expect(store().exercise?.title).toBe('A Minor Cadence')
-    expect(store().exercise?.steps).toHaveLength(5)
-
-    store().setTopic('chords')
-    expect(store().chordSpec.rootPitchClass).toBe(0)
-    store().setTopic('progressions')
-    expect(store().exercise?.title).toBe('A Minor Cadence')
-  })
-
-  it('lights each chord as the target, every key with its own note name', () => {
-    store().setMode('learn')
-    const first = store().exercise!.steps[0]!
-    for (const [index, note] of first.notes.entries()) {
-      expect(store().annotations[note]?.role).toBe('target')
-      expect(store().annotations[note]?.label).toBe(first.noteLabels![index])
-    }
-  })
-})
-
-describe('the Exercises area', () => {
-  beforeEach(() => {
-    store().setTopic('exercises')
-    store().updateRoutineSpec({
-      routine: 'blocked',
-      hand: 'right',
-      rootPitchClass: 0,
-      mode: 'major',
-    })
-  })
-
-  it('opens on the blocked scale of C major', () => {
-    expect(store().exercise?.kind).toBe('exercise')
-    expect(store().exercise?.title).toBe('C Major Blocked Scale')
-  })
-
-  it('asks for every note of a block before it moves on', () => {
-    store().setMode('learn')
-    store().start()
-    const [tonic, block] = store().exercise!.steps
-    store().noteOn(tonic!.notes[0]!)
-    expect(store().session.stepIndex).toBe(1)
-    store().noteOn(block!.notes[0]!)
-    expect(store().session.stepIndex).toBe(1)
-    store().noteOn(block!.notes[1]!)
-    expect(store().session.stepIndex).toBe(2)
-    expect(store().session.mistakes).toBe(0)
-  })
-
-  it('measures the tempo in beats, however many notes go to one', () => {
-    vi.useFakeTimers()
-    store().updateRoutineSpec({ routine: 'grand-form' })
-    store().setMode('practice')
-    store().start()
-    // The grand form at 60: an eighth is half a second, a sixteenth a quarter.
-    const steps = store().exercise!.steps
-    for (const step of steps.slice(0, 14)) {
-      for (const note of step.notes) store().noteOn(note)
-      vi.advanceTimersByTime((step.beats ?? 1) * 1000)
-    }
-    expect(tempo(store().session, store().exercise)).toBe(60)
-    vi.useRealTimers()
   })
 })
 
@@ -667,5 +341,19 @@ describe('a lesson’s tempo', () => {
     store().setLesson('right-hand-jingle-bells')
     await opened('right-hand-jingle-bells')
     expect(store().targetBpm).toBe(96)
+  })
+  it('measures the tempo in beats, however many notes go to one', async () => {
+    await open('middle-c-yankee-doodle')
+    vi.useFakeTimers()
+    store().setMode('practice')
+    store().start()
+    // Yankee Doodle at 60: an eighth is half a second.
+    const steps = store().exercise!.steps
+    for (const step of steps.slice(0, 14)) {
+      for (const note of step.notes) store().noteOn(note)
+      vi.advanceTimersByTime((step.beats ?? 1) * 1000)
+    }
+    expect(tempo(store().session, store().exercise)).toBe(60)
+    vi.useRealTimers()
   })
 })

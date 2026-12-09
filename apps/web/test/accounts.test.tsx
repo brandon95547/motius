@@ -7,7 +7,7 @@ import { MidiProvider } from '@/midi/MidiProvider'
 import { TopBar } from '@/components/TopBar'
 import { useLessonSettings } from '@/components/use-lesson-settings'
 import { SignInPage } from '@/features/account/SignInPage'
-import { LessonSettingsPage } from '@/features/areas/LessonSettingsPage'
+import { LessonSettingsPanel } from '@/features/areas/LessonSettingsPanel'
 import { api } from '@/lib/api'
 import { useAccountStore } from '@/state/account-store'
 import { useLearningStore } from '@/state/learning-store'
@@ -115,14 +115,14 @@ describe('a lesson opens as an admin set it', () => {
   })
 })
 
-describe('Lesson settings, the admin’s page', () => {
+describe('Lesson settings, the admin page’s first tab', () => {
   // Its controls are found by label: by role, every one of a row of four for
   // each written lesson has its name worked out, and the page grows with the course.
   it('lists the written lessons and saves a change as it is made', async () => {
     const save = vi
       .spyOn(api, 'setLessonSettings')
       .mockImplementation(async (sent) => ({ ...sent }))
-    render(<LessonSettingsPage />)
+    render(<LessonSettingsPanel />)
     expect(screen.getByRole('heading', { name: 'Lesson settings' })).toBeDefined()
     // Only written lessons: one not written yet has nothing to set.
     expect(screen.queryByLabelText('Key labels for Staff lines and spaces')).toBeNull()
@@ -144,7 +144,7 @@ describe('Lesson settings, the admin’s page', () => {
   it('says when a change was not saved', async () => {
     vi.spyOn(api, 'setLessonSettings').mockRejectedValue(new Error('offline'))
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    render(<LessonSettingsPage />)
+    render(<LessonSettingsPanel />)
     fireEvent.change(screen.getByLabelText('View for Two black keys'), {
       target: { value: 'falling' },
     })
@@ -168,15 +168,15 @@ describe('the account, at the end of the bar', () => {
     return screen.getByRole('menu')
   }
 
-  it('shows a player their initials, and their address over Settings, Progress and Sign out', () => {
+  it('shows a player their initials, and their address over Settings, Journey and Sign out', () => {
     bar()
     expect(screen.getByRole('button', { name: 'Account: Someone' }).textContent).toBe('S')
     const items = account()
     expect(items.textContent).toContain('player@example.com')
-    for (const name of ['Settings', 'Progress', 'Sign out']) {
+    for (const name of ['Settings', 'Journey', 'Sign out']) {
       expect(within(items).getByText(name)).toBeDefined()
     }
-    expect(within(items).queryByText('Lesson settings')).toBeNull()
+    expect(within(items).queryByText('Admin')).toBeNull()
   })
 
   it('is the one home of Settings and Sign out: the ⋮ menu and the tools have neither', () => {
@@ -188,11 +188,11 @@ describe('the account, at the end of the bar', () => {
     expect(within(menu).queryByText('Settings')).toBeNull()
   })
 
-  it('offers an admin Lesson settings, and signs out', async () => {
+  it('offers an admin the Admin page, and signs out', async () => {
     useAccountStore.setState({ user: user(true) })
     const signOut = vi.spyOn(api, 'signOut').mockResolvedValue(null)
     bar()
-    fireEvent.click(within(account()).getByText('Lesson settings'))
+    fireEvent.click(within(account()).getByText('Admin'))
     await waitFor(() => expect(globalThis.location.hash).toBe('#/admin'))
     fireEvent.click(within(account()).getByText('Sign out'))
     await waitFor(() => expect(useAccountStore.getState().status).toBe('signed-out'))

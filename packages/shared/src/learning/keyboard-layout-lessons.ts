@@ -1,11 +1,11 @@
 import type { NoteRange } from '../domain/device-schemas.js'
-import { markCrossings } from './crossings.js'
+import { listed, walkChallenges } from './challenges.js'
 import { scaleFingering, type Hand } from '../music/fingering.js'
 import type { FingeringSystemId } from '../music/fingering-system.js'
 import type { Exercise, ExerciseStep } from './exercise.js'
 import type { LessonAbout, LessonBuilder, LessonExerciseId } from './lesson-exercise.js'
 import { LETTER_OF, MIDDLE_C, positionFinger, whiteKeysUp } from './lesson-keys.js'
-import { HANDS_REMINDER } from './lesson-reminders.js'
+import { FINGERS_REMINDER } from './lesson-reminders.js'
 
 /*
  * Keyboard Layout's lessons: the black-key groups, the musical alphabet and
@@ -158,8 +158,6 @@ function blackKeyGroups(kind: BlackKeyGroup, range: NoteRange): Exercise {
     })),
     defaultBpm: 60,
     stepsAre: 'groups',
-    // The whole pattern on the keys from the start, filling in as it is played.
-    marksProgress: kind.id === 'two-black-key-groups',
     wrongHints:
       kind.id === 'two-black-key-groups'
         ? [{ pitchClasses: THREE.pitchClasses, text: "That's three. Look for a pair." }]
@@ -327,7 +325,7 @@ const ABOVE_A = [0, 2, 3, 5, 7, 8, 10] as const
  * from the A an octave and a third below middle C, then the right hand from the
  * A just below middle C, up across it. One key at a time, each named as it is
  * played: the lesson is that there are only seven, and after G comes A (the
- * user, 2026-11-22); "A to G Repeated" plays the same the next
+ * user, 2026-11-22); "Notes A to G Higher Octave" plays the same the next
  * octave up, and "Finding C and F" takes them round the keyboard.
  *
  * Fingering guide (`~/sites/piano knowledge`): "where is this note?" before
@@ -356,15 +354,27 @@ const NOTES_A_TO_G: AlphabetWalk = {
 }
 
 /**
- * "A to G Repeated": the same, the next octave up, so the letters are seen to
+ * "Notes A to G Higher Octave": the same, the next octave up, so the letters are seen to
  * come round again on the next As (the user, 2026-11-22).
  */
 const A_TO_G_REPEATED: AlphabetWalk = {
   id: 'lesson:repeating-note-names',
-  title: 'A to G Repeated',
+  title: 'Notes A to G Higher Octave',
   subtitle: 'The seven letters again, an octave higher · left hand, then right',
   octavesUp: 1,
 }
+
+/**
+ * What the walk says where a hand starts: the right hand's thumb, as the user
+ * recorded it, and the left hand's letters.
+ */
+const alphabetStart = (hand: Hand, letters: readonly string[]) =>
+  hand === 'right'
+    ? {
+        text: 'Your right hand starts here with your thumb. The green bars represent your right hand.',
+        narration: 'right-hand-starts.mp3',
+      }
+    : { text: `With your left hand, play the notes ${listed(letters)}.` }
 
 function alphabetWalk(
   lesson: AlphabetWalk,
@@ -430,9 +440,9 @@ function alphabetWalk(
     kind: 'exercise',
     title: lesson.title,
     subtitle: lesson.subtitle,
-    // The first lessons past five keys: each crossing stops to show how (the
-    // user, 2026-11-22).
-    steps: markCrossings(steps),
+    // The first lessons past five keys: played in challenges, each crossing
+    // shown as its challenge begins (the user, 2026-11-22 and 2026-11-28).
+    steps: walkChallenges(steps, 'Note challenge', alphabetStart),
     pitchClasses,
     rootPitchClass: null,
     pitchNames: Object.fromEntries(pitchClasses.map((pc, i) => [pc, ALPHABET[i]!])),
@@ -858,7 +868,8 @@ export const KEYBOARD_LAYOUT_ABOUT = {
       { text: 'Start with the pair that is lit up, and press both keys at once.' },
       { text: 'Then find the next pair. Each one turns green once you play it.' },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'three-black-key-groups': {
     objective: 'Find the groups of three black keys and play each group together.',
@@ -873,7 +884,8 @@ export const KEYBOARD_LAYOUT_ABOUT = {
         text: 'Index finger (2) on the left key, middle (3) in the middle, ring (4) on the right.',
       },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'keyboard-patterns': {
     objective: 'Play the black keys pattern up the keyboard.',
@@ -888,7 +900,8 @@ export const KEYBOARD_LAYOUT_ABOUT = {
         text: 'From middle C up: fingers 3-4 on each group of two, 2-3-4 on each group of three.',
       },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'black-key-song': {
     objective:
@@ -898,7 +911,8 @@ export const KEYBOARD_LAYOUT_ABOUT = {
       { text: 'Right hand on the three black keys above middle C: fingers 4, 3, 2 going down.' },
       { text: 'Then the left hand on the three black keys below middle C.' },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'notes-a-through-g': {
     objective:
@@ -917,11 +931,12 @@ export const KEYBOARD_LAYOUT_ABOUT = {
         text: 'Then the same from the A in the middle of the keyboard.',
       },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'repeating-note-names': {
     objective:
-      'This is similar to the previous lesson, but one octave higher on the keyboard. The piano uses seven repeating note names: A, B, C, D, E, F, and G. As you move along the keyboard, the notes follow this pattern. Once you reach G, the sequence starts again at A.',
+      'The piano uses seven repeating note names: A, B, C, D, E, F, and G. As you move along the keyboard, the notes follow this pattern. Once you reach G, the sequence starts again at A.',
     narration: 'repeating-note-names.mp3',
     how: [
       {
@@ -933,7 +948,8 @@ export const KEYBOARD_LAYOUT_ABOUT = {
         text: 'Then the same from the next A up.',
       },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'finding-c-and-f': {
     objective: 'Find every C and every F on the keyboard.',
@@ -950,6 +966,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
     ],
     remember:
       'C is just left of every group of two black keys, and F just left of every group of three.',
+    fingerChart: true,
   },
   'finding-middle-c': {
     objective: 'Find Middle C, then practice returning to it from every other C on the keyboard.',
@@ -963,6 +980,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
       { who: 'Right hand', text: 'The Cs above it, there and back.' },
     ],
     remember: 'Middle C is in the middle of the keyboard to the left of the two black keys.',
+    fingerChart: true,
   },
   'locating-notes': {
     objective: 'Find every white key from its group of black keys.',
@@ -976,6 +994,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
     ],
     remember:
       'D is between the two black keys and E just right of them. G and A are between the three, and B just right of them.',
+    fingerChart: true,
   },
   'moving-left-and-right': {
     objective: 'Hear the keys go higher to the right and lower to the left.',
@@ -991,6 +1010,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
       },
     ],
     remember: 'Say each name, and listen to which way it goes.',
+    fingerChart: true,
   },
   'recognizing-octaves': {
     objective:
@@ -1007,5 +1027,6 @@ export const KEYBOARD_LAYOUT_ABOUT = {
       },
     ],
     remember: 'It is the same tune, just higher or lower.',
+    fingerChart: true,
   },
 } as const satisfies Record<keyof typeof KEYBOARD_LAYOUT_LESSONS, LessonAbout>

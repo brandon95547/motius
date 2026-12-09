@@ -34,18 +34,13 @@ const measured = {}
 
 /**
  * The pages a visit opens on, and the modules each loads at once beside the
- * entry. The workspace is the dashboard's shell plus its own chunk, and the
- * builder of the area it opens on, Scales.
+ * entry. The workspace is the dashboard's shell plus its own chunk.
  */
 const SHELL = 'src/components/SignedInApp.tsx'
 const SCREENS = {
   'Sign-in page': ['src/features/account/SignInPage.tsx'],
   Dashboard: [SHELL],
-  Workspace: [
-    SHELL,
-    'src/components/Workspace.tsx',
-    '../../packages/shared/dist/learning/scale-exercise.js',
-  ],
+  Workspace: [SHELL, 'src/components/Workspace.tsx'],
 }
 /** Which budget each page has: an app screen's, or a site page's. */
 const LIMITS = { 'Sign-in page': BUDGET.site, Dashboard: BUDGET.app, Workspace: BUDGET.app }
@@ -112,8 +107,8 @@ for (const [screen, sources] of Object.entries(SCREENS)) {
     )
 }
 
-// The dashboard carries none of the workspace: not its chunk, and no area's
-// builder or section of lessons. Brought in statically, any of them would weigh
+// The dashboard carries none of the workspace: not its chunk, and no section
+// of lessons. Brought in statically, any of them would weigh
 // on every page again; this names the one that was.
 const ON_DEMAND_ONLY = [
   'src/components/Workspace.tsx',

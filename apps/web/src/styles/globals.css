@@ -19,9 +19,11 @@
     html {
       scroll-behavior: auto;
     }
-    *,
-    *::before,
-    *::after {
+    /* All but an animation marked as moving nothing, a blink, which the
+       user keeps with motion reduced (2026-12-03). */
+    :not([data-not-motion]),
+    :not([data-not-motion])::before,
+    :not([data-not-motion])::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;

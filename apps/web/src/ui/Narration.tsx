@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Pause, Play } from 'lucide-react'
+import { recordingUrl } from '@/lib/recordings'
 import { keepShow, keptShow } from '@/state/kept-choice'
 import { IconButton } from '@/ui/Button'
 
@@ -12,7 +13,27 @@ import { IconButton } from '@/ui/Button'
  */
 const heardKey = (file: string) => `motius.narration-heard:${file}`
 
-export function Narration({ file, open }: { file: string; open: boolean }) {
+/** Whether a recording will play by itself as its dialog opens: not yet heard on this device. */
+export const readsItself = (file: string) => keptShow(heardKey(file))
+
+export function Narration({
+  file,
+  open,
+  folder = 'narration',
+  label = 'Read the objective aloud',
+  remembers = true,
+  variant = 'inverse',
+}: {
+  file: string
+  open: boolean
+  /** Which recordings it is among: a lesson's narration, or the guide's lines. */
+  folder?: 'narration' | 'guide'
+  /** What its play button is called. */
+  label?: string
+  /** Whether playing it counts as heard, so its dialog stops reading it by itself. */
+  remembers?: boolean
+  variant?: 'inverse' | 'tonal'
+}) {
   const audio = React.useRef<HTMLAudioElement | null>(null)
   // The file playing now, for the one element kept as the file changes.
   const current = React.useRef(file)
@@ -31,7 +52,8 @@ export function Narration({ file, open }: { file: string; open: boolean }) {
 
   // From the start the first time and after the end; else on from the pause.
   const play = React.useCallback(() => {
-    const src = `${import.meta.env.BASE_URL}narration/${file}`
+    const src = recordingUrl(`${folder}/${file}`)
+    if (!src) return
     current.current = file
     if (!audio.current) {
       const element = new Audio()
@@ -39,7 +61,7 @@ export function Narration({ file, open }: { file: string; open: boolean }) {
       element.onplaying = () => {
         setPlaying(true)
         // Heard once, here: from now on it waits for its button.
-        keepShow(heardKey(current.current), false)
+        if (remembers) keepShow(heardKey(current.current), false)
       }
       element.onpause = () => setPlaying(false)
       element.onended = () => setPlaying(false)
@@ -53,31 +75,25 @@ export function Narration({ file, open }: { file: string; open: boolean }) {
       // page it refuses to start it by itself, and the button is there to ask.
       // Or a pause or a close cut the start short. Either way it is not playing.
     })
-  }, [file])
+  }, [file, folder, remembers])
 
   // Read as the dialog opens, the first time; quiet as it closes, or as the lesson changes.
   React.useEffect(() => {
     if (!open) return
-    if (keptShow(heardKey(file))) play()
+    if (readsItself(file)) play()
     return stop
   }, [open, file, play, stop])
 
   return playing ? (
-    <IconButton label="Pause" icon={<Pause />} size="sm" variant="inverse" onClick={pause} />
+    <IconButton label="Pause" icon={<Pause />} size="sm" variant={variant} onClick={pause} />
   ) : (
-    <IconButton
-      label="Read the objective aloud"
-      icon={<Play />}
-      size="sm"
-      variant="inverse"
-      onClick={play}
-    />
+    <IconButton label={label} icon={<Play />} size="sm" variant={variant} onClick={play} />
   )
 }
 
 /**
  * A dialog's words with their play button to the right, where they are read
- * aloud: a crossing's tip, or which hand is which.
+ * aloud: a challenge, or which hand is which.
  */
 export function NarratedText({
   file,

@@ -1,0 +1,105 @@
+/* Keys drawn on cards (`DrawingCards.tsx`): a challenge's, and a lesson introduction's. */
+.drawing-cards {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: 1fr;
+  /* Each card's label, then its keys: a row of cards shares both lines. */
+  grid-auto-rows: auto auto;
+  gap: 0.75rem;
+  /* Room over the keys, the same on every card: more for a key's name or an arrow. */
+  --keys-over: 0.25rem;
+}
+.drawing-cards[data-over='true'] {
+  --keys-over: 2.25rem;
+}
+.drawing-card {
+  display: grid;
+  min-height: 0;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0.625rem;
+  justify-items: center;
+  padding: 0.75rem;
+}
+/* A label that wraps less than its neighbors sits on the keys. */
+.drawing-card__label {
+  display: flex;
+  align-self: end;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-h4);
+  font-weight: 700;
+}
+.drawing-card__rule {
+  white-space: nowrap;
+}
+.drawing-card__label svg {
+  color: var(--ds-accent-text);
+}
+/* At full size where there is room, smaller where the dialog is short, so
+   nothing scrolls; always from the top of its line. */
+.drawing-card__keys {
+  display: block;
+  align-self: start;
+  width: min(100%, (8.5rem - var(--keys-over)) * var(--keys-shape));
+  height: auto;
+  aspect-ratio: var(--keys-shape);
+  max-height: calc(100% - var(--keys-over));
+  min-height: 3rem;
+  margin-top: var(--keys-over);
+  overflow: visible;
+  filter: drop-shadow(0 4px 6px var(--c-key-drop));
+}
+
+/* A crossing's drawing, as large as its card has room for. */
+.drawing-card .crossing {
+  width: min(100%, 15rem);
+}
+
+@media (min-width: 30rem) {
+  .drawing-cards[data-count='2'] {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Three cards go two, then one across the row below, on a phone, where one
+   column leaves the keys too short. */
+.drawing-cards[data-count='3'] {
+  grid-template-columns: 1fr 1fr;
+}
+.drawing-cards[data-count='3'] .drawing-card {
+  padding-inline: 0.25rem;
+}
+.drawing-cards[data-count='3'] .drawing-card:last-child {
+  grid-column: span 2;
+}
+/* In one row where there is room, each taking room by the keys it draws, as four do. */
+@media (min-width: 30rem) {
+  .drawing-cards[data-count='3'] {
+    grid-template-columns: var(--drawing-columns);
+  }
+  .drawing-cards[data-count='3'] .drawing-card:last-child {
+    grid-column: auto;
+  }
+}
+
+/* Four cards go two by two even on a phone, where one column leaves the keys
+   too short, and in one row where it fits, each taking room by the keys it
+   draws (`--drawing-columns`), so every card's keys are near one size, and
+   never less than its label. */
+.drawing-cards[data-count='4'] {
+  grid-template-columns: 1fr 1fr;
+}
+.drawing-cards[data-count='4'] .drawing-card {
+  padding-inline: 0.25rem;
+}
+@media (min-width: 40rem) {
+  .drawing-cards[data-count='4'] {
+    grid-template-columns: var(--drawing-columns);
+  }
+}
+.drawing-cards[data-count='4'] .drawing-card__label {
+  text-align: center;
+  text-wrap: balance;
+}

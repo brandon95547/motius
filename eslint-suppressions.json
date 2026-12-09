@@ -1,9 +1,4 @@
 {
-  "apps/web/src/features/learning/LearningDashboard.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "apps/web/src/state/theme-store.ts": {
     "no-restricted-syntax": {
       "count": 3

@@ -69,7 +69,6 @@ export function PianoKeyboard({ window: keyWindow, className }: PianoKeyboardPro
   const audio = useAudio()
   const mode = useLearningStore((state) => state.mode)
   const keyLabels = useLearningStore((state) => state.keyLabels)
-  const showStructure = useLearningStore((state) => state.showStructure)
   const layout = React.useMemo(() => buildLayout(keyWindow), [keyWindow])
 
   const audioRef = React.useRef(audio)
@@ -263,7 +262,6 @@ export function PianoKeyboard({ window: keyWindow, className }: PianoKeyboardPro
         ref={keybedRef}
         className="keybed"
         data-mode={mode}
-        data-structure={showStructure ? 'on' : undefined}
         data-labels={keyLabels}
         role="group"
         aria-label={`Piano keyboard, ${layout.whiteCount} white keys`}

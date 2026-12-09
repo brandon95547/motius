@@ -1,7 +1,6 @@
-import { RotateCcw } from 'lucide-react'
-import { asksByEar, leadInMs, practiceSummary, runSummary, wrongHint } from '@motius/shared'
+import { asksOnStage, leadInMs, practiceSummary, wrongHint } from '@motius/shared'
 import { cn } from '@/lib/cn'
-import { BarButton } from '@/ui/BarButton'
+import { RunResult } from '@/ui/RunResult'
 import { useAudio } from '@/audio/AudioProvider'
 import { EngineChip } from '@/audio/EngineChip'
 import { FallingNotes } from '@/features/keyboard/FallingNotes'
@@ -11,7 +10,7 @@ import { ScaleScore } from '@/features/staff/ScaleScore'
 import { SongScore } from '@/features/staff/SongScore'
 import { SongProgress } from '@/features/songs/SongProgress'
 import { RunMeter } from '@/ui/RunMeter'
-import { EXERCISE_NOUNS } from '@/features/learning/ScaleControls'
+import { GuideMeter } from '@/features/areas/GuideMeter'
 import { useLearningStore } from '@/state/learning-store'
 import { useCurrentSong, useSongStore } from '@/state/song-store'
 import { useViewStore } from '@/state/view-store'
@@ -26,9 +25,9 @@ import { StageBackdrop } from './StageBackdrop'
  * each gets out of the way again.
  *
  * What is put in it goes over the staff: on a section's stage, the lesson that
- * is up.
+ * is up. A game is the whole stage (`bare`): no staff, no falling notes.
  */
-export function Stage({ children }: { children?: React.ReactNode }) {
+export function Stage({ children, bare = false }: { children?: React.ReactNode; bare?: boolean }) {
   const topic = useLearningStore((state) => state.topic)
   const hasExercise = useLearningStore((state) => state.exercise !== null)
   const song = useCurrentSong()
@@ -39,13 +38,14 @@ export function Stage({ children }: { children?: React.ReactNode }) {
   // Falling notes wherever they were chosen, with or without notes to fall:
   // the choice holds from screen to screen, songs included.
   const falling = stageView === 'falling'
-  // A lesson asked by ear has nothing to read or to fall: its stage says what to do.
-  const byEar = useLearningStore((state) => asksByEar(state.exercise))
+  // A lesson of questions has nothing to read or to fall: its stage asks them.
+  const asks = useLearningStore((state) => asksOnStage(state.exercise)) || bare
 
   return (
     <main className="stage" aria-label="Staff" data-falling={falling}>
       <StageBackdrop />
       {topic === 'songs' && <SongProgress />}
+      {topic === 'lesson' && <GuideMeter />}
       {children}
 
       <div className="stage__notices">
@@ -54,8 +54,8 @@ export function Stage({ children }: { children?: React.ReactNode }) {
         {topic !== 'songs' && <WrongHint />}
       </div>
 
-      {falling && !byEar && (scoreOpen ? <SongFallingNotes /> : <FallingNotes />)}
-      {!falling && !byEar && (
+      {falling && !asks && (scoreOpen ? <SongFallingNotes /> : <FallingNotes />)}
+      {!falling && !asks && (
         <div className={cn('staff-panel', sheet && 'staff-panel--sheet')}>
           {/* Whatever has notes to read gets them written out: a song its
               score, a scale the scale. Only a topic with nothing written —
@@ -70,7 +70,7 @@ export function Stage({ children }: { children?: React.ReactNode }) {
         </div>
       )}
 
-      {topic === 'songs' ? <SongPracticeComplete /> : <RunComplete />}
+      {topic === 'songs' && <SongPracticeComplete />}
     </main>
   )
 }
@@ -97,20 +97,18 @@ function EngineNotice() {
   )
 }
 
-/** Where a run has got to, while it runs. The full picture is in the This run panel. */
+/** Where a lesson's run has got to, while it runs. How it went is in its results. */
 function RunStatus() {
   const session = useLearningStore((state) => state.session)
   const total = useLearningStore((state) => state.exercise?.steps.length ?? 0)
-  const what = useLearningStore((state) => EXERCISE_NOUNS[state.exercise?.kind ?? 'scale'])
-  const lesson = useLearningStore((state) => state.topic === 'lesson')
   if (session.status !== 'running') return null
   return (
     <RunMeter
       done={session.completedSteps}
       total={total}
       mistakes={session.mistakes}
-      label={lesson ? 'the lesson' : `the ${what}`}
-      title={lesson ? 'Progress' : undefined}
+      label="the lesson"
+      title="Progress"
     />
   )
 }
@@ -132,51 +130,12 @@ function WrongHint() {
   )
 }
 
-/**
- * How the run went, the moment it ends.
- *
- * It used to be a line in a card under the keyboard, which is to say nowhere a
- * player with their eyes on the music would see it. It sits on the music now,
- * with the one thing anyone wants next: to go again — or, at the end of a
- * lesson, to go on to the next (`LessonComplete`, a lesson's own). One card for
- * a practice area's run and a song's.
- */
-function RunResult({ detail, onAgain }: { detail: string; onAgain: () => void }) {
-  return (
-    <div className="run-complete" role="status">
-      <div className="flex flex-col">
-        <span className="run-complete__title">Complete</span>
-        <span className="run-complete__detail" data-tabular>
-          {detail}
-        </span>
-      </div>
-      <BarButton
-        look="start"
-        label="Again"
-        showLabel
-        icon={<RotateCcw size={18} aria-hidden />}
-        onClick={onAgain}
-      />
-    </div>
-  )
-}
-
 /** "2 mistakes · 1 missed", or "clean". */
 const faults = (parts: [count: number, one: string, many: string][]) =>
   parts
     .filter(([count]) => count > 0)
     .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`)
     .join(' · ') || 'clean'
-
-/** A practice area's run. A lesson's ends in its own dialog (`LessonComplete`). */
-function RunComplete() {
-  const session = useLearningStore((state) => state.session)
-  const exercise = useLearningStore((state) => state.exercise)
-  const lesson = useLearningStore((state) => state.topic === 'lesson')
-  const start = useLearningStore((state) => state.start)
-  if (session.status !== 'complete' || !exercise || lesson) return null
-  return <RunResult detail={runSummary(exercise, session)} onAgain={start} />
-}
 
 /** How a song's Practice run went: each step on time, early, late or missed. */
 function SongPracticeComplete() {

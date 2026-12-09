@@ -48,6 +48,18 @@
 .achievement-badge[data-gold='true'] .achievement-badge__icon {
   color: var(--c-badge-gold-ink);
 }
+/* A game's badge, earned: teal. */
+.achievement-badge[data-game='true'] .achievement-badge__shield path {
+  fill: var(--c-badge-game);
+  stroke: var(--c-badge-game-deep);
+}
+.achievement-badge[data-game='true'] .achievement-badge__shield .achievement-badge__rim {
+  fill: none;
+  stroke: var(--c-badge-game-ink);
+}
+.achievement-badge[data-game='true'] .achievement-badge__icon {
+  color: var(--c-badge-game-ink);
+}
 .achievement-badge__lock {
   position: absolute;
   right: 4%;

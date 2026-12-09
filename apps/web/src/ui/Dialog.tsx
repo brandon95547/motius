@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { IconButton } from './Button'
@@ -46,6 +47,7 @@ export function Dialog({
   size = 'sm',
   flush,
   showNext,
+  aside,
 }: {
   open: boolean
   onClose: () => void
@@ -63,9 +65,13 @@ export function Dialog({
    * reminder, a tip: its box, at the footer's start, with the actions at its end.
    */
   showNext?: { label?: string; checked: boolean; onChange: (checked: boolean) => void }
+  /** Beside the title, before the close button: where the player is, in a run of dialogs. */
+  aside?: React.ReactNode
 }) {
   const panelRef = React.useRef<HTMLDivElement>(null)
-  const isNarrow = useMediaQuery('(max-width: 39.999rem)')
+  // A phone, upright or on its side: either way a 4:3 panel would leave no
+  // room inside it, so it takes the whole screen.
+  const isNarrow = useMediaQuery('(max-width: 39.999rem), (max-height: 29.999rem)')
   const titleId = React.useId()
   const descriptionId = React.useId()
 
@@ -90,7 +96,10 @@ export function Dialog({
 
   if (!open) return null
 
-  return (
+  // On the page's own top layer, at the end of <body>: wherever a dialog is
+  // opened from, a stage's or panel's stacking (a game's field, say) can never
+  // draw the bar or the keys over it.
+  return createPortal(
     <div
       className={cn('fixed inset-0 z-50 grid place-items-center', !isNarrow && 'p-6')}
       role="presentation"
@@ -136,7 +145,10 @@ export function Dialog({
               </p>
             )}
           </div>
-          <IconButton label="Close" icon={<X />} size="sm" onClick={onClose} />
+          <div className="flex shrink-0 items-center gap-4">
+            {aside}
+            <IconButton label="Close" icon={<X />} size="sm" onClick={onClose} />
+          </div>
         </header>
 
         <div
@@ -164,6 +176,7 @@ export function Dialog({
           </footer>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -64,7 +64,7 @@ describe('migration 7, goals_and_seen_badges', () => {
 
   it('adds the weekly goal, empty, and the seen badges table', async () => {
     const db = migrated()
-    expect(db.pragma('user_version', { simple: true })).toBe(7)
+    expect(db.pragma('user_version', { simple: true })).toBe(8)
     expect(db.prepare('SELECT weekly_goal AS goal FROM users').get()).toEqual({ goal: null })
     const columns = db.prepare('PRAGMA table_info(seen_badges)').all() as { name: string }[]
     expect(columns.map((each) => each.name)).toEqual(['user_id', 'badge_id', 'seen_at'])

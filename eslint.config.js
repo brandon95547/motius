@@ -42,6 +42,10 @@ const designRules = [
     message: SHARED,
   },
   {
+    selector: "JSXAttribute[name.name='startIcon'] JSXIdentifier[name='Play']",
+    message: 'A Start button is StartButton from src/ui/Button.tsx, not a Button given a Play icon.',
+  },
+  {
     selector:
       "JSXOpeningElement[name.name='button'] JSXAttribute[name.name='className'] Literal[value=/(^|\\s)bar-(icon-button|options|record|start)/]",
     message:

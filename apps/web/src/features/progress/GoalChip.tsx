@@ -28,7 +28,7 @@ export function GoalChip() {
       style={{ '--done': `${(have / need) * 100}%` } as React.CSSProperties}
     >
       <span className="goal-chip__ring">
-        <AchievementBadge icon={next.badge.icon} earned={false} size={24} />
+        <AchievementBadge icon={next.badge.icon} game={next.badge.game} earned={false} size={24} />
       </span>
       <span className="goal-chip__text" aria-hidden>
         {next.badge.name}

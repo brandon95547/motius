@@ -1,6 +1,6 @@
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { buildScaleExercise, DEFAULT_SCALE_SPEC, type ScaleSpec } from '@motius/shared'
+import { afterEach, describe, expect, it } from 'vitest'
+import type { Exercise, Hand } from '@motius/shared'
 import { beamsIn } from '@/features/staff/beams'
 import { ScaleScore, scaleSteps } from '@/features/staff/ScaleScore'
 import { measureScore, place } from '@/features/staff/score'
@@ -24,19 +24,57 @@ afterEach(cleanup)
  * the one thing a beam is for.
  */
 
-const scale = (spec: Partial<ScaleSpec>) =>
-  buildScaleExercise({
-    ...DEFAULT_SCALE_SPEC,
-    rootPitchClass: 0,
-    scaleTypeId: 'major',
-    octaves: 2,
-    direction: 'up-down',
-    ...spec,
+const C_MAJOR = [0, 2, 4, 5, 7, 9, 11]
+/** Two octaves of C major from middle C, up and back: 29 notes. */
+const UP = Array.from({ length: 15 }, (_, i) => 60 + 12 * Math.floor(i / 7) + C_MAJOR[i % 7]!)
+const UP_AND_DOWN = [...UP, ...UP.slice(0, -1).reverse()]
+
+interface Run {
+  /** How many notes to a beat. */
+  readonly notesPerBeat?: number
+  /** How long the last note is held, in beats: the run comes to rest on it. */
+  readonly last?: number
+  readonly hand?: Hand | 'both'
+}
+
+/**
+ * The run as a scale book prints it, written by hand: every note but the last
+ * the same short length, both hands an octave apart where both play. A metre
+ * is stated once the beat is divided, as it has to be for beats to be grouped.
+ */
+const scale = ({ notesPerBeat = 1, last = 1, hand = 'right' }: Run = {}): Exercise => {
+  const steps = UP_AND_DOWN.map((note, i) => {
+    const notes = hand === 'both' ? [note - 12, note] : [hand === 'left' ? note - 12 : note]
+    const hands: Hand[] = hand === 'both' ? ['left', 'right'] : [hand]
+    return {
+      id: `step-${i}`,
+      notes,
+      fingers: hands.map((each) => ({ finger: 1, hand: each })),
+      label: String(note),
+      beats: i === UP_AND_DOWN.length - 1 ? last : 1 / notesPerBeat,
+    }
   })
+  return {
+    id: 'test:c-major-run',
+    kind: 'exercise',
+    title: 'C Major',
+    subtitle: 'Two octaves, up and down',
+    steps,
+    pitchClasses: C_MAJOR,
+    rootPitchClass: 0,
+    pitchNames: { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B' },
+    notes: steps.flatMap((step) => step.notes),
+    keyFifths: 0,
+    facts: [],
+    fingerings: [],
+    defaultBpm: 72,
+    ...(notesPerBeat > 1 && { meter: { beats: 4, beatType: 4 } }),
+  }
+}
 
 /** The exercise measured the way the scale score measures it. */
-const measure = (spec: Partial<ScaleSpec>, beams = true) => {
-  const exercise = scale(spec)
+const measure = (run: Run, beams = true) => {
+  const exercise = scale(run)
   return measureScore(
     { bpm: 120, measureMs: 500 * (exercise.meter?.beats ?? 4), beams },
     scaleSteps(exercise),
@@ -67,7 +105,7 @@ describe('which notes share a beam', () => {
 
   it('joins quavers in fours, half a bar at a time, as a scale book prints them', () => {
     // 28 quavers and a minim: seven beams of four, and the last note stands alone.
-    const measured = measure({ notesPerBeat: 2 })
+    const measured = measure({ notesPerBeat: 2, last: 2 })
     expect(groupSizes(measured)).toEqual([4, 4, 4, 4, 4, 4, 4])
     expect(measured.at(-1)!.beam).toBeUndefined()
   })
@@ -77,7 +115,7 @@ describe('which notes share a beam', () => {
   })
 
   it('joins triplets in threes, each under its own number', () => {
-    const measured = measure({ notesPerBeat: 3 })
+    const measured = measure({ notesPerBeat: 3, last: 1 / 3 })
     // 29 notes: nine whole beats, and two left over that still belong together.
     expect(groupSizes(measured)).toEqual([3, 3, 3, 3, 3, 3, 3, 3, 3, 2])
     expect(measured[0]!.tuplet?.treble).toEqual({ id: 1, actual: 3, normal: 2 })
@@ -111,8 +149,8 @@ describe('which notes share a beam', () => {
 })
 
 describe('what a beam looks like', () => {
-  const laidOut = (spec: Partial<ScaleSpec>) => {
-    const placed = place(measure(spec), 200)
+  const laidOut = (run: Run) => {
+    const placed = place(measure(run), 200)
     return { placed, ...beamsIn(placed) }
   }
 
@@ -146,7 +184,7 @@ describe('what a beam looks like', () => {
   it('draws one bar for quavers, two for semiquavers, and numbers a triplet', () => {
     expect(laidOut({ notesPerBeat: 2 }).beams[0]!.bars).toHaveLength(1)
     expect(laidOut({ notesPerBeat: 4 }).beams[0]!.bars).toHaveLength(2)
-    const triplets = laidOut({ notesPerBeat: 3 }).beams
+    const triplets = laidOut({ notesPerBeat: 3, last: 1 / 3 }).beams
     expect(triplets[0]!.tuplet?.text).toBe('3')
     // The two left over at the end are not a whole triplet, and are not numbered as one.
     expect(triplets.at(-1)!.tuplet).toBeUndefined()
@@ -154,39 +192,30 @@ describe('what a beam looks like', () => {
 })
 
 describe('the scale on the page', () => {
-  const store = () => useLearningStore.getState()
-  beforeEach(() => {
-    store().setTopic('scales')
-    store().updateSpec({
-      ...DEFAULT_SCALE_SPEC,
-      rootPitchClass: 0,
-      scaleTypeId: 'major',
-      direction: 'up-down',
-      notesPerBeat: undefined,
-    })
-  })
+  const show = (run: Run) => {
+    useLearningStore.setState({ exercise: scale(run), mode: 'learn', demoStepIndex: null })
+    return render(<ScaleScore />)
+  }
+  afterEach(() => useLearningStore.setState({ exercise: null }))
 
   it('has beams in place of flags, and no flag left on a beamed note', () => {
-    store().updateSpec({ notesPerBeat: 4 })
-    const { container } = render(<ScaleScore />)
+    const { container } = show({ notesPerBeat: 4 })
     expect(container.querySelectorAll('.staff__beam')).toHaveLength(7)
     expect(container.querySelectorAll('.staff__flag')).toHaveLength(0)
     expect(container.querySelectorAll('.staff__stem')).toHaveLength(29)
   })
 
   it('prints the metre once the beat is divided, and not before', () => {
-    const plain = render(<ScaleScore />)
+    const plain = show({})
     expect(plain.container.querySelectorAll('.staff__time-digit')).toHaveLength(0)
     plain.unmount()
 
-    store().updateSpec({ notesPerBeat: 2 })
-    const divided = render(<ScaleScore />)
+    const divided = show({ notesPerBeat: 2, last: 2 })
     expect(divided.container.querySelectorAll('.staff__time-digit')).toHaveLength(4)
   })
 
   it('numbers its triplets', () => {
-    store().updateSpec({ notesPerBeat: 3 })
-    const { container } = render(<ScaleScore />)
+    const { container } = show({ notesPerBeat: 3, last: 1 / 3 })
     expect(container.querySelectorAll('.staff__tuplet')).toHaveLength(9)
   })
 })

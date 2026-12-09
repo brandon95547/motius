@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { LogOut, Settings, SlidersHorizontal } from 'lucide-react'
+import { LogOut, Settings, ShieldCheck } from 'lucide-react'
 import type { User } from '@motius/shared'
 import { signOut } from '@/features/account/sign-out'
 import { findCategory } from '@/lib/outline/outline'
@@ -11,7 +11,7 @@ import { ActionMenu, type MenuAction } from '@/ui/Menu'
 /**
  * Who is signed in, at the far right of the bar: their picture (or their
  * initials) in a circle, and behind it what is theirs — their settings, their
- * progress, an admin's Lesson settings, and signing out. Settings lives here
+ * progress, an admin's Admin page, and signing out. Settings lives here
  * and nowhere else on the bar.
  */
 export function AccountMenu() {
@@ -33,20 +33,20 @@ export function AccountMenu() {
       ? [
           {
             id: 'progress',
-            label: 'Progress',
+            label: 'Journey',
             icon: <progress.icon size={16} />,
             checked: page === 'category' && category === 'progress',
             onSelect: () => pageActions.openCategory(progress),
           },
         ]
       : []),
-    // The admin's page: how each lesson opens, for everybody.
+    // The admin's page: how each lesson opens, and every recording.
     ...(user.isAdmin
       ? [
           {
-            id: 'lesson-settings',
-            label: 'Lesson settings',
-            icon: <SlidersHorizontal size={16} />,
+            id: 'admin',
+            label: 'Admin',
+            icon: <ShieldCheck size={16} />,
             checked: page === 'admin',
             onSelect: pageActions.openAdmin,
           },

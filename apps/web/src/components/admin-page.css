@@ -1,0 +1,17 @@
+/* ---- The admin page (`AdminPage.tsx`): its name and its two tabs ---------- */
+.admin-page {
+  gap: 24px;
+}
+.admin-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.admin-page__title {
+  font-size: var(--text-h1);
+  line-height: var(--text-h1--line-height);
+  font-weight: var(--text-h1--font-weight);
+  color: var(--c-dash-ink);
+}

@@ -23,7 +23,8 @@ export const LESSON_BPM = { min: 30, max: 208 } as const
 
 /* ---- Finished runs ------------------------------------------------------- */
 
-export const RUN_KINDS = ['lesson', 'exercise', 'song'] as const
+/** A Training Camp game is a run too: its score and how far it got ride with it (`game`). */
+export const RUN_KINDS = ['lesson', 'exercise', 'song', 'game'] as const
 
 export type RunKind = (typeof RUN_KINDS)[number]
 

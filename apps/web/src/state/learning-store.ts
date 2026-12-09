@@ -1,14 +1,7 @@
 import { create } from 'zustand'
 import {
-  DEFAULT_ARPEGGIO_SPEC,
-  DEFAULT_CHORD_SPEC,
-  DEFAULT_CADENCE_SPEC,
-  DEFAULT_FINGERING_DRILL_SPEC,
-  DEFAULT_PROGRESSION_TYPE,
-  DEFAULT_ROUTINE_SPEC,
   DEFAULT_PLAYABLE_RANGE,
   DEFAULT_PRACTICE_BPM,
-  DEFAULT_SCALE_SPEC,
   IDLE_SESSION,
   sessionReducer,
   WRONG_NOTE_FLASH_MS,
@@ -19,6 +12,7 @@ import {
   type SessionState,
 } from '@motius/shared'
 import { loadChunk } from '@/lib/load-chunk'
+import { useFallingStore } from './falling-store'
 import { buildAnnotations } from './learning-annotations'
 import {
   buildExercise,
@@ -28,11 +22,10 @@ import {
   loadFor,
   nextTargetBpm,
 } from './learning-exercise'
-import type { Chosen, Hit, LearningState, LearningTopic, SpecKey, Specs } from './learning-types'
+import type { Chosen, Hit, LearningState, LearningTopic } from './learning-types'
 
 export {
   AVAILABLE_TOPICS,
-  LEARNING_TOPIC_LABELS,
   LEARNING_TOPICS,
   type Hit,
   type KeyAnnotation,
@@ -52,30 +45,11 @@ export {
  * That map is the whole interface between the learning system and the keyboard.
  * A key subscribes to `annotations[note]` and re-renders only when its own
  * entry changes, so a 61-key keyboard costs one re-render per note event rather
- * than sixty-one. It is also why the keyboard knows nothing about scales: when
- * chords and progressions arrive they produce the same map.
+ * than sixty-one. It is also why the keyboard knows nothing about lessons:
+ * whatever is on the keys produces the same map.
  */
 
 const initialFingeringSystem = loadFingeringSystem()
-const INITIAL_SPECS = {
-  spec: DEFAULT_SCALE_SPEC,
-  chordSpec: DEFAULT_CHORD_SPEC,
-  arpeggioSpec: DEFAULT_ARPEGGIO_SPEC,
-  progressionType: DEFAULT_PROGRESSION_TYPE,
-  cadenceSpec: DEFAULT_CADENCE_SPEC,
-  routineSpec: DEFAULT_ROUTINE_SPEC,
-  fingeringSpec: DEFAULT_FINGERING_DRILL_SPEC,
-  lesson: null,
-} as const
-// Null until Scales' builder has loaded, which the workspace asks for when it
-// opens (`ready`); where it already has (in the tests), the scale at once.
-const initialExercise = buildExercise(
-  'scales',
-  INITIAL_SPECS,
-  initialFingeringSystem,
-  DEFAULT_PLAYABLE_RANGE,
-)
-
 export const useLearningStore = create<LearningState>((set, get) => {
   /** An event for the run, kept and drawn if it changed anything. */
   const dispatch = (event: SessionEvent) => {
@@ -115,9 +89,9 @@ export const useLearningStore = create<LearningState>((set, get) => {
   }
 
   /**
-   * Fetches what the exercise as set needs, if it is not here yet — its area's
-   * builder, or its lesson's section — then puts it on the keys, if it is still
-   * the one asked for. Content and code alike, a part at a time, when first used.
+   * Fetches what the exercise as set needs, if it is not here yet — its
+   * lesson's section — then puts it on the keys, if it is still the one asked
+   * for: content a part at a time, when first used.
    */
   const fetchExercise = () => {
     const asked = get()
@@ -125,60 +99,20 @@ export const useLearningStore = create<LearningState>((set, get) => {
     if (!pending) return
     void loadChunk(() => pending).then(() => {
       const state = get()
-      if (
-        state.topic === asked.topic &&
-        state.lesson === asked.lesson &&
-        state.progressionType === asked.progressionType
-      )
+      if (state.topic === asked.topic && state.lesson === asked.lesson)
         set(rebuild(state.topic, state, state.mode, IDLE_SESSION))
     })
   }
 
-  /** Changes one area's settings and rebuilds what is on the keys from them. */
-  const respec = <K extends SpecKey>(key: K, patch: Partial<Specs[K]>) =>
-    set((state) => {
-      const next = { ...state[key], ...patch } as Specs[K] & { tonic?: string }
-      const change = patch as { rootPitchClass?: number }
-      // A key's other name belongs to that key. Carried to a new one it
-      // would lie dormant — C has no E♭ — and then come back unasked the
-      // next time the player returned to where they had chosen it.
-      if (
-        change.rootPitchClass !== undefined &&
-        change.rootPitchClass !== state[key].rootPitchClass &&
-        !('tonic' in patch)
-      ) {
-        delete next.tonic
-      }
-      // A new scale is a new run: the score does not carry across. But a run
-      // that was going keeps going, on the new scale from its first note.
-      // Dropping to idle instead looked the same from the keys — the scale is
-      // still lit — so a player who turned the direction round mid-run and
-      // played on had every note ignored, and finished with nothing counted.
-      const session =
-        state.session.status === 'running'
-          ? sessionReducer(IDLE_SESSION, { type: 'start', at: Date.now() }, null)
-          : IDLE_SESSION
-      const specs = {
-        spec: state.spec,
-        chordSpec: state.chordSpec,
-        arpeggioSpec: state.arpeggioSpec,
-        cadenceSpec: state.cadenceSpec,
-        routineSpec: state.routineSpec,
-        fingeringSpec: state.fingeringSpec,
-        [key]: next,
-      } as Specs
-      const chosen = { ...specs, progressionType: state.progressionType, lesson: state.lesson }
-      return { ...specs, ...rebuild(state.topic, chosen, state.mode, session) }
-    })
-
   return {
-    topic: 'scales',
+    // Nothing on the keys until a lesson or a song is opened.
+    topic: 'lesson',
     mode: 'learn',
-    ...INITIAL_SPECS,
-    exercise: initialExercise,
+    lesson: null,
+    exercise: null,
     session: IDLE_SESSION,
-    annotations: buildAnnotations(initialExercise, 'learn', IDLE_SESSION),
-    targetBpm: initialExercise?.defaultBpm ?? DEFAULT_PRACTICE_BPM,
+    annotations: {},
+    targetBpm: DEFAULT_PRACTICE_BPM,
     autoTempo: false,
     metronome: false,
     demoStepIndex: null,
@@ -188,7 +122,6 @@ export const useLearningStore = create<LearningState>((set, get) => {
     fingeringSystem: initialFingeringSystem,
     playableRange: DEFAULT_PLAYABLE_RANGE,
     keyLabels: 'notes',
-    showStructure: false,
     songAnnotations: {},
     hits: {},
 
@@ -213,27 +146,6 @@ export const useLearningStore = create<LearningState>((set, get) => {
       // screen is not half a scale practised, and merging the two scores would
       // say it was.
       set((state) => ({ mode, ...rebuild(state.topic, state, mode, IDLE_SESSION) })),
-
-    updateSpec: (patch) => respec('spec', patch),
-    updateChordSpec: (patch) => respec('chordSpec', patch),
-    updateArpeggioSpec: (patch) => respec('arpeggioSpec', patch),
-    setProgressionType: (progressionType) => {
-      // A different kind of progression is a different exercise, so the run
-      // ends as it does on leaving for another area. Each type keeps its own
-      // settings, and comes back as it was left.
-      set((state) =>
-        state.progressionType === progressionType
-          ? state
-          : {
-              progressionType,
-              ...rebuild(state.topic, { ...state, progressionType }, state.mode, IDLE_SESSION),
-            },
-      )
-      fetchExercise()
-    },
-    updateCadenceSpec: (patch) => respec('cadenceSpec', patch),
-    updateRoutineSpec: (patch) => respec('routineSpec', patch),
-    updateFingeringSpec: (patch) => respec('fingeringSpec', patch),
 
     start: () =>
       set((state) => {
@@ -262,6 +174,9 @@ export const useLearningStore = create<LearningState>((set, get) => {
       })),
 
     setPrompting: (prompting) => set({ prompting }),
+
+    choose: (option) => dispatch({ type: 'choose', option }),
+    next: () => dispatch({ type: 'next', at: Date.now() }),
 
     setDemoStep: (index) =>
       set((state) => ({
@@ -305,8 +220,6 @@ export const useLearningStore = create<LearningState>((set, get) => {
 
     setKeyLabels: (keyLabels) => set({ keyLabels }),
 
-    setShowStructure: (showStructure) => set({ showStructure }),
-
     setTargetBpm: (bpm) => set({ targetBpm: clampBpm(bpm) }),
 
     setAutoTempo: (autoTempo) => set({ autoTempo }),
@@ -315,6 +228,9 @@ export const useLearningStore = create<LearningState>((set, get) => {
     noteOn: (note) => {
       const state = get()
       if (state.session.status !== 'running' || state.prompting) return
+      // A paused run is held where it stands: keys played sound, and count
+      // for nothing until it goes on.
+      if (useFallingStore.getState().paused) return
       const step = state.exercise?.steps[state.session.stepIndex]
       const index = step?.notes.indexOf(note) ?? -1
       // Right, it is marked with its step and hand; wrong, any mark the key had
@@ -334,6 +250,18 @@ export const useLearningStore = create<LearningState>((set, get) => {
         { type: 'noteOn', note, at: Date.now() },
         state.exercise,
       )
+      // A key played a moment early, taken back as right (`EARLY_GRACE_MS`):
+      // marked with the step it played.
+      const early = state.session.early
+      if (early && session.mistakes < state.session.mistakes) {
+        const next = state.exercise?.steps[state.session.stepIndex + 1]
+        const at = next?.notes.indexOf(early.note) ?? -1
+        if (at >= 0)
+          hits = {
+            ...hits,
+            [early.note]: { step: state.session.stepIndex + 1, hand: next!.fingers[at]?.hand },
+          }
+      }
       if (session === state.session && hits === state.hits) return
 
       set({

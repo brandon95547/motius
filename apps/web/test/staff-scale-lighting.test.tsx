@@ -1,6 +1,6 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { DEFAULT_SCALE_SPEC, type ScaleSpec } from '@motius/shared'
+import type { Exercise, Hand } from '@motius/shared'
 import { ScaleScore } from '@/features/staff/ScaleScore'
 import { litNotes, type Watched } from '@/features/staff/score-parts'
 import { useKeyboardStore } from '@/state/keyboard-store'
@@ -34,17 +34,59 @@ afterEach(cleanup)
 const store = () => useLearningStore.getState()
 const keys = () => useKeyboardStore.getState()
 
-function open(spec: Partial<ScaleSpec>, mode: 'listen' | 'learn' = 'learn') {
-  store().setTopic('scales')
-  store().updateSpec({
-    ...DEFAULT_SCALE_SPEC,
-    motion: 'similar',
-    octaves: 2,
-    // Up and back, so every pitch but the top one is written twice a hand.
-    direction: 'up-down',
-    ...spec,
+const C_MAJOR = [0, 2, 4, 5, 7, 9, 11]
+/** A degree of C major as a key: 0 is middle C, 7 the C above, -7 the C below. */
+const key = (degree: number) => 60 + 12 * Math.floor(degree / 7) + C_MAJOR[((degree % 7) + 7) % 7]!
+
+/** Where the left hand is, in degrees, while the right is on `right`. */
+const MOTIONS = {
+  similar: (right: number) => right - 7,
+  contrary: (right: number) => -7 - right,
+  third: (right: number) => right - 9,
+  sixth: (right: number) => right - 5,
+} as const
+type Motion = keyof typeof MOTIONS
+
+/**
+ * Two octaves of C major, up and back, so every pitch but the top one is
+ * written twice a hand: the right hand alone, or both, the left moving with it
+ * the way `motion` says.
+ */
+function scale(hand: 'right' | 'both', motion: Motion = 'similar'): Exercise {
+  const path = Array.from({ length: 29 }, (_, i) => (i <= 14 ? i : 28 - i))
+  const steps = path.map((right, i) => {
+    const notes = hand === 'both' ? [key(MOTIONS[motion](right)), key(right)] : [key(right)]
+    const hands: Hand[] = hand === 'both' ? ['left', 'right'] : ['right']
+    return {
+      id: `step-${i}`,
+      notes,
+      fingers: hands.map((each) => ({ finger: 1, hand: each })),
+      label: String(notes),
+    }
   })
-  store().setMode(mode)
+  return {
+    id: `test:c-major-${hand}-${motion}`,
+    kind: 'exercise',
+    title: 'C Major',
+    subtitle: 'Two octaves, up and down',
+    steps,
+    pitchClasses: C_MAJOR,
+    rootPitchClass: 0,
+    pitchNames: { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B' },
+    notes: steps.flatMap((step) => step.notes),
+    keyFifths: 0,
+    facts: [],
+    fingerings: [],
+    defaultBpm: 72,
+  }
+}
+
+function open(
+  hand: 'right' | 'both',
+  motion: Motion = 'similar',
+  mode: 'listen' | 'learn' = 'learn',
+) {
+  useLearningStore.setState({ mode, exercise: scale(hand, motion) })
   store().reset()
   store().setDemoStep(null)
   return render(<ScaleScore />)
@@ -70,12 +112,13 @@ const release = (notes: readonly number[]) =>
   })
 
 beforeEach(() => keys().panic())
+afterEach(() => useLearningStore.setState({ exercise: null }))
 
 describe.each(['similar', 'contrary', 'third', 'sixth'] as const)(
   'hearing a scale with both hands, in %s motion',
   (motion) => {
     it('lights the step being sounded and no other writing of its notes', () => {
-      const { container } = open({ hand: 'both', motion })
+      const { container } = open('both', motion)
       const steps = store().exercise!.steps
 
       for (const [index, step] of steps.entries()) {
@@ -92,7 +135,7 @@ describe.each(['similar', 'contrary', 'third', 'sixth'] as const)(
 
 describe('playing a two-handed scale by hand', () => {
   it('lights a note on the step the run has reached, not where the other hand writes it', () => {
-    const { container } = open({ hand: 'both' })
+    const { container } = open('both')
     act(() => store().start())
 
     // The right hand's first note alone. The left hand reaches the same key an
@@ -103,7 +146,7 @@ describe('playing a two-handed scale by hand', () => {
   })
 
   it('finds the step from the keys when nobody has started anything', () => {
-    const { container } = open({ hand: 'both' }, 'listen')
+    const { container } = open('both', 'similar', 'listen')
     const steps = store().exercise!.steps
 
     // Both hands on the eighth step. Each of its keys is also half of another
@@ -116,7 +159,7 @@ describe('playing a two-handed scale by hand', () => {
 
 describe('playing a one-handed scale by hand', () => {
   it('still lights the note wherever it is written', () => {
-    const { container } = open({ hand: 'right' }, 'listen')
+    const { container } = open('right', 'similar', 'listen')
     const steps = store().exercise!.steps
 
     // Up and back: nothing says which of the two the player means.

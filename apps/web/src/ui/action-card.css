@@ -150,3 +150,61 @@ button.area-card:hover .area-card__go {
   letter-spacing: 0.08em;
   color: var(--c-dash-quiet);
 }
+
+/* The place to go on to, for a few seconds after the one before it is done:
+   a light in its accent runs round its edge twice, as a game marks what to
+   pick next. The light is a turning wheel of color under the card (`::before`)
+   that the card's own face (`::after`) covers but for a thin band at the edge,
+   so only transform and opacity move. The same for everyone, Reduce Motion or
+   not (the user, 2026-12-07): a small light that stays on the card, and the
+   card says so with `data-not-motion`. */
+.area-card--beckon {
+  position: relative;
+  /* The wheel and the face go under the card's words, over its background. */
+  isolation: isolate;
+  overflow: hidden;
+}
+.area-card--beckon::before,
+.area-card--beckon::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.area-card--beckon::before {
+  top: 50%;
+  left: 50%;
+  /* Wide enough that its corners never come inside the card as it turns. */
+  width: 200%;
+  aspect-ratio: 1;
+  /* One light with a fading tail, a quarter of the way round. */
+  background: conic-gradient(transparent 0 72%, var(--accent) 97%, transparent);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  animation:
+    card-beckon-turn 1500ms linear 2,
+    card-beckon-show 3000ms var(--ease-standard);
+}
+.area-card--beckon::after {
+  inset: 2px;
+  border-radius: calc(var(--radius-xl) - 3px);
+  background-color: var(--c-dash-card);
+}
+@keyframes card-beckon-turn {
+  from {
+    transform: translate(-50%, -50%) rotate(0turn);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(1turn);
+  }
+}
+@keyframes card-beckon-show {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 1;
+  }
+}

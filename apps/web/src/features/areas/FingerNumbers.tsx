@@ -8,7 +8,8 @@ const FingerChart = lazyExport(() => import('@/ui/FingerChart'), 'FingerChart')
  * What the finger numbers are, for a player who does not know them yet: both
  * hands as they rest on the keys, seen from above, each fingertip numbered —
  * 1 the thumb to 5 the little finger, the same on both hands. Opened from a
- * link at the end of a lesson's reminder.
+ * link at the end of a lesson's reminder, or drawn under it where the dialog
+ * has room (`FingerNumbersShown`).
  */
 
 export function FingerNumbers({ children }: { children: React.ReactNode }) {
@@ -40,5 +41,16 @@ export function FingerNumbers({ children }: { children: React.ReactNode }) {
         </OnDemand>
       </Popover>
     </>
+  )
+}
+
+/** The same chart drawn in place, loaded when the dialog it is in opens. */
+export function FingerNumbersShown({ when }: { when: boolean }) {
+  return (
+    <OnDemand when={when}>
+      <div className="finger-numbers-shown">
+        <FingerChart names={false} note={null} largeTips />
+      </div>
+    </OnDemand>
   )
 }

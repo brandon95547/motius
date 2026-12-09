@@ -9,6 +9,7 @@ import { TopBar } from '@/components/TopBar'
 import { pageActions, usePageSync } from '@/state/page-store'
 import { panelActions } from '@/state/panel-store'
 import { useHandsReminder } from '@/state/hands-reminder'
+import { useLearningStore } from '@/state/learning-store'
 import { useSongStore } from '@/state/song-store'
 
 /**
@@ -48,10 +49,17 @@ const song = buildSong({
   handsInferred: false,
 })
 
-const open = async (area: 'scales' | 'songs') => {
+/** A lesson with an exercise to play: Notes A to G. */
+const LESSON = '#/piano-foundations/keyboard-layout/musical-alphabet/notes-a-through-g'
+
+const open = async (place: 'lesson' | 'songs') => {
   render(<Screen />)
-  act(() => pageActions.openArea(area))
-  await waitFor(() => expect(globalThis.location.hash).toBe(`#/${area}`))
+  if (place === 'songs') act(() => pageActions.openArea('songs'))
+  else
+    act(() => {
+      globalThis.location.hash = LESSON
+    })
+  await waitFor(() => expect(useLearningStore.getState().topic).toBe(place))
   act(() => panelActions.open('settings'))
   return screen.getByRole('dialog', { name: 'Settings' })
 }
@@ -70,7 +78,7 @@ describe('Settings', () => {
 
   it('turns the hands reminder back on, and off, from its switch', async () => {
     act(() => useHandsReminder.getState().setShow(false))
-    const settings = await open('scales')
+    const settings = await open('lesson')
     const reminder = within(settings).getByRole('switch', { name: /Hands reminder/ })
     expect(reminder.getAttribute('aria-checked')).toBe('false')
     fireEvent.click(reminder)
@@ -78,34 +86,25 @@ describe('Settings', () => {
     expect(reminder.getAttribute('aria-checked')).toBe('true')
   })
 
-  it('has the fingering system with an exercise', async () => {
-    const settings = await open('scales')
+  it('has the fingering system with a lesson', async () => {
+    const settings = await open('lesson')
     expect(within(settings).getByLabelText('Fingering system')).toBeDefined()
   })
 
   it('repeats nothing on the bar: tempo and metronome only where it folds them, no Record', async () => {
-    for (const area of ['scales', 'songs'] as const) {
+    for (const place of ['lesson', 'songs'] as const) {
       useSongStore.setState({ library: [song], currentId: song.id })
-      const settings = await open(area)
+      const settings = await open(place)
       expect(within(settings).queryByRole('button', { name: /record/i })).toBeNull()
       const tempo = within(settings).getByText('Tempo').closest('div')!
       const click = within(settings).getByText('Metronome').closest('div')!
       expect(tempo.classList.contains('panel-only-xs')).toBe(true)
-      // A song's lives in a section shown only as narrow; an exercise's beside auto tempo.
+      // A song's lives in a section shown only as narrow; a lesson's beside auto tempo.
       expect(
         click.classList.contains('panel-only-mid') || click.closest('.panel-only-mid') !== null,
       ).toBe(true)
       act(() => panelActions.close())
       cleanup()
     }
-  })
-
-  it('has no Hand position button on a song: the fingers are on the keys', async () => {
-    useSongStore.setState({ library: [song], currentId: song.id })
-    await open('songs')
-    expect(screen.queryByRole('button', { name: 'Hand position' })).toBeNull()
-    cleanup()
-    await open('scales')
-    expect(screen.getByRole('button', { name: 'This run' })).toBeDefined()
   })
 })

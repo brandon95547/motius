@@ -84,12 +84,18 @@ export const newRunSchema = z.object({
   /** Where to open it again, as a hash. */
   opens: z.string().startsWith('#/').max(300),
   mode: z.enum(['learn', 'practice']),
-  bpm: z.number().int().min(1).max(400),
+  /** Its tempo; none for a game, which keeps its own pace. */
+  bpm: z.number().int().min(1).max(400).optional(),
   steps: count,
   accuracy: z.number().min(0).max(1),
   mistakes: count,
   missed: count,
   timing: z.object({ onTime: count, early: count, late: count }).optional(),
+  /**
+   * A game's own score: its points, the wave it reached, its longest run of
+   * cubes in a row, and the waves it cleared without losing a life.
+   */
+  game: z.object({ score: count, wave: count, bestRun: count, flawless: count }).optional(),
 })
 
 export type NewRun = z.infer<typeof newRunSchema>

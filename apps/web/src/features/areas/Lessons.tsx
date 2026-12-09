@@ -1,8 +1,8 @@
 import * as React from 'react'
-import { lessonAbout } from '@motius/shared'
-import { ArrowRight, Check, GraduationCap, Info, Lightbulb, Trophy } from 'lucide-react'
+import { directionAsked, lessonAbout, type LearningMode } from '@motius/shared'
+import { Check, Gamepad2, GraduationCap, Info, Lightbulb, Trophy, X } from 'lucide-react'
 import { BarButton } from '@/ui/BarButton'
-import { Button } from '@/ui/Button'
+import { Button, IconButton, StartButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Disclosure } from '@/ui/Disclosure'
 import { Drawer } from '@/ui/Drawer'
@@ -10,13 +10,25 @@ import { bestOf, percent, useScoredRuns, type Played } from '@/state/history-sto
 import { introHidden, showIntroNextTime } from '@/state/lesson-intros'
 import { useLearningStore } from '@/state/learning-store'
 import { panelActions, usePanelStore } from '@/state/panel-store'
-import { COMING_SOON, type Lesson, type Section } from '@/lib/outline/outline'
-import { FingerNumbers } from './FingerNumbers'
+import {
+  COMING_SOON,
+  gamePlace,
+  type GameId,
+  type Lesson,
+  type Section,
+} from '@/lib/outline/outline'
+import { pageActions } from '@/state/page-store'
+import { FingerNumbers, FingerNumbersShown } from './FingerNumbers'
+import { DrawingCards } from './DrawingCards'
+import { KeyChart } from './KeyChart'
 import { Narration } from '@/ui/Narration'
 import { resultsActions } from './results-store'
 import { chapterOf, closeLessons, go, keyOf, SectionProgress, useHere } from './lesson-here'
-import { remindThenRun } from '@/state/hands-reminder'
-import { askCrossingTip, reachedCrossingTip } from '@/state/crossing-tips'
+import { remindThenRun, useHandsReminder } from '@/state/hands-reminder'
+import { requestPlay } from '@/state/play-request'
+import { MODE_ICONS } from '@/ui/mode-icons'
+import { create } from 'zustand'
+import { askChallenge, reachedChallengeStep } from '@/state/challenges'
 
 /**
  * A section's stage: a written lesson's introduction in a dialog, and the
@@ -73,9 +85,10 @@ export function LessonsButton({ className }: { className?: string }) {
 /**
  * How many lessons a list shows with every chapter open. A longer one folds
  * them, one open at a time, so it fits the sheet without a long scroll; a
- * short one is read in a glance as it is.
+ * short one is read in a glance as it is. From 11, so Keyboard Layout and
+ * Fingers & Hands fold as Intervals does (the user, 2026-12-03; it was 15).
  */
-const FOLD_OVER = 15
+const FOLD_OVER = 10
 
 /** The section's lessons, by chapter, the one that is up marked. */
 export function LessonsDrawer() {
@@ -157,8 +170,34 @@ export function LessonsDrawer() {
             </Disclosure>
           )
         })}
+        {here.section.games?.map((game) => (
+          <PlayGame key={game} game={game} />
+        ))}
       </nav>
     </Drawer>
+  )
+}
+
+/**
+ * A game that practices the section's lessons, after them and outside their
+ * chapters, a game's icon before its name (the user, 2026-12-03). It opens the
+ * game where it is played, in Training Camp.
+ */
+function PlayGame({ game }: { game: GameId }) {
+  const place = gamePlace(game)
+  if (!place) return null
+  return (
+    <button
+      type="button"
+      className="lesson-list__item lesson-list__game"
+      onClick={() => {
+        closeLessons()
+        pageActions.openLesson(place.category, place.path)
+      }}
+    >
+      <Gamepad2 size={18} aria-hidden />
+      <span className="lesson-list__name">Play {place.section.label}</span>
+    </button>
   )
 }
 
@@ -202,6 +241,12 @@ export function LessonIntro() {
   const [closed, setClosed] = React.useState<string | null>(null)
   // The exercise on the keys: the introduction is read once it has loaded.
   const onKeys = useLearningStore((state) => state.exercise !== null)
+  // A lesson answered by choosing has nothing to play, so no fingers to see:
+  // one of options, or of Higher or Lower (High or low?).
+  const chooses = useLearningStore((state) => {
+    const first = state.exercise?.steps[0]
+    return Boolean(first?.choice) || directionAsked(first) !== null
+  })
   const [showNext, setShowNext] = React.useState(true)
   const asked = usePanelStore((state) => state.panel === 'lesson')
   // The lesson's whole address: its category, then the way down to it.
@@ -220,6 +265,8 @@ export function LessonIntro() {
   // Content, loaded with the lesson's section: here once its exercise is.
   const about = lesson.lesson.exercise && onKeys ? lessonAbout(lesson.lesson.exercise) : null
   if (!about) return null
+  // A lesson with a chart of names, or of questions to choose, has nothing to finger.
+  const fingered = !about.keyChart && !chooses
   const open = asked || (closed !== key && !introHidden(key))
 
   const close = () => {
@@ -237,67 +284,78 @@ export function LessonIntro() {
   }
 
   return (
-    <Dialog
-      open={open}
-      onClose={close}
-      eyebrow={chapterOf(lesson) || here.section.label}
-      title={lesson.lesson.label}
-      showNext={{
-        label: 'Show lesson instructions next time',
-        checked: showNext,
-        onChange: setShowNext,
-      }}
-      footer={
-        <>
-          {finished && (
-            <Button
-              variant="outlined"
-              startIcon={<Trophy size={18} />}
-              onClick={() => {
-                close()
-                resultsActions.open()
-              }}
-            >
-              See results
-            </Button>
-          )}
-          {/* Read again during a run: nothing to start, only to go back to. */}
-          {running && !finished ? (
-            <Button onClick={close}>Close</Button>
-          ) : (
-            <Button endIcon={<ArrowRight size={18} />} onClick={start}>
-              Start lesson
-            </Button>
-          )}
-        </>
-      }
-    >
-      <div className="lesson-intro">
-        <SectionProgress here={here} thin />
-        <section className="lesson-intro__part">
-          <div className="lesson-intro__head">
-            <h3 className="lesson-intro__heading">Your objective</h3>
-            <div className="lesson-intro__actions">
-              {/* Until every lesson has its reminder, Finger numbers waits here where one has none. */}
-              {!about.remember && <FingerNumbers>Finger numbers</FingerNumbers>}
-              {about.narration && <Narration file={about.narration} open={open} />}
+    <>
+      <IntroShown shown={open} />
+      <Dialog
+        open={open}
+        onClose={close}
+        eyebrow={chapterOf(lesson) || here.section.label}
+        title={lesson.lesson.label}
+        showNext={{
+          label: 'Show lesson instructions next time',
+          checked: showNext,
+          onChange: setShowNext,
+        }}
+        footer={
+          <>
+            {finished && (
+              <Button
+                variant="outlined"
+                startIcon={<Trophy size={18} />}
+                onClick={() => {
+                  close()
+                  resultsActions.open()
+                }}
+              >
+                See results
+              </Button>
+            )}
+            {/* Read again during a run: nothing to start, only to go back to. */}
+            {running && !finished ? (
+              <Button onClick={close}>Close</Button>
+            ) : (
+              <StartButton onClick={start}>Start lesson</StartButton>
+            )}
+          </>
+        }
+      >
+        <div className="lesson-intro" data-chart={about.keyChart !== undefined}>
+          <SectionProgress here={here} thin />
+          <section className="lesson-intro__part">
+            <div className="lesson-intro__head">
+              <h3 className="lesson-intro__heading">Your objective</h3>
+              <div className="lesson-intro__actions">
+                {/* Until every lesson has its reminder, Finger numbers waits here where one has none. */}
+                {!about.remember && fingered && <FingerNumbers>Finger numbers</FingerNumbers>}
+                {about.narration && <Narration file={about.narration} open={open} />}
+              </div>
             </div>
-          </div>
-          <p>{about.objective}</p>
-        </section>
-        {about.remember && (
-          <div className="lesson-intro__remember">
-            <Lightbulb size={20} aria-hidden />
-            {/* Not a <p>: the finger chart opens inside it. */}
-            <div>
-              <strong>Remember: </strong>
-              {about.remember} {/* What the numbers on the notes mean, for whoever looks. */}
-              See <FingerNumbers>finger numbers</FingerNumbers> here.
+            <p>{about.objective}</p>
+          </section>
+          {about.keyChart && <KeyChart chart={about.keyChart} />}
+          {about.drawings && <DrawingCards drawings={about.drawings} />}
+          {about.remember && (
+            <div className="lesson-intro__remember">
+              <Lightbulb size={20} aria-hidden />
+              {/* Not a <p>: the finger chart opens inside it. */}
+              <div>
+                <strong>Remember: </strong>
+                {about.remember}
+                {/* What the numbers on the notes mean, for whoever looks: a link
+                  to the hands, unless they are drawn below. */}
+                {fingered && !about.fingerChart && (
+                  <>
+                    {' '}
+                    See <FingerNumbers>finger numbers</FingerNumbers> here.
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        )}
-      </div>
-    </Dialog>
+          )}
+          {fingered && about.fingerChart && <FingerNumbersShown when={open} />}
+        </div>
+      </Dialog>
+    </>
   )
 }
 
@@ -310,12 +368,12 @@ export function useHasLessonAbout() {
 
 /**
  * Opens the lesson's introduction again; or, during a run that has reached a
- * tip, that tip — the part the player is on — with the introduction a click
- * from it.
+ * challenge, that challenge — the part the player is on — with the
+ * introduction a click from it.
  */
 export function openLessonAbout() {
-  const tip = reachedCrossingTip()
-  if (tip) askCrossingTip(tip)
+  const challenge = reachedChallengeStep()
+  if (challenge !== null) askChallenge(challenge)
   else panelActions.open('lesson')
 }
 
@@ -336,6 +394,73 @@ export function LessonAboutButton({ className }: { className?: string }) {
 /** A lesson not written yet, said in the corner of the stage. */
 export function LessonSoon() {
   const here = useHere()
-  if (!here || here.lessons[here.index]?.lesson.exercise) return null
+  const up = here?.lessons[here.index]?.lesson
+  if (!up || up.exercise || up.game) return null
   return <span className="stage-pill lesson-soon">{COMING_SOON}</span>
+}
+
+/** Whether a lesson's introduction is up: the Start card waits behind it. */
+const useIntroShown = create<{ readonly shown: boolean }>(() => ({ shown: false }))
+
+function IntroShown({ shown }: { shown: boolean }) {
+  React.useEffect(() => {
+    useIntroShown.setState({ shown })
+    return () => useIntroShown.setState({ shown: false })
+  }, [shown])
+  return null
+}
+
+/** What each mode does once started, said on the stage's Start card. */
+const READY: Record<LearningMode, { title: string; text: string }> = {
+  listen: { title: 'Listen', text: 'Hear the lesson played through, every note lit.' },
+  learn: { title: 'Lesson', text: 'Play each step. The lesson waits for you.' },
+  practice: { title: 'Practice', text: 'Play it through at the tempo while Motius keeps score.' },
+}
+
+/**
+ * A written lesson's stage before anything has begun — its introduction
+ * closed without Start lesson, or set not to show — says how to begin in a
+ * card in the middle: the mode chosen in the bar, what it does, and Start,
+ * which presses the bar's Play (`requestPlay`), so it is right for Listen,
+ * Lesson and Practice alike (the user, 2026-12-04). It is not a dialog: the
+ * bar stays live, and choosing another mode there changes the card. It goes
+ * once a run or Listen begins; closed, it stays away until the mode or the
+ * lesson changes.
+ */
+export function ReadyToStart() {
+  const here = useHere()
+  const mode = useLearningStore((state) => state.mode)
+  const waiting = useLearningStore(
+    (state) =>
+      (state.exercise?.steps.length ?? 0) > 0 &&
+      state.session.status === 'idle' &&
+      state.demoStepIndex === null,
+  )
+  const introShown = useIntroShown((state) => state.shown)
+  const reminding = useHandsReminder((state) => state.waiting !== null)
+  const [closed, setClosed] = React.useState<string | null>(null)
+  const up = here?.lessons[here.index]
+  if (!here || !up?.lesson.exercise || !waiting || introShown || reminding) return null
+  const key = `${keyOf(here, up)}|${mode}`
+  if (closed === key) return null
+  const ready = READY[mode]
+  const Icon = MODE_ICONS[mode]
+  return (
+    <section className="ready-card" aria-label={`Start ${ready.title}`}>
+      <header className="ready-card__head">
+        <span className="ready-card__icon">
+          <Icon size={20} aria-hidden />
+        </span>
+        <h2 className="ready-card__title">{ready.title}</h2>
+        <IconButton label="Close" icon={<X />} size="sm" onClick={() => setClosed(key)} />
+      </header>
+      <p className="ready-card__text">{ready.text}</p>
+      <div className="ready-card__foot">
+        <span className="ready-card__hint">
+          or press <kbd>Space</kbd>
+        </span>
+        <StartButton onClick={requestPlay}>Start</StartButton>
+      </div>
+    </section>
+  )
 }

@@ -5,8 +5,8 @@ import { api } from '@/lib/api'
 import { useAccountStore } from './account-store'
 
 /**
- * Every run the player has finished: a lesson, a practice area's exercise, or
- * a song played through in Practice — what it was, when, how fast, and how it
+ * Every run the player has finished: a lesson, a game, or a song played
+ * through in Practice — what it was, when, how fast, and how it
  * went. What the Progress page reads, and what a lesson's best score is worked
  * out from.
  *

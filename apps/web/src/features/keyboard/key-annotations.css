@@ -58,13 +58,6 @@
   --key-wash: rgb(var(--c-wash-black) / 0.4);
 }
 
-/* A lesson's step already played, filled in: the keyboard fills up as the
-   lesson goes (`Exercise.marksProgress`). Solid, like the target, and in the
-   colour of something done rather than something to do. */
-.piano-key[data-role='done']:not([data-active='true']) {
-  background-color: var(--c-key-done);
-}
-
 /* In a lesson, the key to play now is in the lessons' violet, whatever the
    theme's colour for it elsewhere. */
 .workspace[data-lesson='true'] {
@@ -181,4 +174,44 @@
 }
 .piano-key[data-role='wrong'] .piano-key__label {
   color: var(--ds-danger-fg);
+}
+
+/* A Training Camp game's answer, flashing as its interval nears the keys in
+   gold, and blinking red once it has landed (the user, 2026-12-02): a pulse
+   over the key, its name kept on top. Gold, not the lit violet, so it is never
+   taken for the key counted from. One blink; the role picks its colour. */
+.piano-key[data-role='hint'] {
+  --key-flash: var(--c-key-hint);
+}
+.piano-key[data-role='missed'] {
+  --key-flash: var(--c-key-missed);
+}
+.piano-key[data-role='hint']::after,
+.piano-key[data-role='missed']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--key-flash);
+  pointer-events: none;
+  animation: key-flash 0.45s ease-in-out infinite alternate;
+}
+.piano-key[data-role='hint'] .piano-key__label,
+.piano-key[data-role='missed'] .piano-key__label {
+  z-index: 1;
+}
+@keyframes key-flash {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .piano-key[data-role='hint']::after,
+  .piano-key[data-role='missed']::after {
+    animation: none;
+    opacity: 0.75;
+  }
 }

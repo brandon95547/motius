@@ -62,6 +62,20 @@
   flex: 1;
   min-width: 0;
 }
+/* A game after the lessons, outside their chapters: as a chapter's heading
+   is, with a game's icon before it in our purple, the games' violet in every
+   theme (the user, 2026-12-03). */
+.lesson-list__game {
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: var(--text-ui);
+  font-weight: 600;
+}
+.lesson-list__game > svg {
+  flex: none;
+  color: var(--c-lessons);
+}
 .lesson-list__best {
   display: inline-flex;
   align-items: center;
@@ -133,13 +147,19 @@
   width: min(22rem, calc(100vw - 2rem));
   padding: 16px;
 }
+/* The same hands drawn under a lesson's reminder: each hand 142px wide or
+   more, so its numbers draw at 13px. */
+.finger-numbers-shown {
+  width: min(100%, 18.5rem);
+  margin-inline: auto;
+}
 /* A lesson's results: where the player is in the section, the run's score as
    a ring beside what it was made of, stacked on a phone. */
 .lesson-results {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   /* The dialog's height is set by its shape: the score takes what is left. */
   min-height: 100%;
 }
@@ -194,7 +214,7 @@
   align-items: center;
   justify-content: center;
   gap: 20px;
-  padding-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid var(--ds-border-subtle);
 }
 .lesson-results__ring {
@@ -235,28 +255,20 @@
   font-weight: var(--text-h1--font-weight);
   color: var(--ds-fg);
 }
-.lesson-results__facts {
-  align-self: stretch;
-  border: 1px solid var(--ds-border-subtle);
-  border-radius: var(--radius-lg);
-}
-.lesson-results__facts li {
-  display: flex;
-  align-items: center;
+/* The badge and a challenge: one under the other on a phone, side by side
+   from where each still has room for its words. */
+.lesson-results__goals {
+  display: grid;
   gap: 12px;
-  padding: 12px 16px;
 }
-.lesson-results__facts li + li {
-  border-top: 1px solid var(--ds-border-subtle);
-}
-.lesson-results__facts svg {
-  flex: none;
-  color: var(--ds-accent-text);
-}
-.lesson-results__note {
-  color: var(--ds-fg-secondary);
+.lesson-results__goals:empty {
+  display: none;
 }
 @container (min-width: 30rem) {
+  .lesson-results__goals {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
   .lesson-results__score {
     flex-direction: row;
     gap: 32px;
@@ -319,6 +331,85 @@
 }
 
 /* A lesson not written yet, said in the corner the stage's notices are not in. */
+/* A written lesson's Start card, in the middle of the stage over the falling
+   notes, a dialog's surface without its scrim: the bar stays live above it. */
+.ready-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(24rem, calc(100% - 2rem));
+  padding: 16px 16px 16px 20px;
+  transform: translate(-50%, -50%);
+  background: var(--c-bar-raised);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-e5);
+  color: var(--ds-fg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ready-card {
+    animation: ready-card-in 200ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+}
+@keyframes ready-card-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px));
+  }
+}
+.ready-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* The mode's own icon, as the bar's tab shows it. */
+.ready-card__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-lg);
+  background: var(--ds-accent-subtle);
+  color: var(--ds-accent-text);
+}
+.ready-card__title {
+  flex: 1;
+  font-size: var(--text-h3);
+  font-weight: 600;
+}
+.ready-card__text {
+  font-size: var(--text-ui);
+  color: var(--ds-fg-secondary);
+}
+.ready-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+.ready-card__hint {
+  font-size: var(--text-label);
+  color: var(--ds-fg-secondary);
+}
+/* No keyboard to press it on a touch screen. */
+@media (pointer: coarse) {
+  .ready-card__hint {
+    display: none;
+  }
+}
+.ready-card__hint kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: var(--ds-fg);
+}
 .lesson-soon {
   position: absolute;
   top: 12px;
@@ -329,65 +420,5 @@
 @media (pointer: coarse) {
   .lesson-list__item {
     min-height: 44px;
-  }
-}
-
-/* After a lesson: the badge it earned, revealed, or the one to aim for next. */
-.badge-news {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--c-dash-card-edge);
-  border-radius: var(--radius-lg);
-}
-.badge-news[data-earned='true'] {
-  border-color: var(--c-lessons);
-  background-color: var(--c-badge-locked);
-}
-.badge-news__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  /* 15px, as every dialog's smaller text (the user, 2026-11-23). */
-  font-size: var(--text-ui);
-  line-height: var(--text-body--line-height);
-  color: var(--ds-fg-secondary);
-}
-.badge-news__title {
-  font-weight: 600;
-  color: var(--ds-fg);
-}
-.badge-news[data-earned='true'] .badge-news__title {
-  color: var(--c-lessons);
-}
-.badge-news[data-challenge='true'] {
-  border-color: var(--c-badge-gold-deep);
-}
-.badge-news[data-challenge='true'] .badge-news__title {
-  color: var(--c-badge-gold);
-}
-.badge-news[data-gold='true'] {
-  border-color: var(--c-badge-gold);
-}
-.badge-news[data-gold='true'] .badge-news__title {
-  color: var(--c-badge-gold);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .badge-news__badge {
-    animation: badge-reveal 700ms var(--ease-emphasized) both;
-  }
-}
-@keyframes badge-reveal {
-  from {
-    opacity: 0;
-    transform: scale(0.4) rotate(-12deg);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.12) rotate(3deg);
-  }
-  to {
-    transform: none;
   }
 }

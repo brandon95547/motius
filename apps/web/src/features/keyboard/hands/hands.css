@@ -13,6 +13,13 @@
 .hands svg {
   display: block;
 }
+/* A hand waiting where the other has come to play: out of its way. */
+.hand {
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+.hand[data-aside='true'] {
+  opacity: 0;
+}
 .hand__palm {
   fill: var(--c-hand-skin);
   stroke: var(--c-hand-rest);

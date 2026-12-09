@@ -1,0 +1,41 @@
+/* The guide speaking (`GuideMeter.tsx`): a voice's waveform in a small pill
+   of the bar's colour at the stage's top left, apart from the Progress bar at
+   its right. The bars are moved from the sound, frame by frame. */
+.guide-meter {
+  position: absolute;
+  /* On a phone, under the Progress bar, which takes the width. */
+  top: 56px;
+  left: clamp(12px, 2.5vw, 36px);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding-inline: 14px;
+  border-radius: var(--radius-pill);
+  background-color: var(--c-bar);
+  box-shadow: var(--shadow-stage-float);
+  pointer-events: none;
+}
+.guide-meter__wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+}
+.guide-meter__bar {
+  width: 4px;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--c-bar-on), var(--ds-accent));
+}
+/* Beside it where there is room. */
+@media (min-width: 40rem) {
+  .guide-meter {
+    top: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-meter {
+    animation: fade-in 200ms var(--ease-standard) both;
+  }
+}

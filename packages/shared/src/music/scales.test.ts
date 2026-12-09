@@ -5,7 +5,6 @@ import {
   degreeNumber,
   findScaleType,
   keySignatureOf,
-  scaleFormula,
   scaleOffsets,
   scaleSpellings,
   SCALE_GROUPS,
@@ -115,21 +114,6 @@ describe('the scale table', () => {
       expect(falling.steps.reduce((sum, step) => sum + step, 0)).toBe(12)
     }
     expect(findScaleType('enigmatic')?.descendingTypeId).toBe('enigmatic-descending')
-  })
-})
-
-describe('scaleFormula', () => {
-  it('prints the W/H pattern a method book prints', () => {
-    expect(scaleFormula(findScaleType('major')!)).toBe('W W H W W W H')
-    expect(scaleFormula(findScaleType('natural-minor')!)).toBe('W H W W H W W')
-  })
-
-  it('names the augmented second in harmonic minor rather than calling it a whole step', () => {
-    expect(scaleFormula(findScaleType('harmonic-minor')!)).toBe('W H W W H W+H H')
-  })
-
-  it('writes the major third a five-note scale leaps as two whole steps', () => {
-    expect(scaleFormula(findScaleType('hirajoshi')!)).toBe('W H W+W H W+W')
   })
 })
 

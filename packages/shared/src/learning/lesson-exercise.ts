@@ -1,6 +1,6 @@
 import type { NoteRange } from '../domain/device-schemas.js'
 import type { FingeringSystemId } from '../music/fingering-system.js'
-import type { Exercise } from './exercise.js'
+import type { ChallengeDrawing, Exercise } from './exercise.js'
 import { loadOnce } from './load-once.js'
 import { DEFAULT_PLAYABLE_RANGE } from './practice-defaults.js'
 
@@ -67,7 +67,16 @@ export const LESSON_SECTIONS = {
     'whole-steps',
     'whole-steps-lower',
     'whole-steps-higher',
+    'half-step-distance',
+    'sharps-and-flats',
     'counting-intervals',
+    'melodic-intervals',
+    'harmonic-intervals',
+    'c-major-scale',
+    'major-scale-formula',
+    'interval-qualities',
+    'augmented-diminished',
+    'same-key-new-name',
   ],
 } as const
 
@@ -86,13 +95,29 @@ export interface LessonExerciseOptions {
 export type LessonBuilder = (range: NoteRange, options: LessonExerciseOptions) => Exercise
 
 /** What a written lesson asks of the player, as a teacher would say it. */
+/** Names to know before a lesson starts, each over its key, and a line on them. */
+export interface KeyChart {
+  /** The white keys drawn, left to right, by letter. */
+  readonly keys: readonly string[]
+  /** The name over each key. */
+  readonly names: readonly string[]
+}
+
 export interface LessonAbout {
+  readonly keyChart?: KeyChart
   readonly objective: string
+  /** Keys drawn on cards under the objective, as a challenge draws them: what it is about. */
+  readonly drawings?: readonly ChallengeDrawing[]
   /** Led by the hand that plays it, where a hand has its own part. */
   readonly how: readonly { readonly who?: 'Left hand' | 'Right hand'; readonly text: string }[]
   readonly remember?: string
   /**
-   * The objective read aloud: a file in the web app's `public/narration/`,
+   * Both hands drawn under the reminder, their fingers numbered, where the
+   * dialog has room for them; elsewhere the reminder links to the drawing.
+   */
+  readonly fingerChart?: true
+  /**
+   * The objective read aloud: a file in the web app's `src/assets/narration/`,
    * named for the lesson. A new recording takes a new name, as the files are
    * not hashed.
    */

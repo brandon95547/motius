@@ -1,6 +1,6 @@
 # 0008 A chunk and a budget per page, a chunk per tool
 
-Accepted, 2026-11-22. Takes up the gap 0003 left open ("the dashboard loads the practice workspace's code").
+Accepted, 2026-11-22. Takes up the gap 0003 left open ("the dashboard loads the practice workspace's code"). The practice areas' part is replaced by 0017: the areas and their builders were removed.
 
 **Context.** The signed-in app was one chunk with one budget: the dashboard, the stage, the session engine and every practice area's builder loaded at sign-in, even for a visit that only looked at the dashboard. Every feature anywhere in the workspace counted against what the dashboard downloads. The ceiling was tripped again and again (lessons in 0007, then Single notes' soft, loud and hold judgement). Splitting off one thing at a time does not scale; the structure has to stop features from adding to pages they are not on.
 

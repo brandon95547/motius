@@ -1,0 +1,96 @@
+/* ---- Voices (the admin page's second tab) ---------------------------------
+   Every recording a row: its play button, its name and what plays it, then
+   its words, under it on a phone and beside it where there is room. */
+.voices {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.voices__title {
+  font-size: var(--text-h2);
+  line-height: var(--text-h2--line-height);
+  font-weight: var(--text-h2--font-weight);
+  color: var(--c-dash-ink);
+}
+.voices__line {
+  max-width: 48rem;
+  color: var(--c-dash-body);
+}
+.voices__group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.voices__group-title {
+  font-size: var(--text-h4);
+  font-weight: 600;
+  color: var(--c-dash-ink);
+}
+.voices__count {
+  color: var(--c-dash-body);
+  font-weight: 500;
+}
+.voices__rows {
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--c-dash-card-edge);
+  border-radius: var(--radius-lg);
+  background-color: var(--c-dash-card);
+}
+.voices__rows > li + li {
+  border-top: 1px solid var(--c-dash-card-edge);
+}
+.voices__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: start;
+  padding: 14px 16px;
+}
+.voices__about {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.voices__name {
+  font-weight: 600;
+  color: var(--c-dash-ink);
+  overflow-wrap: anywhere;
+}
+.voices__used,
+.voices__label,
+.voices__status {
+  font-size: var(--text-ui);
+  color: var(--c-dash-body);
+}
+.voices__words,
+.voices__typed {
+  grid-column: 1 / -1;
+}
+.voices__words {
+  color: var(--c-dash-ink);
+}
+.voices__typed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.voices__label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.voices__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+@container (min-width: 52rem) {
+  .voices__row {
+    grid-template-columns: auto minmax(12rem, 1fr) minmax(0, 2fr);
+  }
+  .voices__words,
+  .voices__typed {
+    grid-column: auto;
+  }
+}

@@ -36,6 +36,21 @@ export function buildAnnotations(
     return annotations
   }
 
+  // A question's keys are the question, so Practice marks them too; those
+  // counted between them, once it has its answer.
+  const choice = exercise.steps[demoStepIndex ?? session.stepIndex]?.choice
+  if (choice) {
+    const answered = session.chosen.includes(choice.answer)
+    // Once answered, a key counted carries its count where the lesson gives one.
+    const mark = (note: number, role: 'scale' | 'target'): KeyAnnotation => {
+      const count = answered ? choice.counts?.[note] : undefined
+      return { role, label: choice.names?.[note] ?? nameFor(note), ...(count && { count }) }
+    }
+    if (answered) for (const note of choice.between) annotations[note] = mark(note, 'scale')
+    for (const note of choice.keys) annotations[note] = mark(note, 'target')
+    return annotations
+  }
+
   if (mode === 'practice') {
     // The guidance goes away. Only your own mistakes come back, and the key a
     // question is measured from, which is part of the question.
@@ -62,20 +77,8 @@ export function buildAnnotations(
         // Notes already played keep the quiet wash and lose their badge. The
         // shape of the scale stays on the keyboard — a keybed that empties out
         // behind you takes away the very thing you are learning to see.
-        // Marking the whole walk: played is done, all still to come is upcoming.
-        role: exercise.marksProgress
-          ? ahead < 0
-            ? 'done'
-            : ahead === 0
-              ? 'target'
-              : 'upcoming'
-          : ahead < 0
-            ? 'scale'
-            : ahead === 0
-              ? 'target'
-              : ahead <= LOOKAHEAD
-                ? 'upcoming'
-                : 'scale',
+        role:
+          ahead < 0 ? 'scale' : ahead === 0 ? 'target' : ahead <= LOOKAHEAD ? 'upcoming' : 'scale',
         finger: ahead < 0 ? undefined : step.fingers[i]?.finger,
         hand: step.fingers[i]?.hand,
         // The finger's own cue, not the step's: with both hands on a step only
@@ -120,21 +123,11 @@ function describe(
   annotations: Record<number, KeyAnnotation>,
   exercise: Exercise,
 ): Record<number, KeyAnnotation> {
-  const groups = exercise.tetrachordGroups
-
   for (const [key, annotation] of Object.entries(annotations)) {
     const note = Number(key)
     const pitchClass = normalisePitchClass(note)
     const degree = exercise.pitchDegrees?.[pitchClass]
-    // The tonic both opens the lower group and closes the upper one. It reads
-    // as the start of the scale, so the lower group keeps it.
-    const group = groups?.lower.includes(pitchClass)
-      ? ('lower' as const)
-      : groups?.upper.includes(pitchClass)
-        ? ('upper' as const)
-        : undefined
-
-    if (degree || group) annotations[note] = { ...annotation, degree, group }
+    if (degree) annotations[note] = { ...annotation, degree }
   }
 
   return annotations

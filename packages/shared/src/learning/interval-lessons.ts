@@ -2,7 +2,17 @@ import type { NoteRange } from '../domain/device-schemas.js'
 import type { Hand } from '../music/fingering.js'
 import type { Exercise, ExerciseStep } from './exercise.js'
 import type { LessonAbout, LessonBuilder } from './lesson-exercise.js'
+import { countingIntervals, INTERVAL_KEY } from './counting-intervals.js'
+import { halfStepDistance } from './half-step-distance.js'
+import { augmentedDiminished, INTRODUCED as AUGMENTED_INTRODUCED } from './augmented-diminished.js'
+import { sharpsAndFlats, INTRODUCED as SHARPS_INTRODUCED } from './sharps-and-flats.js'
+import { MAJOR_SCALE_ABOUT, MAJOR_SCALE_LESSONS } from './major-scale-lessons.js'
+import { sameKeyNewName, INTRODUCED as RENAMED_INTRODUCED } from './same-key-new-name.js'
+import { INTRODUCED, intervalQualities } from './interval-qualities.js'
 import { MIDDLE_C } from './lesson-keys.js'
+import { FINGERS_REMINDER } from './lesson-reminders.js'
+import { harmonicIntervals } from './harmonic-intervals.js'
+import { melodicIntervals } from './melodic-intervals.js'
 
 /*
  * Intervals' lessons, in their own module, loaded the first time one of them
@@ -45,7 +55,7 @@ function highOrLow(range: NoteRange): Exercise {
         ? { from: MIDDLE_C + 1, to: range.high }
         : { from: range.low, to: MIDDLE_C - 1 },
       landmark: MIDDLE_C,
-      ask: 'Higher? A key to the right\nLower? A key to the left',
+      ask: 'Or play a key: right of middle C is higher, left is lower.',
     }
   })
   return {
@@ -270,61 +280,6 @@ function stepWalk(range: NoteRange, walk: Walk, octave: Octave): Exercise {
   }
 }
 
-/** The letters of C position, from middle C, for counting aloud. */
-const C_LETTERS = ['C', 'D', 'E', 'F', 'G']
-const SIZE_NAMES = ['', '', '2nd', '3rd', '4th', '5th']
-const COUNT_WORDS = ['', '', 'two', 'three', 'four', 'five']
-
-/**
- * Counting intervals: an interval's number is how many letters it spans,
- * counting both notes, the first and the last (every source; Alfred reads it
- * as white keys skipped, one fewer). In C position, a pair at a time: middle
- * C and each key up to G, a 2nd to a 5th, then G and each key down to C. As
- * each second note is played, its letters are counted out. The fingers are C
- * position's own, thumb on C: only 2nds to 5ths fit under the hand, so the
- * wider sizes wait for Interval sizes.
- */
-function countingIntervals(): Exercise {
-  const steps: ExerciseStep[] = []
-  const play = (at: number, cue?: string) =>
-    steps.push({
-      id: `${C_POSITION[at]}-${steps.length}`,
-      notes: [C_POSITION[at]!],
-      fingers: [{ finger: at + 1, hand: 'right', ...(cue && { cue }) }],
-      label: C_LETTERS[at]!,
-    })
-  const counted = (from: number, to: number) => {
-    const letters =
-      from < to ? C_LETTERS.slice(from, to + 1) : C_LETTERS.slice(to, from + 1).reverse()
-    const size = letters.length
-    return `${letters.join(', ')}: ${COUNT_WORDS[size]} letters, a ${SIZE_NAMES[size]}`
-  }
-  for (let to = 1; to < C_LETTERS.length; to++) {
-    play(0, to === 1 ? 'Count every letter, the first and the last' : undefined)
-    play(to, counted(0, to))
-  }
-  const top = C_LETTERS.length - 1
-  for (let to = top - 1; to >= 0; to--) {
-    play(top, to === top - 1 ? 'Now count down from G' : undefined)
-    play(to, counted(top, to))
-  }
-  return {
-    id: 'lesson:counting-intervals',
-    kind: 'exercise',
-    title: 'Counting intervals',
-    subtitle: 'Count the letters, both notes included',
-    steps,
-    pitchClasses: C_POSITION.map((note) => note % 12),
-    rootPitchClass: null,
-    pitchNames: Object.fromEntries(C_POSITION.map((note, at) => [note % 12, C_LETTERS[at]!])),
-    notes: steps.flatMap((step) => step.notes),
-    keyFifths: null,
-    facts: [{ label: 'Intervals', value: '2nd to 5th, up and down' }],
-    fingerings: [{ hand: 'right', fingers: [1, 2, 3, 4, 5], source: 'standard' }],
-    defaultBpm: 60,
-  }
-}
-
 export const INTERVAL_LESSONS = {
   'high-or-low': (range) => highOrLow(range),
   'pitch-recognition': () => pitchRecognition(),
@@ -334,31 +289,58 @@ export const INTERVAL_LESSONS = {
   'whole-steps': (range) => stepWalk(range, WHOLE_STEPS, 0),
   'whole-steps-lower': (range) => stepWalk(range, WHOLE_STEPS, -1),
   'whole-steps-higher': (range) => stepWalk(range, WHOLE_STEPS, 1),
-  'counting-intervals': () => countingIntervals(),
+  'half-step-distance': (range) => halfStepDistance(range),
+  'sharps-and-flats': (range) => sharpsAndFlats(range),
+  'counting-intervals': (range) => countingIntervals(range),
+  'melodic-intervals': (range) => melodicIntervals(range),
+  'harmonic-intervals': (range) => harmonicIntervals(range),
+  ...MAJOR_SCALE_LESSONS,
+  'interval-qualities': (range) => intervalQualities(range),
+  'augmented-diminished': (range) => augmentedDiminished(range),
+  'same-key-new-name': (range) => sameKeyNewName(range),
 } as const satisfies Record<string, LessonBuilder>
+
+/** How a lesson that asks qualities from two named keys is answered. */
+const QUALITY_HOW: LessonAbout['how'] = [
+  {
+    text: 'Two keys are marked with their names. Count the letters to name the interval, then count the half steps to find its quality.',
+  },
+  { text: 'There is nothing to play.' },
+]
+
+/** How Melodic and Harmonic intervals are played: the hands, and the fingers from the thumb. */
+const INTERVAL_HOW: LessonAbout['how'] = [
+  { who: 'Right hand', text: 'Around middle C, from the thumb.' },
+  { who: 'Left hand', text: 'An octave lower, from the thumb.' },
+  {
+    text: "Up to a 5th, the thumb and the finger with the interval's number. 6ths, 7ths and octaves stretch from 1 to 5.",
+  },
+]
 
 /** Each lesson's introduction: what it asks, as a teacher would say it before the student starts. */
 export const INTERVAL_ABOUT = {
   'high-or-low': {
     objective:
-      'Listen to two notes. If the second one sounds higher, play any key to the right of middle C. If it sounds lower, play any key to the left.',
+      'Listen to two notes. Is the second one higher or lower than the first? Choose Higher or Lower.',
     narration: 'high-or-low.mp3',
     how: [
       { text: 'Each question plays middle C, then a second note.' },
-      { text: 'Press Hear it again as often as you like.' },
+      { text: 'Press the speaker to hear them again, as often as you like.' },
     ],
-    remember: 'The notes start far apart and get closer, so listen carefully.',
   },
   'pitch-recognition': {
-    objective:
-      'Listen to middle C, then a second note, and find that note on the keys. If you miss, you are told to go higher or lower. Then listen to short tunes that start on middle C and play them back.',
+    objective: 'Listen to middle C, then find the next note on the keyboard.',
     narration: 'pitch-recognition.mp3',
     how: [
       { text: 'Right hand in C position: thumb on middle C, fingers over D, E, F and G.' },
       { text: 'Every note is one of those five keys.' },
+      {
+        text: 'In Lesson mode each note lights on the keys as it plays. Practice is by ear alone.',
+      },
       { text: 'Press Hear it again as often as you like.' },
     ],
-    remember: 'Compare each note with middle C: is it higher, and how far?',
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'half-steps': {
     objective:
@@ -371,7 +353,8 @@ export const INTERVAL_ABOUT = {
       },
       { text: 'Each key is the very next one: no key is skipped.' },
     ],
-    remember: 'E to F and B to C are half steps with no black key between them.',
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'half-steps-lower': {
     objective:
@@ -383,7 +366,8 @@ export const INTERVAL_ABOUT = {
         text: 'Finger 3 on each key, from A up to G below middle C, then back down.',
       },
     ],
-    remember: 'B to C and E to F are half steps with no black key between them, in every octave.',
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'half-steps-higher': {
     objective:
@@ -395,7 +379,8 @@ export const INTERVAL_ABOUT = {
         text: 'Finger 3 on each key, from the A above middle C up to G, then back down.',
       },
     ],
-    remember: 'B to C and E to F are half steps with no black key between them, in every octave.',
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'whole-steps': {
     objective:
@@ -408,8 +393,8 @@ export const INTERVAL_ABOUT = {
       },
       { text: 'Each move skips exactly one key.' },
     ],
-    remember:
-      'A whole step skips one key. From B and from E, the key skipped is white, so you land on a black key.',
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'whole-steps-lower': {
     objective:
@@ -421,7 +406,8 @@ export const INTERVAL_ABOUT = {
         text: 'Finger 3 on every other key, from A up to G below middle C, then back down.',
       },
     ],
-    remember: 'A whole step skips one key, in every octave.',
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'whole-steps-higher': {
     objective:
@@ -433,16 +419,82 @@ export const INTERVAL_ABOUT = {
         text: 'Finger 3 on every other key, from the A above middle C up to G, then back down.',
       },
     ],
-    remember: 'A whole step skips one key, in every octave.',
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
+  },
+  'interval-qualities': {
+    // The user's chosen words (2026-11-30, Option B; major and minor said
+    // in half steps, Option A, 2026-12-06).
+    objective:
+      'The white keys give an interval its number: three white keys make a 3rd. The half steps tell major from minor: major has one half step more. C to E is 4 half steps, a major 3rd; D to F is 3, a minor 3rd.',
+    drawings: INTRODUCED,
+    how: [
+      {
+        text: 'Two keys are marked. Count the letters to name the interval, then count the half steps to find its size.',
+      },
+      { text: 'There is nothing to play.' },
+    ],
+    remember: 'The number counts white keys. The half steps tell major from minor.',
+  },
+  'sharps-and-flats': {
+    // Claude's draft (2026-12-07), until the user has seen it.
+    objective:
+      'A sharp raises a key a half step, to the very next key on the right. A flat lowers a key a half step, to the very next key on the left. So every black key has two names: the black key between F and G is F♯ and G♭.',
+    drawings: SHARPS_INTRODUCED,
+    how: [{ text: 'One key is marked. Choose its name.' }, { text: 'There is nothing to play.' }],
+  },
+  'augmented-diminished': {
+    // Claude's draft, Option A (2026-12-07), kept simple, one name a key (the
+    // user, 2026-12-09): the user changes the words once they have seen it.
+    // No Remember line: it repeated the objective, and pushed the dialog into
+    // scrolling (the user).
+    objective:
+      'Augmented means a half step larger, and diminished a half step smaller. The letters stay the same, so the number stays the same: C to G is a perfect 5th, and C to G♯ is an augmented 5th.',
+    drawings: AUGMENTED_INTRODUCED,
+    how: QUALITY_HOW,
+  },
+  'same-key-new-name': {
+    // Claude's draft (2026-12-09): the key changes, and the black key's name with it.
+    objective:
+      "In the last lesson, the black key between F and G was F♯, because we were playing in G major. Now we're playing in D-flat major, which uses G♭ in place of G, so the same key is called G♭. C to F♯ was an augmented 4th. C to G♭ is a diminished 5th.",
+    drawings: RENAMED_INTRODUCED,
+    how: QUALITY_HOW,
+  },
+  'half-step-distance': {
+    // The user's approved words (2026-11-29).
+    objective:
+      'A half step is the very next key, black or white. To measure the distance between two keys, count the half steps from the first key to the second: C to E is four half steps.',
+    narration: 'half-step-distance.mp3',
+    how: [
+      { text: 'Two keys are marked. Choose how many half steps apart they are.' },
+      { text: 'There is nothing to play.' },
+    ],
+    remember: "Don't count the key you start on. Count each move to the next key.",
   },
   'counting-intervals': {
     objective:
-      'An interval is the distance between two notes. Count both notes and the letters between them. For example, C to E is a third because C, D, and E are three notes. Play each pair and count the notes.',
+      'An interval describes the distance between two notes. For example, C to E is a third because it spans three note letters: C, D, and E.',
     narration: 'counting-intervals.mp3',
+    keyChart: INTERVAL_KEY,
     how: [
-      { who: 'Right hand', text: 'C position: thumb on middle C, a finger on each key up to G.' },
-      { text: 'Middle C and each key up to G, then G and each key down to C.' },
+      { text: 'Two keys are marked. Choose the interval between them.' },
+      { text: 'One marked key is the same note twice: a unison.' },
+      { text: 'There is nothing to play.' },
     ],
     remember: 'Always count the first note as one.',
   },
+  'melodic-intervals': {
+    objective:
+      'A melodic interval is two notes played one after the other. Count the letters from the first note to the second, counting both: C to E is a 3rd, and C up to the next C is an octave.',
+    narration: 'melodic-intervals.mp3',
+    how: INTERVAL_HOW,
+    remember: 'Always count the first note as one.',
+  },
+  'harmonic-intervals': {
+    objective:
+      'A harmonic interval is two notes played at the same time. Count it the same way: C and E together are a 3rd.',
+    how: INTERVAL_HOW,
+    remember: 'Press both keys at exactly the same time.',
+  },
+  ...MAJOR_SCALE_ABOUT,
 } as const satisfies Record<keyof typeof INTERVAL_LESSONS, LessonAbout>

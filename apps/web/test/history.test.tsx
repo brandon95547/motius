@@ -28,11 +28,11 @@ import { useSongStore } from '@/state/song-store'
 const run = (over: Partial<RunRecord> = {}): RunRecord => ({
   id: Math.random().toString(36),
   at: Date.now(),
-  kind: 'exercise',
-  key: 'scale:A',
-  title: 'A Natural Minor',
-  place: 'Scales',
-  opens: '#/scales',
+  kind: 'song',
+  key: 'ode-to-joy',
+  title: 'Ode to Joy',
+  place: 'Songs',
+  opens: '#/songs',
   mode: 'learn',
   bpm: 72,
   steps: 15,
@@ -188,19 +188,25 @@ describe('keeping a run', () => {
     expect(kept!.key).toMatch(/two-black-key-groups$/)
   })
 
-  it('keeps a practice area’s run as the exercise it was, and nothing from Listen', () => {
+  it('keeps a lesson’s Practice as well, and nothing from Listen', () => {
     renderHook(() => useRunHistory())
     act(() => {
-      usePageStore.setState({ page: 'area', category: null, path: [] })
-      learning().setTopic('scales')
+      usePageStore.setState({
+        page: 'lesson',
+        category: 'piano-foundations',
+        path: ['keyboard-layout', 'white-and-black-keys', 'two-black-key-groups'],
+      })
+      learning().setLesson('two-black-key-groups')
+      learning().setTopic('lesson')
       learning().setMode('practice')
     })
     finish()
     const [kept] = useHistoryStore.getState().runs
-    expect(kept).toMatchObject({ kind: 'exercise', place: 'Scales', opens: '#/scales' })
-    expect(kept!.key).toBe(learning().exercise!.id)
+    expect(kept).toMatchObject({ kind: 'lesson', title: 'Two black keys', mode: 'practice' })
 
     act(() => learning().setMode('listen'))
+    finish()
+    expect(learning().session.status).toBe('complete')
     expect(useHistoryStore.getState().runs).toHaveLength(1)
   })
 
@@ -249,8 +255,8 @@ describe('Progress', () => {
   it('lists the latest runs, then each thing played with its best, by kind', () => {
     useHistoryStore.setState({
       runs: [
-        run({ key: 'scale', at: 1, accuracy: 0.6 }),
-        run({ key: 'scale', at: 2, accuracy: 0.9 }),
+        run({ key: 'song', at: 1, accuracy: 0.6 }),
+        run({ key: 'song', at: 2, accuracy: 0.9 }),
         run({
           key: 'lesson',
           kind: 'lesson',
@@ -268,12 +274,12 @@ describe('Progress', () => {
     expect(recent).toHaveLength(3)
     expect(recent[0]!.textContent).toContain('Two black keys')
 
-    const areas = within(screen.getByRole('region', { name: 'Practice areas' }))
-    expect(areas.getByRole('button').textContent).toContain('Best 90% · 2 tries')
+    const songs = within(screen.getByRole('region', { name: 'Songs' }))
+    expect(songs.getByRole('button').textContent).toContain('Best 90% · 2 tries')
     const lessons = within(screen.getByRole('region', { name: 'Lessons' }))
     fireEvent.click(lessons.getByRole('button'))
     expect(globalThis.location.hash).toBe('#/piano-foundations/x')
-    expect(screen.queryByRole('region', { name: 'Songs' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Training Camp' })).toBeNull()
   })
 })
 

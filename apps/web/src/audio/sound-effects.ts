@@ -1,4 +1,8 @@
 import badge from '@/assets/sounds/badge.mp3'
+import challenge from '@/assets/sounds/challenge.m4a'
+import rightAnswer from '@/assets/sounds/right-answer.m4a'
+import miss from '@/assets/sounds/miss.m4a'
+import streak from '@/assets/sounds/streak.m4a'
 import goldBadge from '@/assets/sounds/gold-badge.m4a'
 import success from '@/assets/sounds/success-2.mp3'
 import { clickContext, wakeClickContext } from './click'
@@ -20,28 +24,48 @@ import { clickContext, wakeClickContext } from './click'
  */
 interface Effect {
   readonly url: string
-  /** Playback level. Files arrive mastered at different levels; this evens them out. */
-  readonly gain: number
+  /** The file's own loudness, integrated (ITU-R BS.1770), as measured. */
+  readonly lufs: number
   /** Seconds of silence at the head of the file to skip, so the sound starts on the moment. */
   readonly offset: number
 }
 
+/**
+ * The loudness every effect plays at, so none stands out from the rest (the
+ * user, 2026-11-28). A new one gives its measured loudness, and is levelled to
+ * this.
+ */
+export const EFFECTS_LUFS = -20
+
 const EFFECTS = {
-  // success-2.mp3 peaks at -11.7 dB and opens on 0.13 s of silence. Doubled,
-  // it peaks where the first success sound did at 0.7 (about -6 dB, well clear
-  // of clipping), and it starts on its first sound rather than an eighth of a
-  // second after the last note.
-  success: { url: success, gain: 2, offset: 0.12 },
+  // success-2.mp3 opens on 0.13 s of silence: started on its first sound
+  // rather than an eighth of a second after the last note.
+  success: { url: success, lufs: -25.2, offset: 0.12 },
   // A badge earned: "Success.wav" by Kagateni on Freesound (CC0), its 0.6 s of
-  // leading silence cut off in the file. It peaks at -0.2 dB, so it plays at
-  // half, near the success sound's level.
-  badge: { url: badge, gain: 0.5, offset: 0 },
-  // A gold badge earned, which is rarer and gets a bigger sound: "Mission
-  // Successful" by rocketpancake on Freesound (CC0), as AAC at 96 kbps. It
-  // starts on its first sound and peaks at -7.8 dB, so 1.2 brings it to the
-  // badge sound's level.
-  goldBadge: { url: goldBadge, gain: 1.2, offset: 0 },
+  // leading silence cut off in the file.
+  badge: { url: badge, lufs: -15.1, offset: 0 },
+  // A gold badge earned: "Mission Successful" by rocketpancake on Freesound
+  // (CC0), as AAC at 96 kbps.
+  goldBadge: { url: goldBadge, lufs: -19.8, offset: 0 },
+  // A lesson's challenge appearing: "notification" by nevak36 on Freesound
+  // (#727989), as AAC at 96 kbps.
+  challenge: { url: challenge, lufs: -13.8, offset: 0 },
+  // A question on the stage answered right (`StepChoice`): "Success vibraphone
+  // triad" by chisper on Pixabay (#638320, Pixabay Content License), as AAC at
+  // 96 kbps (the user, 2026-12-01).
+  rightAnswer: { url: rightAnswer, lufs: -20.5, offset: 0 },
+  // A falling interval missed in a Training Camp game: "Error notification 04"
+  // by Universfield on Pixabay (#199275, Pixabay Content License), as AAC at
+  // 96 kbps (the user, 2026-12-02). It opens on 0.057 s of silence.
+  miss: { url: miss, lufs: -16.6, offset: 0.05 },
+  // 3, 6 and 10 in a row in a Training Camp game: "Success videogame sfx" by
+  // mrstokes302 on Pixabay (#423626, Pixabay Content License), as AAC at
+  // 96 kbps (the user, 2026-12-03). It opens on 0.237 s of silence.
+  streak: { url: streak, lufs: -16.6, offset: 0.23 },
 } as const satisfies Record<string, Effect>
+
+/** The gain that plays an effect at `EFFECTS_LUFS`. */
+export const effectGain = (name: SoundEffect) => 10 ** ((EFFECTS_LUFS - EFFECTS[name].lufs) / 20)
 
 export type SoundEffect = keyof typeof EFFECTS
 
@@ -89,7 +113,7 @@ export function playSoundEffect(name: SoundEffect) {
     const source = audio.createBufferSource()
     const gain = audio.createGain()
     source.buffer = buffer
-    gain.gain.value = effect.gain
+    gain.gain.value = effectGain(name)
     source.connect(gain).connect(audio.destination)
     source.onended = () => {
       if (playing.get(name)?.source === source) playing.delete(name)

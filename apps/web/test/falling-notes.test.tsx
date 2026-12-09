@@ -3,10 +3,12 @@ import type * as React from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FallingNotes } from '@/features/keyboard/FallingNotes'
+import { LEARN_FALL_MS } from '@/features/keyboard/use-falling-clock'
 import { PlayControls } from '@/components/PlayControls'
 import { AudioProvider } from '@/audio/AudioProvider'
 import { MidiProvider } from '@/midi/MidiProvider'
 import { buildLayout } from '@/lib/keyboard-layout'
+import { closeChallenge, useChallenges } from '@/state/challenges'
 import { fallingClock, useFallingStore } from '@/state/falling-store'
 import { useKeyboardStore } from '@/state/keyboard-store'
 import { useHandsReminder } from '@/state/hands-reminder'
@@ -138,8 +140,6 @@ describe('falling notes', () => {
   })
 
   it('falls to the keys in Learn and waits there until the step is played, then falls on', async () => {
-    // Quick, so the fall from one group to the next takes a quarter of a second.
-    act(() => learning().setTargetBpm(240))
     render(<FallingNotes />)
     act(() => learning().start())
     await frame()
@@ -162,6 +162,50 @@ describe('falling notes', () => {
     // The keys they fall to are asked for in the hand's color.
     expect(learning().annotations[49]).toMatchObject({ role: 'target', hand: 'left' })
     expect(notes().filter((note) => note.dataset.done === 'true')).toHaveLength(2)
+  })
+
+  it('falls to the next step in a moment in Learn, whatever the tempo', async () => {
+    // As slow as the tempo goes: a beat is two seconds, and Learn does not wait for it.
+    act(() => learning().setTargetBpm(30))
+    render(<FallingNotes />)
+    act(() => learning().start())
+    await frame()
+    press(37)
+    press(39)
+    const played = performance.now()
+    await waitFor(() => expect(track().style.transform).toBe('translateY(100px)'))
+    expect(performance.now() - played).toBeLessThan(LEARN_FALL_MS + 400)
+  })
+
+  it('takes what is played ahead of the music in Learn at once, and the music catches up', async () => {
+    act(() => learning().setTargetBpm(30))
+    render(<FallingNotes />)
+    act(() => learning().start())
+    await frame()
+    // Both groups, before the second has reached the keys.
+    for (const note of [37, 39, 49, 51]) press(note)
+    expect(learning().session.completedSteps).toBe(2)
+    await waitFor(() => expect(track().style.transform).toBe('translateY(200px)'))
+  })
+
+  it('holds while a challenge waits to begin, and falls on once it is begun', async () => {
+    useChallenges.setState({ begun: null, asked: null })
+    act(() => {
+      learning().setLesson('melodic-intervals')
+      learning().setTargetBpm(240)
+    })
+    render(<FallingNotes />)
+    act(() => learning().start())
+    act(() => closeChallenge())
+    // Challenge 1 played, C twice and D to E: challenge 2 waits to begin.
+    for (const note of [60, 60, 62, 64]) press(note)
+    await frame()
+    const held = track().style.transform
+    await frame()
+    await frame()
+    expect(track().style.transform).toBe(held)
+    act(() => closeChallenge())
+    await waitFor(() => expect(track().style.transform).not.toBe(held))
   })
 
   it('stays up with nothing written to fall: the lanes, and a glow over every key held', () => {
@@ -292,6 +336,28 @@ describe('falling notes', () => {
     expect(useFallingStore.getState().paused).toBe(true)
   })
 
+  it('counts no key played while paused, and counts them again once it goes on', async () => {
+    render(<FallingNotes />)
+    act(() => learning().start())
+    await frame()
+    act(() => useFallingStore.getState().setPaused(true))
+    hold(37)
+    hold(39)
+    await frame()
+    expect(learning().session.completedSteps).toBe(0)
+    expect(
+      notes().filter((note) => note.dataset.done === 'true' || note.dataset.lit === 'true'),
+    ).toHaveLength(0)
+
+    act(() => {
+      useKeyboardStore.getState().panic()
+      useFallingStore.getState().setPaused(false)
+    })
+    hold(37)
+    hold(39)
+    expect(learning().session.completedSteps).toBe(1)
+  })
+
   it('goes on from exactly where it was paused, not from the top', async () => {
     act(() => learning().setMode('practice'))
     const beatMs = 60_000 / learning().targetBpm
@@ -333,10 +399,11 @@ describe('falling notes', () => {
     render(<FallingNotes />)
     // Before the run, and from its first note: the notes the hand crosses to,
     // and only those, are violet already.
-    const crossing = learning().exercise!.steps.flatMap((step, index) =>
-      step.crossing && step.crossing.kind !== 'hand-change' ? [index] : [],
+    // F, 3 over, and the D the thumb goes under to: as the challenges draw them.
+    const crossing = learning().exercise!.steps.filter(
+      (step) => step.challenge?.drawings.some((drawing) => drawing.crossing) ?? false,
     )
-    expect(crossing.length).toBeGreaterThan(0)
+    expect(crossing).toHaveLength(2)
     const violet = () => [
       ...document.querySelectorAll<HTMLElement>('.falling__note[data-crossing="true"]'),
     ]

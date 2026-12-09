@@ -1,8 +1,8 @@
 /* ---- The dashboard ------------------------------------------------------
-   Drawn to the mock (new dashboard.png, 2026-10-12). The practice room behind
-   it all; each place a plain dark card, three to a row; a serif for the names,
-   and each place in its own accent — the icon and the ring round the arrow. It
-   scrolls, the one page that may: there are no keys along the bottom to keep
+   Drawn to the mock (new dashboard.png, 2026-10-12). Waves of notes behind
+   it all (2026-12-06); each place a plain dark card, three to a row; a serif
+   for the names, and each place in its own accent — the icon and the ring
+   round the arrow. It scrolls, the one page that may: there are no keys along the bottom to keep
    in view, only the bar that leads to the other places. */
 .dashboard {
   display: flex;
@@ -13,41 +13,27 @@
   /* The same above as below, so that what is centred in it is centred in the
      room. */
   padding: 40px clamp(16px, 2.5vw, 36px);
-  /* The room, darkened toward the bottom where the cards sit. The image stays
-     put as the page scrolls: it is the background of the scroller itself. */
+  /* The music behind it all, darkened toward the bottom where the cards sit.
+     The picture stays put as the page scrolls: it is the background of the
+     scroller itself. */
   background:
     var(--dash-room-fade),
-    var(--dash-room-dim),
-    var(--dash-room-picture) left center / cover no-repeat,
+    var(--dash-room-picture) center / cover no-repeat,
     var(--c-dash-room);
   color: var(--c-dash-ink);
-  /* The room at the size the screen draws it: a phone's copy, a tablet's, and
-     the full picture from a laptop up. It is dimmed under the cards, so a
-     phone is given the small copy rather than one sharp enough for its
-     density. */
-  --dash-room-picture: url('@/assets/dashboard/room-800.webp');
+  /* The picture at the size the screen draws it: a phone's copy, a tablet's,
+     and the full picture from a laptop up. It is dark and soft, so a phone is
+     given the small copy rather than one sharp enough for its density. */
+  --dash-room-picture: url('@/assets/dashboard/waves-800.webp');
 }
 @media (min-width: 48rem) {
   .dashboard {
-    --dash-room-picture: url('@/assets/dashboard/room-1280.webp');
+    --dash-room-picture: url('@/assets/dashboard/waves-1280.webp');
   }
 }
 @media (min-width: 80rem) {
   .dashboard {
-    --dash-room-picture: url('@/assets/dashboard/room.webp');
-  }
-}
-/* Narrower than this the first card lands on the light columns at the
-   picture's left edge, and its outline all but vanishes there. So the left of
-   the room is shaded. */
-@media (max-width: 79.999rem) {
-  .dashboard {
-    background:
-      var(--dash-room-side-shade),
-      var(--dash-room-fade),
-      var(--dash-room-dim),
-      var(--dash-room-picture) left center / cover no-repeat,
-      var(--c-dash-room);
+    --dash-room-picture: url('@/assets/dashboard/waves.webp');
   }
 }
 .dashboard__inner {

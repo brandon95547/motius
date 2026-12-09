@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { buildSong, type SongNote } from '@motius/shared'
 import { AudioProvider } from '@/audio/AudioProvider'
@@ -7,6 +7,7 @@ import { MidiProvider } from '@/midi/MidiProvider'
 import { PlayControls } from '@/components/PlayControls'
 import { useLearningStore } from '@/state/learning-store'
 import { useSongStore } from '@/state/song-store'
+import { requestPlay } from '@/state/play-request'
 
 /**
  * The bar's one Play button, and what each mode makes of it: Listen plays the
@@ -40,17 +41,19 @@ afterEach(() => {
   })
 })
 
-describe('an exercise', () => {
-  beforeEach(() =>
+describe('a lesson', () => {
+  beforeEach(async () => {
     act(() => {
-      learning().setTopic('scales')
+      learning().setLesson('notes-a-through-g')
+      learning().setTopic('lesson')
       learning().setMode('listen')
-    }),
-  )
+    })
+    await waitFor(() => expect(learning().exercise?.id).toBe('lesson:notes-a-through-g'))
+  })
 
   it('in Listen, plays the exercise to you, and pauses and goes back to the start', () => {
     bar()
-    fireEvent.click(button('Play the scale'))
+    fireEvent.click(button('Play the exercise'))
     expect(button('Pause')).toBeDefined()
     expect(button('Back to the start')).toBeDefined()
     fireEvent.click(button('Pause'))
@@ -64,6 +67,20 @@ describe('an exercise', () => {
     expect(button('Pause')).toBeDefined()
     space()
     expect(button('Go on')).toBeDefined()
+  })
+
+  it('does what Play does when the stage’s Start card asks, in any mode', () => {
+    bar()
+    act(() => requestPlay())
+    expect(button('Pause')).toBeDefined()
+    expect(learning().session.status).toBe('idle')
+    fireEvent.click(button('Pause'))
+    act(() => learning().setMode('learn'))
+    act(() => requestPlay())
+    expect(learning().session.status).toBe('running')
+    // Going already: Start has nothing to do, and stops nothing.
+    act(() => requestPlay())
+    expect(learning().session.status).toBe('running')
   })
 
   it('leaves Space alone in a field, and never stops a run with it', () => {

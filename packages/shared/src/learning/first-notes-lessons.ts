@@ -1,7 +1,7 @@
 import type { NoteRange } from '../domain/device-schemas.js'
 import type { LessonAbout, LessonBuilder } from './lesson-exercise.js'
 import { LOW_C, MIDDLE_C } from './lesson-keys.js'
-import { HANDS_REMINDER } from './lesson-reminders.js'
+import { FINGERS_REMINDER } from './lesson-reminders.js'
 import { noteOf, songLesson, type Phrase, type Song } from './song-lessons.js'
 
 /*
@@ -146,13 +146,17 @@ const PATTERN_1 = pattern(1, 'E')
 const PATTERN_2 = pattern(2, 'D')
 /** The ring finger on F: the pattern that finishes the melody. */
 const PATTERN_4 = pattern(4, 'F')
-/** Patterns 1 and 2, four times each, one after the other: the start of the melody. */
+/**
+ * Patterns 1 and 2, the start of the melody: each twice, then both again, so
+ * the right hand changes to D after the first eight notes (the user,
+ * 2026-12-04).
+ */
 const PATTERNS_1_AND_2: Song = {
   id: 'patterns-1-and-2',
   title: 'Patterns 1 and 2: Key of C',
-  subtitle: 'Pattern 1 four times, then pattern 2',
+  subtitle: 'Pattern 1 twice, then pattern 2 twice, and again',
   ...IN_C,
-  phrases: [played(1, 'E'), played(2, 'D')],
+  phrases: [played(1, 'E', 2), played(2, 'D', 2), played(1, 'E', 2), played(2, 'D', 2)],
 }
 
 /**
@@ -194,7 +198,8 @@ export const FIRST_NOTES_ABOUT = {
         text: 'Put your pinky on the C below middle C. Then play C, D, E, F, G.',
       },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'steps-and-skips': {
     objective:
@@ -207,7 +212,8 @@ export const FIRST_NOTES_ABOUT = {
       },
       { who: 'Left hand', text: 'Pinky on the C below middle C. Skip C, E, G and back.' },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'mixing-steps-and-skips': {
     objective: 'Play up to G one key at a time, then skip back down to C. Then do the opposite.',
@@ -222,23 +228,27 @@ export const FIRST_NOTES_ABOUT = {
         text: 'Pinky on the C below middle C. The same, up in steps and down in skips, then the opposite.',
       },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'moving-the-pattern': {
+    // Says the hand moves, which the keys alone do not show (the user,
+    // 2026-12-06).
     objective:
-      'A pattern can start on any key. Play C, E, G and back, then play the same pattern from D, E, F and G.',
+      'A pattern can start on any key. Play C, E, G and back, then move your whole hand up one key and play the same pattern again. Watch the hands on the keyboard for each pattern in the lesson.',
     narration: 'same-pattern-any-key.mp3',
     how: [
       {
         who: 'Right hand',
-        text: 'Thumb on middle C. Skip C, E, G and back, then start again one key higher, up to G.',
+        text: 'Thumb on middle C. Skip C, E, G and back, then move your whole hand up one key and play the same pattern again, until your thumb is on G.',
       },
       {
         who: 'Left hand',
-        text: 'Thumb on G. Skip G, E, C and back, then start again one key lower, down to C.',
+        text: 'Thumb on G. Skip G, E, C and back, then move your whole hand down one key and play the same pattern again, until your thumb is on C.',
       },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'pattern-1': {
     objective:
@@ -248,7 +258,8 @@ export const FIRST_NOTES_ABOUT = {
       LEFT_HAND,
       { who: 'Right hand', text: 'Thumb on middle C, middle finger on E. Play C, then E.' },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'pattern-2': {
     objective:
@@ -258,7 +269,8 @@ export const FIRST_NOTES_ABOUT = {
       LEFT_HAND,
       { who: 'Right hand', text: 'Thumb on middle C, pointer finger on D. Play C, then D.' },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'patterns-1-and-2': {
     objective:
@@ -271,7 +283,8 @@ export const FIRST_NOTES_ABOUT = {
         text: 'Thumb on middle C. Play C, then E for pattern 1, and C, then D for pattern 2.',
       },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'pattern-4': {
     objective: 'Play pattern 4. This time your right hand ends on F.',
@@ -280,7 +293,8 @@ export const FIRST_NOTES_ABOUT = {
       LEFT_HAND,
       { who: 'Right hand', text: 'Thumb on middle C, ring finger on F. Play C, then F.' },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
   },
   'whole-melody': {
     objective: 'Put the patterns together: You’re playing your first melody in the key of C.',
@@ -292,7 +306,8 @@ export const FIRST_NOTES_ABOUT = {
         text: 'Thumb on middle C. Play C, then E, D, E or F, pattern by pattern.',
       },
     ],
-    remember: HANDS_REMINDER,
+    remember: FINGERS_REMINDER,
+    fingerChart: true,
     // Then faster, from 72 (the user, 2026-11-22).
     tempoChallenge: 92,
   },

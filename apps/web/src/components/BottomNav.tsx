@@ -4,8 +4,8 @@ import { DESTINATIONS, HOME } from '@/lib/outline/outline'
 
 /**
  * The places at the top of the app that are not cards on the dashboard, in one
- * row along the bottom: the dashboard itself, then Lessons, Songs, Practice,
- * Progress and Search.
+ * row along the bottom: the dashboard itself, then Progress, Songs, Training,
+ * Journey and Search.
  *
  * On the dashboard and the pages under it, and not in an area: there the
  * bottom of the screen is the keyboard's, and the way out is the menu's.

@@ -13,7 +13,6 @@ import { KeyboardRangeSync } from '@/features/keyboard/KeyboardRangeSync'
 import { Dashboard } from '@/features/areas/Dashboard'
 import { lazyExport, OnDemand } from '@/ui/OnDemand'
 import { useHandsReminder } from '@/state/hands-reminder'
-import { useLearningStore } from '@/state/learning-store'
 import { usePanelStore } from '@/state/panel-store'
 import { usePageStore, usePageSync } from '@/state/page-store'
 import { useRecordingStore } from '@/state/recording-store'
@@ -29,7 +28,6 @@ import { preloadSoundEffects } from '@/audio/sound-effects'
  */
 const Workspace = lazyExport(loadWorkspace, 'Workspace')
 const SettingsDrawer = lazyExport(() => import('@/components/SettingsDrawer'), 'SettingsDrawer')
-const SessionDrawer = lazyExport(() => import('@/components/SessionDrawer'), 'SessionDrawer')
 const DeviceSettingsDrawer = lazyExport(
   () => import('@/features/devices/DeviceSettingsDrawer'),
   'DeviceSettingsDrawer',
@@ -41,23 +39,8 @@ const RecordingReview = lazyExport(
 const SongPicker = lazyExport(() => import('@/features/songs/SongPicker'), 'SongPicker')
 const SongExport = lazyExport(() => import('@/features/songs/SongExport'), 'SongExport')
 const HandsReminder = lazyExport(() => import('@/features/keyboard/HandsReminder'), 'HandsReminder')
-const ScaleTheoryDialog = lazyExport(
-  () => import('@/features/theory/ScaleTheoryDialog'),
-  'ScaleTheoryDialog',
-)
-const KeyTheoryDrawer = lazyExport(
-  () => import('@/features/theory/KeyTheoryDrawer'),
-  'KeyTheoryDrawer',
-)
-const FundamentalsDrawer = lazyExport(
-  () => import('@/features/theory/FundamentalsDrawer'),
-  'FundamentalsDrawer',
-)
 const ProgressPage = lazyExport(() => import('@/features/progress/ProgressPage'), 'ProgressPage')
-const LessonSettingsPage = lazyExport(
-  () => import('@/features/areas/LessonSettingsPage'),
-  'LessonSettingsPage',
-)
+const AdminPage = lazyExport(() => import('@/components/AdminPage'), 'AdminPage')
 
 const LAST_INSTRUMENT_KEY = 'motius:instrument'
 
@@ -67,7 +50,6 @@ export function AppShell() {
   const remindingHands = useHandsReminder((state) => state.waiting !== null)
   const closePanel = usePanelStore((state) => state.close)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
-  const topic = useLearningStore((state) => state.topic)
   const page = usePageStore((state) => state.page)
   const records = usePageStore(
     (state) => state.page === 'category' && state.category === 'progress',
@@ -159,7 +141,7 @@ export function AppShell() {
         <>
           {page === 'admin' && isAdmin ? (
             <React.Suspense fallback={<main className="dashboard" />}>
-              <LessonSettingsPage />
+              <AdminPage />
             </React.Suspense>
           ) : records ? (
             <React.Suspense fallback={<main className="dashboard" />}>
@@ -193,25 +175,6 @@ export function AppShell() {
           onSelectInstrument={select}
           catalogueFailed={catalogueFailed}
         />
-      </OnDemand>
-      <OnDemand when={panel === 'session'}>
-        <SessionDrawer />
-      </OnDemand>
-      {/* The theory of whatever is on the keys: a scale has its own panel, and
-          everything else that is in a key shares one. */}
-      {topic === 'scales' || topic === 'songs' ? (
-        <OnDemand when={panel === 'theory'}>
-          <ScaleTheoryDialog open={panel === 'theory'} onClose={closePanel} />
-        </OnDemand>
-      ) : (
-        topic !== 'lesson' && (
-          <OnDemand when={panel === 'theory'}>
-            <KeyTheoryDrawer open={panel === 'theory'} onClose={closePanel} topic={topic} />
-          </OnDemand>
-        )
-      )}
-      <OnDemand when={panel === 'fundamentals'}>
-        <FundamentalsDrawer open={panel === 'fundamentals'} onClose={closePanel} />
       </OnDemand>
       <OnDemand when={panel === 'devices'}>
         <DeviceSettingsDrawer open={panel === 'devices'} onClose={closePanel} />

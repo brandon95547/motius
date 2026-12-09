@@ -1,7 +1,9 @@
-/* ---- Lesson settings (the admin's page) -----------------------------------
+/* ---- Lesson settings (the admin page's first tab) ---------------------------
    Each written lesson a row: its name, then how it opens, four choices that
    stack on a phone and sit side by side where there is room. */
 .lesson-settings {
+  display: flex;
+  flex-direction: column;
   gap: 28px;
 }
 .lesson-settings__title {

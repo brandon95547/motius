@@ -144,6 +144,8 @@ export interface HandPose {
   /** The middle of the hand across the keys, and where its knuckles are. */
   readonly palmX: number
   readonly palmY: number
+  /** How far the hand is stretched across: 1 at rest, `MAX_SPREAD` at most. */
+  readonly spread: number
 }
 
 /**
@@ -170,6 +172,17 @@ const REACH_IN = 0.05
 const KNUCKLE_SPREAD = 0.86
 const THUMB_OUT = 0.75
 const THUMB_BACK = 0.1
+/**
+ * A stretch (the user, 2026-12-06): fingers on keys further apart than a
+ * white key each. The hand widens with it, as a real one does, up to a quarter
+ * wider; past that the fingers at the ends reach the rest. Past `STRETCHED`,
+ * an octave say, the fingers between that have no key rest under their own
+ * knuckles, lifted, rather than spread out over the gap.
+ */
+const MAX_SPREAD = 1.25
+const STRETCHED = 1.3
+/** A resting finger's tip, lifted: nearer the knuckles than one on a key. */
+const RESTING = 0.78
 
 /**
  * The hand's shape for the keys its fingers are on.
@@ -179,7 +192,9 @@ const THUMB_BACK = 0.1
  *
  * A finger with no key goes where the hand would have it: between its
  * neighbours that have one, and a white key apart beyond them, which is the
- * five-finger position every pianist's hand falls into.
+ * five-finger position every pianist's hand falls into. Between fingers on
+ * keys stretched further apart than that (an octave), it rests under its own
+ * knuckle instead (`STRETCHED`).
  */
 export function handPose(
   keys: readonly (number | null)[],
@@ -209,29 +224,44 @@ export function handPose(
     return xs[before]! + ((xs[after]! - xs[before]!) * (at - before)) / (after - before)
   })
 
+  // How far apart the fingers on keys are, against a white key each.
+  const stretch = last > first ? (xs[last]! - xs[first]!) / ((last - first) * whiteKey) : 1
+  const spread = Math.min(MAX_SPREAD, Math.max(1, stretch))
+  const stretched = stretch > STRETCHED
+
   const onBlack = keys.some((key) => key !== null && isBlackKey(key))
   const palmY = KNUCKLES - (onBlack ? REACH_IN : 0)
-  // The four fingers, not the thumb: the hand is behind them, and the thumb
-  // reaches out from its side.
-  const four = [2, 3, 4, 5].map((finger) => tipX[across(finger)]!)
-  const palmX = four.reduce((sum, x) => sum + x, 0) / four.length
   // Which way the fingers count across the keys: the right hand's from the
   // thumb rightward, the left hand's leftward.
   const counting = hand === 'right' ? 1 : -1
+  // The four fingers, not the thumb: the hand is behind them, and the thumb
+  // reaches out from its side. Stretched, it sits over the middle of the
+  // stretch, a little toward the little finger, as a pianist's does for an
+  // octave: the thumb is the one that reaches.
+  const four = [2, 3, 4, 5].map((finger) => tipX[across(finger)]!)
+  const palmX = stretched
+    ? (xs[first]! + xs[last]!) / 2 + (counting * whiteKey) / 2
+    : four.reduce((sum, x) => sum + x, 0) / four.length
+  const knuckle = (finger: number) =>
+    finger === 1
+      ? palmX - counting * (1.5 * KNUCKLE_SPREAD * spread + THUMB_OUT) * whiteKey
+      : palmX + counting * (finger - 3.5) * KNUCKLE_SPREAD * spread * whiteKey
 
   const fingers = [1, 2, 3, 4, 5].map((finger): FingerPose => {
     const key = keys[finger - 1] ?? null
     const thumb = finger === 1
+    const at = across(finger)
+    const baseX = knuckle(finger)
+    // A finger with no key in the middle of a stretch rests, lifted.
+    const resting = stretched && key === null && at > first && at < last
     const reach = key === null ? TIP_WHITE + WAITING : isBlackKey(key) ? TIP_BLACK : TIP_WHITE
     return {
       key,
-      tipX: tipX[across(finger)]!,
-      tipY: reach + (thumb ? THUMB_SHORT : 0),
-      baseX: thumb
-        ? palmX - counting * (1.5 * KNUCKLE_SPREAD + THUMB_OUT) * whiteKey
-        : palmX + counting * (finger - 3.5) * KNUCKLE_SPREAD * whiteKey,
+      tipX: resting ? baseX : tipX[at]!,
+      tipY: resting ? RESTING : reach + (thumb ? THUMB_SHORT : 0),
+      baseX,
       baseY: palmY + (thumb ? THUMB_BACK : 0),
     }
   })
-  return { fingers, palmX, palmY }
+  return { fingers, palmX, palmY, spread }
 }

@@ -31,8 +31,8 @@ const RECENT = 8
 
 const GROUPS: readonly { kind: RunKind; title: string }[] = [
   { kind: 'lesson', title: 'Lessons' },
-  { kind: 'exercise', title: 'Practice areas' },
   { kind: 'song', title: 'Songs' },
+  { kind: 'game', title: 'Training Camp' },
 ]
 
 const DAY_MS = 86_400_000
@@ -49,8 +49,12 @@ export function whenOf(at: number, now = Date.now()): string {
 
 const MODE_WORDS = { learn: 'Learn', practice: 'Practice' } as const
 
-/** How one run went, in a line. */
+/** How one run went, in a line: a game's by its own score. */
 function scoreOf(run: RunRecord): string {
+  if (run.game) {
+    const { score, wave, bestRun } = run.game
+    return `Score ${score.toLocaleString()} · Wave ${wave} · Best run ${bestRun}`
+  }
   const faults = [
     run.mistakes > 0 && `${run.mistakes} ${run.mistakes === 1 ? 'mistake' : 'mistakes'}`,
     run.missed > 0 && `${run.missed} missed`,
@@ -80,7 +84,7 @@ export function ProgressPage() {
   const achievements = useAchievements()
 
   return (
-    <main className="dashboard" aria-label="Progress">
+    <main className="dashboard" aria-label="Journey">
       <div className="dashboard__inner progress">
         <Standing achievements={achievements} />
         <Habits achievements={achievements} />
@@ -90,8 +94,8 @@ export function ProgressPage() {
           <section className="progress__empty">
             <h2 className="progress__title">Nothing played yet</h2>
             <p className="progress__line">
-              Finish a lesson, a run in a practice area, or a song in Practice, and it is kept here:
-              how it went, your best, and how many times you have played it.
+              Finish a lesson, a game, or a song in Practice, and it is kept here: how it went, your
+              best, and how many times you have played it.
             </p>
             <button type="button" className="placeholder__back" onClick={pageActions.openDashboard}>
               <ArrowLeft size={16} aria-hidden />

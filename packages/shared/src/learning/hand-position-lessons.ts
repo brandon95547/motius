@@ -1,7 +1,7 @@
 import type { NoteRange } from '../domain/device-schemas.js'
 import type { LessonAbout, LessonBuilder } from './lesson-exercise.js'
 import { LOW_C, MIDDLE_C } from './lesson-keys.js'
-import { HANDS_REMINDER } from './lesson-reminders.js'
+import { FINGERS_REMINDER } from './lesson-reminders.js'
 import { songLesson, type Song } from './song-lessons.js'
 
 /*
@@ -446,7 +446,8 @@ const about = (
   objective,
   ...(narration && { narration }),
   ...POSITION_HOW[position],
-  remember: HANDS_REMINDER,
+  remember: FINGERS_REMINDER,
+  fingerChart: true,
 })
 
 /** Finger numbering's songs, three a hand, share one objective and recording per hand (the user, 2026-11-24). */
@@ -461,13 +462,14 @@ const left = () =>
 /** The C position's three songs share one objective and recording too. */
 const cPosition = () =>
   about('c', 'Learn the basics of the C position with both hands.', 'c-position.mp3')
-/** And the middle C position's, Amazing Grace's words on all three (the user, 2026-11-24). */
-const middleCPosition = () =>
-  about(
-    'middle-c',
-    'Play Amazing Grace in the middle C position: both thumbs share middle C.',
-    'middle-c-position.mp3',
-  )
+/**
+ * The middle C position's, each naming its own song: Amazing Grace's words were
+ * on all three (2026-11-24) until the user found the Train's naming the wrong
+ * song (2026-12-06). A song's recording comes with its words; one without is
+ * read on the page until the user records it.
+ */
+const middleCPosition = (song: string, narration?: string) =>
+  about('middle-c', `Play ${song} in the middle C position: both thumbs share middle C.`, narration)
 
 /** Each song's introduction: what it is, and how its position is played. */
 export const HAND_POSITION_ABOUT = {
@@ -480,7 +482,7 @@ export const HAND_POSITION_ABOUT = {
   'c-position': cPosition(),
   'c-position-outshine-the-sun': cPosition(),
   'c-position-love-somebody': cPosition(),
-  'middle-c-position': middleCPosition(),
-  'middle-c-train': middleCPosition(),
-  'middle-c-yankee-doodle': middleCPosition(),
+  'middle-c-position': middleCPosition('Amazing Grace', 'middle-c-position.mp3'),
+  'middle-c-train': middleCPosition('When the Train Comes Along', 'middle-c-train.mp3'),
+  'middle-c-yankee-doodle': middleCPosition('Yankee Doodle', 'middle-c-yankee-doodle.mp3'),
 } as const satisfies Record<keyof typeof HAND_POSITION_LESSONS, LessonAbout>

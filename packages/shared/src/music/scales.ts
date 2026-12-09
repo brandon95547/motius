@@ -317,14 +317,6 @@ export function octaveNotes(pitchClass: number, type: ScaleType, start = 60): nu
   return [...scaleOffsets(type).map((offset) => root + offset), root + 12]
 }
 
-export function scaleFormula(type: ScaleType): string {
-  return type.steps
-    .map((step) =>
-      step === 2 ? 'W' : step === 1 ? 'H' : step === 3 ? 'W+H' : step === 4 ? 'W+W' : `${step}`,
-    )
-    .join(' ')
-}
-
 /** The number in a degree label: `♭3` is a third, so it takes the third letter. */
 export function degreeNumber(degree: string): number {
   const match = /(\d+)/.exec(degree)

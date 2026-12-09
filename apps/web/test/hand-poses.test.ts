@@ -168,6 +168,36 @@ describe('where that puts the hand', () => {
     )
   })
 
+  it('keeps a five-finger position as it was: no wider, the fingers between laid between', () => {
+    const { spread, fingers } = pose([60, null, 64, null, 67])
+    expect(spread).toBeCloseTo(1, 6)
+    expect(fingers[1]!.tipX).toBeCloseTo(keyX(62), 6)
+  })
+
+  it('widens for an octave, rests the fingers between, and lets the thumb reach', () => {
+    // C to C with one and five.
+    const octave = pose([60, null, null, null, 72])
+    const rest = pose([60, null, 64, null, 67])
+    expect(octave.spread).toBeCloseTo(1.25, 6)
+    const [thumb, , , , little] = octave.fingers
+    expect(thumb!.tipX).toBeCloseTo(keyX(60), 6)
+    expect(little!.tipX).toBeCloseTo(keyX(72), 6)
+    // Fingers two to four hang under their knuckles, lifted, not spread over the gap.
+    for (const finger of octave.fingers.slice(1, 4)) {
+      expect(finger.tipX).toBeCloseTo(finger.baseX, 6)
+      expect(finger.tipY).toBeLessThan(little!.tipY + 0.1)
+      expect(finger.tipY).toBeGreaterThan(little!.tipY)
+    }
+    // Wider knuckles than at rest, and the palm toward the little finger.
+    const knuckles = (each: typeof octave) => each.fingers[4]!.baseX - each.fingers[1]!.baseX
+    expect(knuckles(octave)).toBeCloseTo(knuckles(rest) * 1.25, 6)
+    expect(octave.palmX).toBeGreaterThan((keyX(60) + keyX(72)) / 2)
+    // Mirrored for the left hand: its little finger the lower C.
+    const left = pose([72, null, null, null, 60], 'left')
+    expect(left.palmX).toBeLessThan((keyX(60) + keyX(72)) / 2)
+    expect(left.fingers[2]!.tipX).toBeCloseTo(left.fingers[2]!.baseX, 6)
+  })
+
   it('brings the hand in over the keys to reach a black one', () => {
     expect(pose([null, 61, null, null, null]).palmY).toBeLessThan(
       pose([60, null, null, null, null]).palmY,

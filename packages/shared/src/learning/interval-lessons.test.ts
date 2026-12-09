@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asksByEar } from './exercise.js'
+import { asksOnStage } from './exercise.js'
 import { buildLessonExercise } from './lesson-builders.js'
 import { MIDDLE_C } from './lesson-keys.js'
 import { IDLE_SESSION, sessionReducer, wrongHint, type SessionState } from './session.js'
@@ -44,7 +44,7 @@ describe('High or low?', () => {
   it('waits for each answer, and says what it asks', () => {
     expect(lesson.waits).toBe(true)
     expect(lesson.stepsAre).toBe('questions')
-    expect(INTERVAL_ABOUT['high-or-low'].objective).toContain('middle C')
+    expect(INTERVAL_ABOUT['high-or-low'].objective).toContain('Choose Higher or Lower')
     expect(INTERVAL_ABOUT['high-or-low'].narration).toBe('high-or-low.mp3')
     expect(INTERVAL_ABOUT['pitch-recognition'].narration).toBe('pitch-recognition.mp3')
   })
@@ -120,10 +120,10 @@ describe('a lesson asked by ear', () => {
   it('has no music to show, and says what each step asks in a few words', () => {
     for (const id of ['high-or-low', 'pitch-recognition'] as const) {
       const lesson = buildLessonExercise(id, { range })
-      expect(asksByEar(lesson)).toBe(true)
+      expect(asksOnStage(lesson)).toBe(true)
       for (const step of lesson.steps) expect(step.ask!.length).toBeLessThan(60)
     }
-    expect(asksByEar(buildLessonExercise('hands-on-c', { range }))).toBe(false)
+    expect(asksOnStage(buildLessonExercise('hands-on-c', { range }))).toBe(false)
   })
 
   it('asks the notes to find, then each tune and its next notes', () => {
@@ -277,45 +277,297 @@ describe('Whole steps', () => {
 
 describe('Counting intervals', () => {
   const lesson = buildLessonExercise('counting-intervals', { range })
-  const pairs = Array.from({ length: lesson.steps.length / 2 }, (_, at) =>
-    lesson.steps.slice(at * 2, at * 2 + 2),
-  )
+  const choices = lesson.steps.map((step) => step.choice!)
+  const start = sessionReducer(IDLE_SESSION, { type: 'start', at: 0 }, lesson)
+  const choose = (state: SessionState, option: number) =>
+    sessionReducer(state, { type: 'choose', option }, lesson)
+  const next = (state: SessionState) => sessionReducer(state, { type: 'next', at: 1 }, lesson)
 
-  it('plays middle C and each key up to G, then G and each key down to C', () => {
-    expect(pairs.map((pair) => pair.map((step) => step.label).join('-'))).toEqual([
-      'C-D',
-      'C-E',
-      'C-F',
-      'C-G',
-      'G-F',
-      'G-E',
-      'G-D',
-      'G-C',
-    ])
-    expect(lesson.steps[0]!.notes).toEqual([MIDDLE_C])
+  it('reminds under every question how an interval is counted', () => {
+    expect(
+      choices.every(
+        (choice) =>
+          choice.reminder ===
+          'The interval is the number of white keys it spans, counting both notes. C to E is C, D, E: a 3rd. Unison: both notes are the same key. Octave: the same note repeated higher or lower on the keyboard.',
+      ),
+    ).toBe(true)
   })
 
-  it('fingers C position as it is, thumb on C to finger 5 on G', () => {
-    for (const step of lesson.steps) {
-      const finger = step.fingers[0]!
-      expect(finger.hand).toBe('right')
-      expect(step.notes[0]! - MIDDLE_C).toBe([0, 2, 4, 5, 7][finger.finger - 1])
+  it('asks on the stage, with nothing to play: unison to an octave, each twice', () => {
+    expect(asksOnStage(lesson)).toBe(true)
+    expect(lesson.steps).toHaveLength(16)
+    expect(lesson.steps.every((step) => step.notes.length === 0)).toBe(true)
+    expect(choices[0]!.options).toEqual([
+      'Unison',
+      '2nd',
+      '3rd',
+      '4th',
+      '5th',
+      '6th',
+      '7th',
+      'Octave',
+    ])
+    const asked = choices.map((choice) => choice.answer)
+    expect(asked.slice(0, 8)).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    expect([...asked.slice(8)].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+  })
+
+  it('keeps every key within the two octaves a phone shows', () => {
+    for (const note of choices.flatMap((choice) => choice.keys)) {
+      expect(note).toBeGreaterThanOrEqual(MIDDLE_C - 12)
+      expect(note).toBeLessThanOrEqual(MIDDLE_C + 12)
     }
   })
 
-  it('counts out the letters of each pair as its second note is played, both notes included', () => {
-    const cues = pairs.map((pair) => pair[1]!.fingers[0]!.cue)
-    expect(cues).toEqual([
-      'C, D: two letters, a 2nd',
-      'C, D, E: three letters, a 3rd',
-      'C, D, E, F: four letters, a 4th',
-      'C, D, E, F, G: five letters, a 5th',
-      'G, F: two letters, a 2nd',
-      'G, F, E: three letters, a 3rd',
-      'G, F, E, D: four letters, a 4th',
-      'G, F, E, D, C: five letters, a 5th',
+  it('shows every answer over its key before it starts', () => {
+    const chart = INTERVAL_ABOUT['counting-intervals'].keyChart
+    expect(chart.names).toEqual(choices[0]!.options)
+    expect(chart.keys).toEqual(['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'])
+  })
+
+  it('marks the two keys, one for a unison, and counts the letters between them', () => {
+    expect(choices[0]).toMatchObject({
+      keys: [MIDDLE_C],
+      between: [],
+      says: 'C: one letter, a unison',
+    })
+    expect(choices[2]).toMatchObject({
+      keys: [MIDDLE_C, MIDDLE_C + 4],
+      between: [MIDDLE_C + 2],
+      says: 'C, D, E: three letters, a 3rd',
+    })
+    expect(choices[7]!.says).toBe('C, D, E, F, G, A, B, C: eight letters, an octave')
+    // Never named before it is answered, and never F to B, either way.
+    for (const step of lesson.steps) {
+      expect(step.label).toMatch(/^Question \d+$/)
+      const pitches = step.choice!.keys.map((note) => note % 12).sort((a, b) => a - b)
+      expect(pitches).not.toEqual([5, 11])
+    }
+  })
+
+  it('keeps a question until it is answered right, counting each wrong answer', () => {
+    const wrong = choose(choose(start, 3), 3)
+    expect(wrong).toMatchObject({ stepIndex: 0, mistakes: 1, chosen: [3] })
+    expect(next(wrong)).toBe(wrong)
+    const right = choose(wrong, 0)
+    expect(right).toMatchObject({ stepIndex: 0, mistakes: 1, chosen: [3, 0] })
+    // Answered, it takes no more answers.
+    expect(choose(right, 5)).toBe(right)
+    expect(next(right)).toMatchObject({ stepIndex: 1, completedSteps: 1, chosen: [] })
+  })
+
+  it('takes no key as an answer, right or wrong', () => {
+    expect(sessionReducer(start, { type: 'noteOn', note: MIDDLE_C, at: 1 }, lesson)).toBe(start)
+  })
+
+  it('ends after the last question', () => {
+    const end = choices.reduce((state, choice) => next(choose(state, choice.answer)), start)
+    expect(end).toMatchObject({ status: 'complete', completedSteps: 16, mistakes: 0 })
+  })
+})
+
+describe('Measuring distance in half steps', () => {
+  const distance = buildLessonExercise('half-step-distance', { range })
+  const asked = distance.steps.map((step) => step.choice!)
+
+  it('asks twelve on the stage, each answer from 1 to 12 once, never one more than the last', () => {
+    expect(asksOnStage(distance)).toBe(true)
+    expect(asked).toHaveLength(12)
+    expect(asked[0]!.options).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      '10',
+      '11',
+      '12',
     ])
-    expect(pairs[0]![0]!.fingers[0]!.cue).toContain('first and the last')
-    expect(pairs[4]![0]!.fingers[0]!.cue).toContain('down from G')
+    const answers = asked.map((choice) => choice.answer)
+    expect([...answers].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+    expect(answers.slice(1).every((answer, at) => answer !== answers[at]! + 1)).toBe(true)
+    expect(distance.steps[5]!.ask).toBe('How many half steps from E to G?')
+  })
+
+  it('counts every key after the first, black or white, and numbers them once answered', () => {
+    // C to E: C sharp, D, D sharp, then E itself.
+    expect(asked[3]).toMatchObject({
+      keys: [MIDDLE_C, MIDDLE_C + 4],
+      between: [MIDDLE_C + 1, MIDDLE_C + 2, MIDDLE_C + 3],
+      says: '4 half steps: C to E.',
+      counts: {
+        [MIDDLE_C + 1]: '1',
+        [MIDDLE_C + 2]: '2',
+        [MIDDLE_C + 3]: '3',
+        [MIDDLE_C + 4]: '4',
+      },
+    })
+    expect(asked[2]!.says).toBe('1 half step: E to F.')
+    expect(asked[2]!.between).toEqual([])
+  })
+
+  it('marks only white keys, from middle C to the C above', () => {
+    for (const note of asked.flatMap((choice) => choice.keys)) {
+      expect([0, 2, 4, 5, 7, 9, 11]).toContain(note % 12)
+      expect(note).toBeGreaterThanOrEqual(MIDDLE_C)
+      expect(note).toBeLessThanOrEqual(MIDDLE_C + 12)
+    }
+  })
+
+  it('says not to count the key started on', () => {
+    expect(INTERVAL_ABOUT['half-step-distance'].remember).toBe(
+      "Don't count the key you start on. Count each move to the next key.",
+    )
+  })
+})
+
+describe('Major, minor and perfect intervals', () => {
+  const lesson = buildLessonExercise('interval-qualities', { range })
+  const asked = lesson.steps.map((step) => step.choice!)
+  const challenges = lesson.steps.flatMap((step, at) =>
+    step.challenge ? [[at, step.challenge] as const] : [],
+  )
+  const rightOf = (at: number) => asked[at]!.options[asked[at]!.answer]
+  const labels = (at: number) => challenges[at]![1].drawings.map((drawing) => drawing.label)
+
+  it('teaches each size after the one its rule builds on: 3rds, 2nds, perfect, perfect beside major and minor, 6ths, 7ths, then all', () => {
+    expect(asksOnStage(lesson)).toBe(true)
+    expect(challenges.map(([at]) => at)).toEqual([0, 4, 9, 15, 21, 26, 31])
+    expect(lesson.steps).toHaveLength(38)
+    expect(challenges.map(([at]) => asked[at]!.options.length)).toEqual([2, 4, 6, 7, 9, 11, 11])
+    // No answer offered before it is taught.
+    expect(asked[4]!.options).not.toContain('Perfect 4th')
+    expect(asked[9]!.options).not.toContain('Perfect octave')
+    expect(asked[21]!.options).not.toContain('Major 7th')
+  })
+
+  it('names each rule on its cards, the introduction drawing the first', () => {
+    const about = INTERVAL_ABOUT['interval-qualities']
+    expect(about.objective).toContain('three white keys make a 3rd')
+    expect(about.drawings.map((drawing) => drawing.label)).toEqual(labels(0))
+    expect(labels(0)).toEqual(['Major 3rd: 4 half steps', 'Minor 3rd: 3 half steps'])
+    // The keys its words name: C to E, and D to F.
+    expect(about.drawings[1]!.keys[about.drawings[1]!.played[0]!]).toBe('D')
+    expect(about.drawings[1]!.keys[about.drawings[1]!.played[1]!]).toBe('F')
+    expect(labels(1)).toEqual(['Major 2nd: a whole step', 'Minor 2nd: a half step'])
+    // Perfect: two 4ths and two 5ths, each one size whatever key it starts on.
+    expect(labels(2)).toEqual([
+      'Perfect 4th: 2½ whole steps',
+      'Perfect 4th: 2½ whole steps',
+      'Perfect 5th: 3½ whole steps',
+      'Perfect 5th: 3½ whole steps',
+    ])
+    // Then beside 3rds, whose size changes with the key, with the octave the text names.
+    expect(labels(3)).toEqual([
+      'Major 3rd: 4 half steps',
+      'Minor 3rd: 3 half steps',
+      'Perfect 5th: 3½ whole steps',
+      'Perfect octave: 6 whole steps',
+    ])
+    expect(labels(4)).toEqual([
+      'Major 6th: a whole step above the 5th',
+      'Minor 6th: a half step above the 5th',
+    ])
+    expect(labels(5)).toEqual([
+      'Major 7th: a half step below the octave',
+      'Minor 7th: a whole step below the octave',
+    ])
+    expect(labels(6)).toEqual([])
+    // The 6ths and 7ths mark the key they are measured from: G for C to A, B for E to C.
+    const marks = (at: number) =>
+      challenges[at]![1].drawings.map((drawing) =>
+        drawing.marked ? `${drawing.marked.label} ${drawing.keys[drawing.marked.at]}` : null,
+      )
+    expect(marks(4)).toEqual(['5th G', '5th B'])
+    expect(marks(5)).toEqual(['Octave C', 'Octave D'])
+    expect(marks(0)).toEqual([null, null])
+    expect(challenges[2]![1].text).toContain('the unison, the 4th, the 5th and the octave')
+    expect(challenges[3]![1].text).toContain('The octave is perfect too')
+    // The dialog bolds a key's letter: no sentence opens with the article A.
+    for (const [, each] of challenges) expect(each.text).not.toMatch(/(^|\. )A /)
+  })
+
+  it('asks each challenge about both of what it taught', () => {
+    expect([0, 1, 2, 3].map(rightOf)).toEqual(['Major 3rd', 'Minor 3rd', 'Minor 3rd', 'Major 3rd'])
+    for (const [from, to, taught] of [
+      [4, 9, '2nd'],
+      [21, 26, '6th'],
+      [26, 31, '7th'],
+    ] as const) {
+      const answers = Array.from({ length: to - from }, (_, at) => rightOf(from + at))
+      expect(answers).toContain(`Major ${taught}`)
+      expect(answers).toContain(`Minor ${taught}`)
+    }
+    // Perfect: 4ths and 5ths, then the octave beside 3rds of both sizes.
+    const rights = (from: number, to: number) =>
+      Array.from({ length: to - from }, (_, at) => rightOf(from + at))
+    expect(rights(9, 15)).toEqual(expect.arrayContaining(['Perfect 4th', 'Perfect 5th']))
+    expect(rights(15, 21)).toEqual(
+      expect.arrayContaining(['Perfect octave', 'Major 3rd', 'Minor 3rd', 'Perfect 5th']),
+    )
+  })
+
+  it('says the size once answered, and the rule after a wrong answer', () => {
+    const why = (at: number, answer: string) =>
+      asked[at]!.wrong![asked[at]!.options.indexOf(answer)]
+    expect(asked[1]!.says).toBe('3 half steps: a minor 3rd.')
+    // G to C: the 4th in whole steps, wherever it is named.
+    expect(asked[9]!.says).toBe('2½ whole steps: a perfect 4th.')
+    expect(asked[10]!.says).toBe('3½ whole steps: a perfect 5th.')
+    expect(why(1, 'Major 3rd')).toBe(
+      'D to F is 3 half steps, a half step less than two whole steps, so this is a minor 3rd.',
+    )
+    expect(why(5, 'Major 2nd')).toBe('B to C is a half step, so this is a minor 2nd.')
+    expect(why(9, 'Perfect 5th')).toBe('Count the letters again. G, A, B, C: four letters, a 4th.')
+    // A to F: the 5th above A is E, and F a half step above it.
+    expect(why(22, 'Major 6th')).toBe(
+      'Find the 5th first: A to E. F is a half step above E, so this is a minor 6th.',
+    )
+    // B to G: the 5th above B is a black key.
+    expect(why(25, 'Major 6th')).toBe(
+      'Find the 5th first: B to F#. G is a half step above F#, so this is a minor 6th.',
+    )
+    expect(why(27, 'Minor 7th')).toBe(
+      'Find the octave first: F to F. E is a half step below it, so this is a major 7th.',
+    )
+    expect(asked[0]!.wrong![asked[0]!.answer]).toBeUndefined()
+  })
+
+  it('keeps a key of the answers offered, the 5th in whole steps and the 6ths and 7ths by their rules', () => {
+    expect(asked[0]!.legend).toEqual([
+      ['Minor 3rd', '3 half steps'],
+      ['Major 3rd', '4 half steps'],
+    ])
+    for (const choice of asked)
+      expect(choice.legend!.map(([answer]) => answer)).toEqual(choice.options)
+    expect(Object.fromEntries(asked.at(-1)!.legend!)).toMatchObject({
+      'Perfect 4th': '2½ whole steps',
+      'Perfect 5th': '3½ whole steps',
+      'Minor 6th': '5th + a half step',
+      'Major 7th': 'octave − a half step',
+      'Perfect octave': '6 whole steps',
+    })
+  })
+
+  it("keeps the keys' letters once answered, on white keys only, from the C below middle C to the C above", () => {
+    expect(asked[0]!.keys).toEqual([MIDDLE_C + 5, MIDDLE_C + 9])
+    for (const choice of asked) expect(choice.counts).toBeUndefined()
+    for (const note of asked.flatMap((choice) => choice.keys)) {
+      expect([0, 2, 4, 5, 7, 9, 11]).toContain(note % 12)
+      expect(note).toBeGreaterThanOrEqual(MIDDLE_C - 12)
+      expect(note).toBeLessThanOrEqual(MIDDLE_C + 12)
+    }
+  })
+
+  it('teaches the size by steps, not by the major scale', () => {
+    const texts = [
+      INTERVAL_ABOUT['interval-qualities'].objective,
+      ...challenges.map(([, each]) => each.text),
+    ]
+    for (const text of texts) expect(text).not.toContain('scale')
   })
 })

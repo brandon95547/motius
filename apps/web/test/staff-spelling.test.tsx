@@ -7,6 +7,7 @@ import {
   writtenValue,
   type Accidental,
   type DetectedKey,
+  type Exercise,
   type Song,
   type SongNote,
 } from '@motius/shared'
@@ -194,6 +195,32 @@ describe('the glyph that reaches the page', () => {
   })
 })
 
+/** B♭ major up an octave, as a lesson in that key would carry it: its signature and its spelling. */
+const B_FLAT_MAJOR: Exercise = (() => {
+  const notes = [58, 60, 62, 63, 65, 67, 69, 70]
+  const pitchNames = { 10: 'B♭', 0: 'C', 2: 'D', 3: 'E♭', 5: 'F', 7: 'G', 9: 'A' }
+  return {
+    id: 'test:b-flat-major',
+    kind: 'exercise',
+    title: 'B♭ Major',
+    subtitle: 'Right hand · 1 octave',
+    steps: notes.map((note, i) => ({
+      id: `step-${i}`,
+      notes: [note],
+      fingers: [{ finger: 1, hand: 'right' }],
+      label: pitchNames[(note % 12) as keyof typeof pitchNames],
+    })),
+    pitchClasses: [10, 0, 2, 3, 5, 7, 9],
+    rootPitchClass: 10,
+    pitchNames,
+    notes,
+    keyFifths: -2,
+    facts: [],
+    fingerings: [],
+    defaultBpm: 72,
+  }
+})()
+
 /**
  * The live staff had no key at all: it drew what you played in C major
  * whatever you were practising, so every flat scale came out in sharps.
@@ -202,8 +229,9 @@ describe('the staff that follows your hands', () => {
   beforeEach(() => {
     useKeyboardStore.setState({ active: {}, sustain: false, lastNote: null })
     // B♭ major: two flats.
-    useLearningStore.getState().updateSpec({ rootPitchClass: 10, scaleTypeId: 'major' })
+    useLearningStore.setState({ exercise: B_FLAT_MAJOR })
   })
+  afterEach(() => useLearningStore.setState({ exercise: null }))
 
   const staff = () => {
     const { container } = render(<GrandStaff />)

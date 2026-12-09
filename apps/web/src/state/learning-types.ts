@@ -1,47 +1,26 @@
 import type {
-  ArpeggioSpec,
-  CadenceSpec,
-  ChordSpec,
   Exercise,
-  FingeringDrillSpec,
   FingeringSystemId,
   Hand,
   KeyLabels,
   LearningMode,
   LessonExerciseId,
   NoteRange,
-  ProgressionType,
-  RoutineSpec,
-  ScaleSpec,
   SessionState,
 } from '@motius/shared'
 
 /** The learning store's topics, settings and shape: what `learning-store.ts` is built from. */
 
+// The practice areas (Scales, Chords, Arpeggios, Cadences, Fingering
+// Exercises, Daily Practice) were removed (the user, 2026-12-03): the lessons
+// and Training Camp took their place.
 export const LEARNING_TOPICS = [
   'songs',
-  'scales',
-  'chords',
-  'arpeggios',
-  'progressions',
-  'exercises',
-  'fingering',
   // A lesson's stage: nothing to build until lessons are written, so the keys
   // are clear and the staff writes what is played. It is no area of its own.
   'lesson',
 ] as const
 export type LearningTopic = (typeof LEARNING_TOPICS)[number]
-
-export const LEARNING_TOPIC_LABELS: Record<LearningTopic, string> = {
-  songs: 'Songs',
-  scales: 'Scales',
-  chords: 'Chords',
-  arpeggios: 'Arpeggios',
-  progressions: 'Progressions',
-  exercises: 'Daily Practice',
-  fingering: 'Fingering Exercises',
-  lesson: 'Lesson',
-}
 
 /**
  * The areas: every topic with a builder, each at an address of its own. A
@@ -51,22 +30,8 @@ export const AVAILABLE_TOPICS: readonly LearningTopic[] = LEARNING_TOPICS.filter
   (topic) => topic !== 'lesson',
 )
 
-/** What each area is set to. One per area, so leaving one and coming back finds it as it was. */
-export interface Specs {
-  spec: ScaleSpec
-  chordSpec: ChordSpec
-  arpeggioSpec: ArpeggioSpec
-  /** Progressions has a spec for each of its types; Cadences is the first. */
-  cadenceSpec: CadenceSpec
-  routineSpec: RoutineSpec
-  fingeringSpec: FingeringDrillSpec
-}
-export type SpecKey = keyof Specs
-
-/** The settings, and which of them an area with more than one set is using. */
-export interface Chosen extends Specs {
-  progressionType: ProgressionType
-  /** What the lesson that is up plays, where it plays anything. */
+/** What the lesson that is up plays, where it plays anything. */
+export interface Chosen {
   lesson: LessonExerciseId | null
 }
 
@@ -75,7 +40,8 @@ export interface Hit {
   readonly hand?: Hand
 }
 
-export type KeyRole = 'scale' | 'root' | 'upcoming' | 'target' | 'done' | 'wrong'
+/** `hint`: a Training Camp game's answer, flashing before its interval lands. */
+export type KeyRole = 'scale' | 'root' | 'upcoming' | 'target' | 'wrong' | 'hint' | 'missed'
 
 export interface KeyAnnotation {
   readonly role: KeyRole
@@ -87,10 +53,13 @@ export interface KeyAnnotation {
   readonly cue?: string
   /** The spelled note name, e.g. `E♭`. */
   readonly label?: string
+  /**
+   * Its count, once a question that counts keys is answered (`StepChoice.counts`):
+   * written where its name would be, on a white key or over a black one.
+   */
+  readonly count?: string
   /** This note's scale degree — `1`, `♭3`. Shown when key labels are set to it. */
   readonly degree?: string
-  /** Which of the scale's two four-note groups this key belongs to, if either. */
-  readonly group?: 'lower' | 'upper'
 }
 
 /**
@@ -106,14 +75,6 @@ export type { KeyLabels } from '@motius/shared'
 export interface LearningState {
   topic: LearningTopic
   mode: LearningMode
-  spec: ScaleSpec
-  chordSpec: ChordSpec
-  arpeggioSpec: ArpeggioSpec
-  /** Which kind of progression the Progressions area is on. */
-  progressionType: ProgressionType
-  cadenceSpec: CadenceSpec
-  routineSpec: RoutineSpec
-  fingeringSpec: FingeringDrillSpec
   /** What the lesson that is up plays: none for a lesson not written yet. */
   lesson: LessonExerciseId | null
   exercise: Exercise | null
@@ -170,7 +131,6 @@ export interface LearningState {
   playableRange: NoteRange
   /** View settings. What is drawn on the keys, not what the keys mean. */
   keyLabels: KeyLabels
-  showStructure: boolean
   /**
    * What the keyboard shows while a song is being learned.
    *
@@ -193,23 +153,18 @@ export interface LearningState {
   /** Puts a lesson's exercise up, or none. A new lesson ends the run. */
   setLesson: (lesson: LessonExerciseId | null) => void
   setMode: (mode: LearningMode) => void
-  updateSpec: (patch: Partial<ScaleSpec>) => void
-  updateChordSpec: (patch: Partial<ChordSpec>) => void
-  updateArpeggioSpec: (patch: Partial<ArpeggioSpec>) => void
-  setProgressionType: (type: ProgressionType) => void
-  updateCadenceSpec: (patch: Partial<CadenceSpec>) => void
-  updateRoutineSpec: (patch: Partial<RoutineSpec>) => void
-  updateFingeringSpec: (patch: Partial<FingeringDrillSpec>) => void
   start: () => void
   reset: () => void
   setDemoStep: (index: number | null) => void
   setPrompting: (prompting: boolean) => void
+  /** An answer chosen for the step's question, and on from it once it is right. */
+  choose: (option: number) => void
+  next: () => void
   setFingeringSystem: (system: FingeringSystemId) => void
   /** Null for no keyboard connected, which is the default range. */
   setPlayableRange: (range: NoteRange | null) => void
   setSongAnnotations: (annotations: Record<number, KeyAnnotation>) => void
   setKeyLabels: (labels: KeyLabels) => void
-  setShowStructure: (show: boolean) => void
   setTargetBpm: (bpm: number) => void
   setAutoTempo: (enabled: boolean) => void
   setMetronome: (enabled: boolean) => void

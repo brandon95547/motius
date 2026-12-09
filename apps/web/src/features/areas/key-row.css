@@ -1,0 +1,83 @@
+/* A few keys, drawn (`KeyRow.tsx`): white keys by letter, the black keys
+   between them, and the keys to play lit in the hand's color. */
+.key-row__white {
+  fill: var(--c-key-white);
+  stroke: var(--c-key-white-lip);
+}
+.key-row__white[data-lit='true'] {
+  fill: var(--c-fall-right);
+  stroke: var(--c-fall-edge);
+}
+.key-row[data-hand='left'] .key-row__white[data-lit='true'] {
+  fill: var(--c-fall-left);
+}
+.key-row__black {
+  fill: var(--c-key-black-face);
+  stroke: var(--c-key-black);
+}
+/* A black key lit, as a white one is, its name written on it. */
+.key-row__black[data-lit='true'] {
+  fill: var(--c-fall-right);
+  stroke: var(--c-fall-edge);
+}
+.key-row[data-hand='left'] .key-row__black[data-lit='true'] {
+  fill: var(--c-fall-left);
+}
+.key-row__letter {
+  fill: var(--c-fall-ink);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* Raised, as the keyboard is drawn: a lip along each white key's front, a
+   lighter front edge on each black key, and the lit keys glowing. */
+.key-row__lip {
+  fill: var(--c-key-white-lip);
+}
+.key-row__lip[data-lit='true'] {
+  fill: var(--c-fall-edge);
+}
+.key-row__bevel {
+  fill: var(--c-key-black-hover);
+}
+.key-row[data-raised='true'] .key-row__white[data-lit='true'] {
+  filter: drop-shadow(0 0 6px var(--c-fall-right));
+}
+.key-row[data-raised='true'][data-hand='left'] .key-row__white[data-lit='true'] {
+  filter: drop-shadow(0 0 6px var(--c-fall-left));
+}
+.key-row[data-raised='true'] .key-row__letter {
+  font-weight: 700;
+}
+
+/* Counted, not played: a key an interval skips. */
+.key-row__letter[data-counted='true'] {
+  opacity: 0.4;
+}
+
+/* A key to measure from (the 5th, the octave): outlined, and named over the row. */
+.key-row__white[data-marked='true'] {
+  stroke: var(--ds-accent);
+  stroke-dasharray: 5 3;
+  stroke-width: 2.5;
+}
+.key-row__mark {
+  fill: var(--ds-accent-text);
+  /* In the drawing's units, as the key-chart's names are. */
+  font-size: var(--text-body-lg);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* A key moved a half step, F raised to F♯: an arrow over the row. */
+.key-row__moved path {
+  fill: none;
+  stroke: var(--ds-accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.key-row__moved polygon {
+  fill: var(--ds-accent);
+}

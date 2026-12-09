@@ -56,6 +56,14 @@ const config = (mode: string) => ({
         // once a sampled piano is selected. Splitting it keeps first paint —
         // and the on-screen keyboard — off that download's critical path.
         manualChunks: { smplr: ['smplr'] },
+        // Sound is served by its hash alone, with no name of its own: a
+        // recording's or an effect's file name stays out of every address
+        // (the user, 2026-12-01). Everything else keeps its name, for reading
+        // the build.
+        assetFileNames: ({ names }: { names: readonly string[] }) =>
+          /\.(mp3|m4a|wav|ogg)$/i.test(names[0] ?? '')
+            ? 'assets/[hash][extname]'
+            : 'assets/[name]-[hash][extname]',
       },
     },
   },

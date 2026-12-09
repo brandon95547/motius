@@ -1,18 +1,51 @@
 import { describe, expect, it } from 'vitest'
-import { scaleFingering } from './fingering.js'
+import { scaleFingering, type Fingering, type Hand } from './fingering.js'
 import {
   DEFAULT_FINGERING_SYSTEM,
   FINGERING_SYSTEM_IDS,
   fingeringSystem,
 } from './fingering-system.js'
-import { fourthFingerAnchors } from './theory.js'
-import { buildScaleExercise } from '../learning/scale-exercise.js'
 import { SCALE_TYPES, findScaleType, octaveNotes, spellScale } from './scales.js'
+
+/**
+ * Where the 4th finger falls, as scale-degree indices (0 = the tonic): read
+ * off the shape a system repeats when it has one, otherwise off the digits,
+ * leaving out the right hand's last, terminal finger.
+ */
+const fourthFingerAnchors = (fingering: Fingering, hand: Hand): number[] => {
+  if (fingering.cycle)
+    return fingering.cycle.flatMap((finger, degree) => (finger === 4 ? [degree] : []))
+  const last = fingering.fingers.length - 1
+  const degrees = new Set<number>()
+  fingering.fingers.forEach((finger, index) => {
+    if (finger === 4 && !(hand === 'right' && index === last)) degrees.add(index % 7)
+  })
+  return [...degrees].sort((a, b) => a - b)
+}
 
 const digits = (fingers: readonly number[]) => fingers.join('')
 
 const scale = (rootName: string, scaleTypeId: string, hand: 'right' | 'left', octaves = 1) =>
   scaleFingering({ rootName, scaleTypeId, hand, octaves, notes: [] })
+
+/** A scale run up from middle C's octave, octave after octave: its notes, and their fingers. */
+const upRun = (
+  pitchClass: number,
+  scaleTypeId: string,
+  hand: 'right' | 'left',
+  octaves: number,
+) => {
+  const type = findScaleType(scaleTypeId)!
+  const octave = octaveNotes(pitchClass, type)
+  const notes = [
+    ...Array.from({ length: octaves }, (_, at) =>
+      octave.slice(0, -1).map((note) => note + 12 * at),
+    ),
+  ].flat()
+  notes.push(octave[octave.length - 1]! + 12 * (octaves - 1))
+  const rootName = spellScale(pitchClass, type).root.name
+  return { notes, fingers: scaleFingering({ rootName, scaleTypeId, hand, octaves, notes }).fingers }
+}
 
 describe('standard fingerings', () => {
   it('knows the one-octave majors every method book opens with', () => {
@@ -30,17 +63,10 @@ describe('standard fingerings', () => {
     const roots = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B♭', 'F']
     for (const root of roots) {
       for (const hand of ['right', 'left'] as const) {
-        const exercise = buildScaleExercise({
-          kind: 'scale',
-          rootPitchClass: pitchClassOf(root),
-          scaleTypeId: 'major',
-          hand,
-          octaves: 1,
-          direction: 'up',
-        })
-        exercise.steps.forEach((step) => {
-          if (step.fingers[0]!.finger !== 1) return
-          expect(isBlack(step.notes[0]!), `${root} ${hand} thumb on ${step.label}`).toBe(false)
+        const { notes, fingers } = upRun(pitchClassOf(root), 'major', hand, 1)
+        fingers.forEach((finger, at) => {
+          if (finger !== 1) return
+          expect(isBlack(notes[at]!), `${root} ${hand} thumb on ${notes[at]}`).toBe(false)
         })
       }
     }
@@ -178,18 +204,9 @@ describe('the Brown Scale Book, as printed', () => {
     expect(run(tonic, 'harmonic-minor', 'left')).toBe(left)
   })
 
-  /** The whole melodic line as it is played: up, and back down from the top. */
-  const melodic = (pitchClass: number, hand: 'right' | 'left') => {
-    const fingers = buildScaleExercise({
-      kind: 'scale',
-      rootPitchClass: pitchClass,
-      scaleTypeId: 'melodic-minor',
-      hand,
-      octaves: 2,
-      direction: 'up-down',
-    }).steps.map((step) => step.fingers[0]!.finger)
-    return [digits(fingers.slice(0, 15)), digits(fingers.slice(14))]
-  }
+  /** The melodic form's two octaves up, as it is played. */
+  const melodic = (pitchClass: number, hand: 'right' | 'left') =>
+    digits(upRun(pitchClass, 'melodic-minor', hand, 2).fingers)
 
   const WHITE_RH_DOWN = '543213214321321'
   const WHITE_LH_DOWN = '123123412312345'
@@ -211,32 +228,9 @@ describe('the Brown Scale Book, as printed', () => {
     ['C', 0, WHITE_RH, WHITE_RH_DOWN, WHITE_LH, WHITE_LH_DOWN],
     ['F', 5, '123412312341234', '432143213214321', WHITE_LH, WHITE_LH_DOWN],
     ['B♭', 10, '212312341231234', '432132143213212', '213214321321432', '234123123412312'],
-  ])('%s minor, melodic form', (_tonic, pitchClass, rightUp, rightDown, leftUp, leftDown) => {
-    expect(melodic(pitchClass, 'right')).toEqual([rightUp, rightDown])
-    expect(melodic(pitchClass, 'left')).toEqual([leftUp, leftDown])
-  })
-
-  it('comes back down the way it went up, in every major and harmonic minor key', () => {
-    // The book prints the descent and it is the ascent read backwards — the
-    // closing finger included: A♭ major is printed ending 3 2.
-    for (const scaleTypeId of ['major', 'harmonic-minor']) {
-      for (let pitchClass = 0; pitchClass < 12; pitchClass++) {
-        for (const hand of ['right', 'left'] as const) {
-          const fingers = buildScaleExercise({
-            kind: 'scale',
-            rootPitchClass: pitchClass,
-            scaleTypeId,
-            hand,
-            octaves: 2,
-            direction: 'up-down',
-          }).steps.map((step) => step.fingers[0]!.finger)
-          expect(fingers.slice(14), `${scaleTypeId} pc ${pitchClass} ${hand}`).toEqual(
-            fingers.slice(0, 15).reverse(),
-          )
-        }
-      }
-    }
-    expect(digits(scale('A♭', 'major', 'right', 2).fingers.slice(0, 2))).toBe('23')
+  ])('%s minor, melodic form, going up', (_tonic, pitchClass, rightUp, _rd, leftUp) => {
+    expect(melodic(pitchClass, 'right')).toBe(rightUp)
+    expect(melodic(pitchClass, 'left')).toBe(leftUp)
   })
 
   it('fingers a natural minor as the melodic form comes down', () => {
@@ -308,26 +302,6 @@ describe('fingering systems', () => {
     // Anything unrecognised — a setting saved by a later version — is the default.
     expect(fingeringSystem('no-such-system').id).toBe('traditional')
   })
-
-  it('changes the fingers and never the notes', () => {
-    // The spec says what is played; the system only says how it is fingered.
-    for (const type of SCALE_TYPES) {
-      for (let pitchClass = 0; pitchClass < 12; pitchClass++) {
-        const spec = {
-          kind: 'scale',
-          rootPitchClass: pitchClass,
-          scaleTypeId: type.id,
-          hand: 'both',
-          octaves: 2,
-          direction: 'up-down',
-        } as const
-        const plain = buildScaleExercise(spec)
-        const named = buildScaleExercise(spec, { fingering: 'traditional' })
-        expect(named.notes, `${type.id} pc ${pitchClass}`).toEqual(plain.notes)
-        expect(named.steps.map((step) => step.label)).toEqual(plain.steps.map((step) => step.label))
-      }
-    }
-  })
 })
 
 /**
@@ -340,7 +314,7 @@ describe('fingering systems', () => {
  * treated "the thumb avoids black keys" as a rule that could not be broken and
  * "the hand has five fingers" as one that could.
  */
-describe('every scale the app can build', () => {
+describe('every scale type, fingered going up', () => {
   // Genuinely slow rather than accidentally slow: it builds every one of the
   // 1,344 exercises. Under a full parallel run it has flaked past the default
   // five seconds more than once, which reads as a broken fingering engine and
@@ -351,21 +325,14 @@ describe('every scale the app can build', () => {
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].flatMap((pitchClass) =>
       (['right', 'left'] as const).flatMap((hand) =>
         [1, 2, 3, 4].map((octaves) => {
-          const exercise = buildScaleExercise({
-            kind: 'scale',
-            rootPitchClass: pitchClass,
-            scaleTypeId: type.id,
-            hand,
-            octaves,
-            direction: 'up',
-          })
+          const { notes, fingers } = upRun(pitchClass, type.id, hand, octaves)
           return {
             where: `${type.id}/${spellScale(pitchClass, type).root.name}/${hand}/${octaves}oct`,
             hand,
             pitchClass,
             type,
-            fingers: exercise.steps.map((step) => step.fingers[0]!.finger),
-            notes: exercise.steps.map((step) => step.notes[0]!),
+            fingers: [...fingers],
+            notes,
           }
         }),
       ),
@@ -532,40 +499,6 @@ describe('where the 4th finger falls', () => {
     expect(anchorDegrees(6, 'melodic-minor', 'left')).toEqual([1])
   })
 
-  it('puts the melodic minor 4th finger back on the way down', () => {
-    // Coming down, a melodic minor is a natural minor and is fingered as one.
-    // Mirroring the ascending fingering would carry the raised sixth's hand
-    // into a descent that does not have a raised sixth in it.
-    // Pitch class 8 is G♯ minor in every form: the ascending 4th finger is
-    // on C♯, the fourth degree. It used to be named A♭ melodic minor on the
-    // way up and G♯ natural minor on the way down — one scale, two keys —
-    // because the raised sixth's F𝄪 was counted against the G♯ spelling.
-    for (const [pitchClass, hand, ascending, descending] of [
-      [1, 'right', 'A♯', 'D♯'],
-      [6, 'right', 'D♯', 'G♯'],
-      [8, 'left', 'C♯', 'F♯'],
-      [10, 'left', 'G', 'G♭'],
-    ] as const) {
-      const exercise = buildScaleExercise({
-        kind: 'scale',
-        rootPitchClass: pitchClass,
-        scaleTypeId: 'melodic-minor',
-        hand,
-        // Two octaves: in one, the page's own opening covers the very notes
-        // the 4th finger would otherwise be seen on.
-        octaves: 2,
-        direction: 'up-down',
-      })
-      const turn = exercise.steps.findIndex(
-        (step, i) => i > 0 && step.notes[0]! < exercise.steps[i - 1]!.notes[0]!,
-      )
-      const fourths = (steps: typeof exercise.steps) =>
-        steps.filter((step) => step.fingers[0]!.finger === 4).map((step) => step.label)
-      expect(fourths(exercise.steps.slice(0, turn)), `${hand} up`).toContain(ascending)
-      expect(fourths(exercise.steps.slice(turn)), `${hand} down`).toContain(descending)
-    }
-  })
-
   it('finds a key under either of its names', () => {
     // The book prints D♯ minor; E♭ minor is played from that page, and says
     // so. Neither falls through to a worked-out fingering.
@@ -654,39 +587,6 @@ describe('working a fingering out', () => {
 })
 
 describe('the turn, and passages that are not scales', () => {
-  it('never asks one finger for both notes either side of the turn', () => {
-    // Up-and-down plays the top note once. The way up and the way down have to
-    // agree about which finger holds it — a melodic minor is fingered as two
-    // different scales, and when its ascent ended on a different finger from
-    // the one its descent began on, the top note and its neighbour came out
-    // with the same finger.
-    const clashes: string[] = []
-    for (const type of SCALE_TYPES) {
-      for (let pitchClass = 0; pitchClass < 12; pitchClass++) {
-        for (const hand of ['right', 'left'] as const) {
-          for (const octaves of [1, 2, 3]) {
-            const exercise = buildScaleExercise({
-              kind: 'scale',
-              rootPitchClass: pitchClass,
-              scaleTypeId: type.id,
-              hand,
-              octaves,
-              direction: 'up-down',
-            })
-            const fingers = exercise.steps.map((step) => step.fingers[0]!.finger)
-            const notes = exercise.steps.map((step) => step.notes[0]!)
-            for (let i = 1; i < fingers.length; i++) {
-              if (fingers[i] === fingers[i - 1] && notes[i] !== notes[i - 1]) {
-                clashes.push(`${type.id}/pc${pitchClass}/${hand}/${octaves}oct at ${i}`)
-              }
-            }
-          }
-        }
-      }
-    }
-    expect(clashes).toEqual([])
-  })
-
   it('fingers a fragment rather than insisting on a scale', () => {
     const fragment = (notes: number[], hand: 'right' | 'left' = 'right') =>
       scaleFingering({ rootName: 'C', scaleTypeId: 'not-a-scale', hand, octaves: 1, notes }).fingers

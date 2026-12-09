@@ -1,7 +1,7 @@
 /**
- * The reminder under a first lesson's objective: which hand is which color,
- * and what the numbers on the notes are. Shared by Keyboard Layout's first
- * lessons and every Fingers & Hands lesson (the user, 2026-11-24).
+ * The reminder under a first lesson's objective: what the numbers on the notes
+ * are. Shared by every Piano Foundations lesson that fingers its notes, whose
+ * introduction draws both hands under it, captioned, so the sentence need not
+ * say which color is which hand (the user, 2026-11-24 and 2026-12-04).
  */
-export const HANDS_REMINDER =
-  'The blue notes on the stage represent your left hand and the green your right. The numbers on each note represent which finger to use.'
+export const FINGERS_REMINDER = 'The numbers on each note represent which finger to use.'

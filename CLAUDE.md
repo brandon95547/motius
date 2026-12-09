@@ -37,11 +37,10 @@ Before writing any control, look in `apps/web/src/ui/`. If what you need is ther
 - **A chunk per page, a chunk per tool** (`docs/adr/0008-a-chunk-per-page.md`). A feature adds bytes only to the page and the tool it is on.
   - The shell (`AppShell`, `TopBar`, the stores) holds what every page needs, and nothing else. It never imports the workspace or a builder statically.
   - What is played on the stage goes in the workspace's chunk: `components/Workspace.tsx`, loaded through `components/workspace-chunk.ts`. A bar control that only the workspace shows is exported from there and loaded with `lazyExport(loadWorkspace, …)`.
-  - A new practice area's builder is a case in `packages/shared/src/learning/practice-builders.ts` and in `kindOf` (`state/learning-exercise.ts`), and the settings it opens on go in `practice-defaults.ts`. The store fetches it when the area first opens.
   - A new page gets its own chunk and its own line in `SCREENS` (`scripts/check-budgets.mjs`).
 - **Decisions** that shape the code are recorded in `docs/adr/`.
 - `packages/shared/`: anything the API and the web app both need, and every exercise builder (`learning/`).
-- **Schemas stay out of the browser** (`docs/adr/0009-responses-checked-on-the-server.md`). The server checks requests and replies; the app types replies from the shared schemas and never imports a schema for its value. A shared module's plain values go in `domain/<name>.ts` and its zod schemas in `domain/<name>-schemas.ts`; a builder's spec schema goes in `learning/practice-specs.ts`. `check:budgets` fails a browser chunk that carries zod.
+- **Schemas stay out of the browser** (`docs/adr/0009-responses-checked-on-the-server.md`). The server checks requests and replies; the app types replies from the shared schemas and never imports a schema for its value. A shared module's plain values go in `domain/<name>.ts` and its zod schemas in `domain/<name>-schemas.ts`. `check:budgets` fails a browser chunk that carries zod.
 
 ## Lessons and fingering
 

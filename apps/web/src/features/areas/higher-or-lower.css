@@ -1,0 +1,129 @@
+/* A question of High or low?, in the middle of the stage: what to do over a
+   card with the two notes drawn as sounds and the two answers under them. The
+   card is the Start card's surface, so it reads on a bright stage as on a dark
+   one. */
+.heard {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  /* Clear of the progress at the top, and centered between. */
+  padding: 48px 16px;
+  text-align: center;
+}
+.heard__title {
+  font-size: var(--text-h2);
+  line-height: var(--text-h2--line-height);
+  font-weight: 600;
+  color: var(--c-stage-say);
+}
+.heard__text,
+.heard__hint {
+  text-wrap: balance;
+  font-size: var(--text-ui);
+  color: var(--c-stage-say);
+}
+.heard__text {
+  margin-top: 4px;
+}
+
+.heard-card {
+  display: flex;
+  flex-direction: column;
+  width: min(36rem, 100%);
+  background: var(--c-bar-raised);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-e5);
+  color: var(--ds-fg);
+}
+.heard-card__sound {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid var(--ds-border);
+}
+.heard-card__again {
+  border-radius: 9999px;
+}
+
+/* The sound, one row of bars shaped like a note that swells and dies: dim at
+   rest, lit while a note plays. One for both notes, so it never shows which
+   way the second went. */
+/* Faded out while a right answer's cue plays; in again with the next
+   question. */
+.heard-card__wave-room {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  transition: opacity 400ms ease;
+}
+.heard-card__wave-room[data-resting='true'] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .heard-card__wave-room {
+    transition: none;
+  }
+}
+.heard-card__wave {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+  color: var(--c-heard);
+  opacity: 0.4;
+  transition: opacity 200ms ease;
+}
+.heard-card__wave[data-sounding='true'] {
+  opacity: 1;
+}
+.heard-card__wave span {
+  flex: none;
+  width: 3px;
+  height: var(--h);
+  min-height: 3px;
+  border-radius: 9999px;
+  background: currentColor;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .heard-card__wave[data-sounding='true'] span {
+    animation: heard-swell 900ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+}
+@keyframes heard-swell {
+  from {
+    transform: scaleY(0.3);
+  }
+}
+
+.heard-card__answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 16px;
+}
+.heard-card__answer[data-result='right'] {
+  border-color: var(--ds-success);
+  background-color: var(--ds-success);
+  color: var(--ds-success-fg);
+}
+.heard-card__answer[data-result='wrong'] {
+  border-color: var(--ds-danger);
+  background-color: var(--ds-danger);
+  color: var(--ds-danger-fg);
+}
+/* The buttons are dimmed while the question plays (a disabled Button), but
+   the answer just given stays bright until the next question sounds. */
+.heard-card__answer[data-result]:disabled {
+  opacity: 1;
+  filter: none;
+}

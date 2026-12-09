@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Play } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 /* ===========================================================================
@@ -169,6 +169,32 @@ function sizeIcon(node: React.ReactNode, size: number) {
     if (el.props.size === undefined) return React.cloneElement(el, { size })
   }
   return node
+}
+
+/**
+ * The one button that starts something played — a lesson, a challenge, a game
+ * — so every Start looks the same (the user, 2026-12-02): filled, with a solid
+ * Play before its words.
+ *
+ * A tap or click never gives it focus (the user, 2026-12-02): what it starts is
+ * then played on the keys, and a focused Start would show its ring and be
+ * pressed again by Space or Enter. Tab still reaches it.
+ */
+export function StartButton({
+  onMouseDown,
+  ...props
+}: Omit<ButtonProps, 'variant' | 'startIcon' | 'endIcon'>) {
+  return (
+    <Button
+      {...props}
+      variant="filled"
+      startIcon={<Play fill="currentColor" aria-hidden />}
+      onMouseDown={(event) => {
+        event.preventDefault()
+        onMouseDown?.(event)
+      }}
+    />
+  )
 }
 
 export interface IconButtonProps extends Omit<ButtonProps, 'iconOnly' | 'children'> {

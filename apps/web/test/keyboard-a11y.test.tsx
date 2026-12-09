@@ -143,7 +143,7 @@ describe('a dialog that owns the focus', () => {
  */
 describe('saying which note to play', () => {
   beforeEach(() => {
-    useLearningStore.setState({ topic: 'scales', mode: 'learn' })
+    useLearningStore.setState({ topic: 'lesson', mode: 'learn' })
     useLearningStore.getState().reset()
   })
 

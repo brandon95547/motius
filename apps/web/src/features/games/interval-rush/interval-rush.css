@@ -1,0 +1,336 @@
+/* Interval Rush (`IntervalRush.tsx`): glass cubes falling to the keys,
+   over the whole stage. Every color is the theme's (`--c-glass-*`). */
+.rush {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  color: var(--c-stage-say);
+}
+
+/* What to do, large and light (the user, 2026-12-02), in the stage's ink for
+   large text (`--c-stage-say-large`). */
+.rush__instruction {
+  font-size: var(--text-h2);
+  line-height: var(--text-h2--line-height);
+  text-wrap: balance;
+  color: var(--c-stage-say-large);
+}
+.rush__instruction--top {
+  position: absolute;
+  top: 64px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding-inline: 16px;
+  text-align: center;
+}
+
+/* Before it starts: what to do, and Start, in the middle of the stage. */
+.rush__start {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+.rush__wave {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-display);
+  font-weight: 700;
+  color: var(--c-glass-ink);
+  animation: rush-wave 1.6s ease-out both;
+}
+/* 3, 6 or 10 in a row: the words large, coming at the player (the user,
+   2026-12-03). A quick fade in, drifting slowly closer to be read, then a
+   fade out as they rush past; blinking three times as they come, 2.5 a
+   second, under the three a second that counts as flashing. Over the cubes,
+   under nothing. */
+.rush__streak {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: var(--text-display);
+  font-weight: 800;
+  color: var(--c-glass-ink);
+  pointer-events: none;
+  /* Its length is STREAK_MS, set where it is drawn. */
+  animation: rush-streak 1.5s linear both;
+}
+.rush__streak-words {
+  animation: rush-blink 0.4s linear 3;
+}
+@keyframes rush-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.15;
+  }
+}
+@keyframes rush-streak {
+  from {
+    opacity: 0;
+    transform: perspective(600px) translateZ(-240px);
+    animation-timing-function: ease-out;
+  }
+  12% {
+    opacity: 1;
+    transform: perspective(600px) translateZ(0);
+  }
+  80% {
+    opacity: 1;
+    transform: perspective(600px) translateZ(100px);
+    animation-timing-function: ease-in;
+  }
+  to {
+    opacity: 0;
+    transform: perspective(600px) translateZ(360px);
+  }
+}
+@keyframes rush-wave {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  25%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* A cube: placed over its key, moved down by its depth. */
+.rush__cube {
+  position: absolute;
+  top: 0;
+  width: var(--cube);
+  height: var(--cube);
+  perspective: 600px;
+  will-change: transform;
+}
+
+/* Its trail: a beam of the glass's glow above it, as long as the way it has
+   come, with two streaks of shine down it, fading upward (the user's mockup,
+   2026-12-03). Gone once it shatters or lands. */
+.rush__cube:not([data-ended])::before {
+  content: '';
+  position: absolute;
+  bottom: 50%;
+  left: 6%;
+  right: 6%;
+  height: var(--trail);
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 26%,
+      var(--c-glass-shine) 29%,
+      transparent 33%,
+      transparent 62%,
+      var(--c-glass-shine) 65%,
+      transparent 69%
+    ),
+    var(--c-glass-glow);
+  opacity: 0.45;
+  mask-image: linear-gradient(to top, black, transparent);
+}
+
+/* Glass: six faces, turned a little so three show, and swaying, never so far
+   that the face with its interval turns away. */
+.glass-cube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(-14deg) rotateY(-18deg);
+  animation: glass-sway 3.2s ease-in-out infinite alternate;
+}
+@keyframes glass-sway {
+  from {
+    transform: rotateX(-16deg) rotateY(-26deg);
+  }
+  to {
+    transform: rotateX(-10deg) rotateY(-6deg);
+  }
+}
+.glass-cube__face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--c-glass-edge);
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 28% 22%, var(--c-glass-shine), transparent 55%), var(--c-glass-face);
+  box-shadow: inset 0 0 14px var(--c-glass-glow);
+}
+.glass-cube__face--front {
+  transform: translateZ(calc(var(--cube) / 2));
+}
+.glass-cube__face--back {
+  transform: rotateY(180deg) translateZ(calc(var(--cube) / 2));
+}
+.glass-cube__face--right {
+  transform: rotateY(90deg) translateZ(calc(var(--cube) / 2));
+}
+.glass-cube__face--left {
+  transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2));
+}
+.glass-cube__face--top {
+  transform: rotateX(90deg) translateZ(calc(var(--cube) / 2));
+}
+.glass-cube__face--bottom {
+  transform: rotateX(-90deg) translateZ(calc(var(--cube) / 2));
+}
+.glass-cube__label {
+  font-size: var(--text-h2);
+  font-weight: 800;
+  color: var(--c-glass-ink);
+  text-shadow: 0 0 10px var(--c-glass-glow);
+}
+.glass-cube__label[data-long='true'] {
+  font-size: var(--text-body);
+}
+
+/* Shattered: the glass bursts, and its shards fly out and fade. */
+.rush__cube[data-ended='shattered'] .glass-cube {
+  animation: glass-burst 0.3s ease-out forwards;
+}
+@keyframes glass-burst {
+  to {
+    opacity: 0;
+    transform: rotateX(-14deg) rotateY(-18deg) scale(1.35);
+  }
+}
+.glass-cube__shard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  background: var(--c-glass-face);
+  border: 1px solid var(--c-glass-edge);
+  clip-path: polygon(50% 0, 100% 100%, 0 70%);
+  animation: glass-shard 0.6s ease-out forwards;
+}
+@keyframes glass-shard {
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(200deg) scale(0.6);
+  }
+}
+
+/* Landed: it cracks red on the keys and sinks away. */
+.rush__cube[data-ended='landed'] .glass-cube__face {
+  border-color: var(--ds-danger);
+  background: var(--c-glass-crack);
+}
+.rush__cube[data-ended='landed'] .glass-cube {
+  animation: glass-crack 0.7s ease-in forwards;
+}
+@keyframes glass-crack {
+  30% {
+    transform: rotateX(-14deg) rotateY(-18deg) scale(1.08, 0.86);
+  }
+  to {
+    opacity: 0;
+    transform: rotateX(-14deg) rotateY(-18deg) scale(1.1, 0.7);
+  }
+}
+
+/* Less motion asked for: cubes fall straight, and a hit fades. */
+@media (prefers-reduced-motion: reduce) {
+  .glass-cube {
+    animation: none;
+  }
+  .rush__cube[data-ended] .glass-cube {
+    animation: glass-fade 0.3s ease-out forwards;
+  }
+  .glass-cube__shard {
+    display: none;
+  }
+  .rush__wave {
+    animation: none;
+  }
+  /* Still for as long as it is up, but blinking as it comes. */
+  .rush__streak {
+    animation: none;
+  }
+}
+@keyframes glass-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Game over (GameOver.tsx): the score large in the middle, its facts below. */
+.game-over {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  min-height: 100%;
+  justify-content: center;
+}
+.game-over__score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.game-over__label {
+  font-size: var(--text-ui);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ds-fg-secondary);
+}
+.game-over__points {
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  letter-spacing: var(--text-display--letter-spacing);
+  font-weight: 700;
+  color: var(--ds-fg);
+}
+.game-over__best {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ds-fg-secondary);
+}
+.game-over__best[data-new] {
+  font-weight: 600;
+  color: var(--ds-fg);
+}
+.game-over__best[data-new] svg {
+  color: var(--c-badge-gold);
+}
+
+/* The hint once a challenge lands twice: one message, large (the user, 2026-12-02). */
+.interval-hint {
+  font-size: var(--text-h2);
+  line-height: 1.45;
+  color: var(--ds-fg-secondary);
+}
+.interval-hint strong {
+  font-weight: 600;
+  color: var(--ds-fg);
+}

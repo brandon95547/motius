@@ -92,6 +92,13 @@
     inset 0 -3px 0 var(--c-key-bevel-lit);
 }
 
+/* For one frame, two after a key changes, a shade fainter, too little to see:
+   a second change that brings the first to a screen that slept while nothing
+   moved (`PianoKey`). */
+.piano-key[data-nudge] {
+  opacity: 0.985;
+}
+
 /* --- Velocity ------------------------------------------------------------
    How hard the note was struck, shown as the strength of the accent wash. A
    pianissimo note and a fortissimo note both light the key, but they do not

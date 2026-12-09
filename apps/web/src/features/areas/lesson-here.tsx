@@ -37,6 +37,12 @@ export function useHere(): Here | null {
   return { category, section, lessons, index: lessonAt(lessons, path) }
 }
 
+/** The lesson that is up, on a lesson's page: none on an area or the dashboard. */
+export function useUpLesson(here: Here | null): Lesson | undefined {
+  const page = usePageStore((state) => state.page)
+  return page === 'lesson' && here ? here.lessons[here.index] : undefined
+}
+
 export const closeLessons = () => {
   if (usePanelStore.getState().panel === 'lessons') panelActions.close()
 }

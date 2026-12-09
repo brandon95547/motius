@@ -42,6 +42,30 @@ describe('the trophy room', () => {
     expect(journey.getByRole('button', { name: /Piano Foundations.*Up next/ })).toBeDefined()
   })
 
+  it('shelves Training Camp’s badges apart from the rest, and shows a game by its score', () => {
+    const key = 'training-camp/intervals/interval-shatter'
+    useHistoryStore.setState({
+      runs: [
+        {
+          ...lessonRun(key),
+          kind: 'game',
+          title: 'Interval Rush',
+          place: 'Training Camp',
+          mode: 'practice',
+          bpm: undefined,
+          game: { score: 1800, wave: 3, bestRun: 9, flawless: 1 },
+        },
+      ],
+    })
+    render(<ProgressPage />)
+    const games = within(screen.getByRole('region', { name: 'Training Camp badges' }))
+    expect(games.getAllByRole('listitem')).toHaveLength(5)
+    expect(games.getByText('Flawless').closest('li')!.textContent).toContain('Earned')
+    const rest = within(screen.getByRole('region', { name: 'Badges' }))
+    expect(rest.queryByText('Flawless')).toBeNull()
+    expect(screen.getAllByText('Score 1,800 · Wave 3 · Best run 9').length).toBeGreaterThan(0)
+  })
+
   it('marks a badge earned since the last visit New, and counts it seen', async () => {
     useHistoryStore.setState({ runs: [lessonRun(FIRST)] })
     render(<ProgressPage />)

@@ -2,37 +2,16 @@ import * as React from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { BarButton } from '@/ui/BarButton'
 import { Drawer } from '@/ui/Drawer'
-import { lazyExport } from '@/ui/OnDemand'
 import { useLearningStore, type LearningTopic } from '@/state/learning-store'
 import { panelActions, usePanelStore } from '@/state/panel-store'
 import { useCurrentSong, useSongStore } from '@/state/song-store'
-import { ScaleOptions } from '@/features/learning/ScaleControls'
 import { SongOptions } from '@/features/songs/SongControls'
-
-// The areas' options, each loaded the first time its panel opens. Scales' and
-// songs' are loaded with the app: their engines share a module with them.
-const ChordControls = () => import('@/features/learning/ChordControls')
-const ChordOptions = lazyExport(ChordControls, 'ChordOptions')
-const ArpeggioOptions = lazyExport(ChordControls, 'ArpeggioOptions')
-const ProgressionOptions = lazyExport(
-  () => import('@/features/learning/ProgressionControls'),
-  'ProgressionOptions',
-)
-const RoutineControls = () => import('@/features/learning/RoutineControls')
-const ExerciseOptions = lazyExport(RoutineControls, 'ExerciseOptions')
-const FingeringOptions = lazyExport(RoutineControls, 'FingeringOptions')
 
 const TRIGGER_ID = 'bar-options'
 const PANEL_ID = 'options-panel'
 
 /** What the panel is called, area by area — and the bar's button with it. */
 const TITLES: Record<LearningTopic, string> = {
-  scales: 'Scale Options',
-  chords: 'Chord Options',
-  arpeggios: 'Arpeggio Options',
-  progressions: 'Progression Options',
-  exercises: 'Exercise Options',
-  fingering: 'Exercise Options',
   songs: 'Song Options',
   // A lesson's stage has no options of its own; the panel is not on it.
   lesson: 'Lesson',
@@ -121,23 +100,7 @@ export function OptionsDrawer() {
       title={TITLES[topic]}
       docked={{ className: 'options-drawer', id: PANEL_ID, within: '.top-bar' }}
     >
-      <React.Suspense fallback={null}>
-        {topic === 'scales' ? (
-          <ScaleOptions />
-        ) : topic === 'chords' ? (
-          <ChordOptions />
-        ) : topic === 'arpeggios' ? (
-          <ArpeggioOptions />
-        ) : topic === 'progressions' ? (
-          <ProgressionOptions />
-        ) : topic === 'exercises' ? (
-          <ExerciseOptions />
-        ) : topic === 'fingering' ? (
-          <FingeringOptions />
-        ) : (
-          <SongOptions />
-        )}
-      </React.Suspense>
+      <SongOptions />
     </Drawer>
   )
 }

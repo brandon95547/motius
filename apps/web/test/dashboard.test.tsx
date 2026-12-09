@@ -8,10 +8,17 @@ import { BottomNav } from '@/components/BottomNav'
 import { TopBar } from '@/components/TopBar'
 import { Dashboard } from '@/features/areas/Dashboard'
 import { LessonComplete } from '@/features/areas/LessonResults'
-import { LessonIntro, LessonsDrawer, LessonSoon, openLessonAbout } from '@/features/areas/Lessons'
-import { resultsActions } from '@/features/areas/results-store'
+import {
+  LessonIntro,
+  LessonsDrawer,
+  LessonSoon,
+  ReadyToStart,
+  openLessonAbout,
+} from '@/features/areas/Lessons'
+import { resultsActions, useResultsStore } from '@/features/areas/results-store'
 import { CATEGORIES, findCategory, type CategoryId, type Section } from '@/lib/outline/outline'
 import { useLearningStore } from '@/state/learning-store'
+import { usePlayRequest } from '@/state/play-request'
 import { pageActions, usePageStore, usePageSync } from '@/state/page-store'
 import { usePanelStore } from '@/state/panel-store'
 import { useGoalsStore } from '@/state/goals-store'
@@ -50,6 +57,7 @@ function Pages() {
               <LessonIntro />
               <LessonComplete />
               <LessonSoon />
+              <ReadyToStart />
             </>
           ) : (
             page !== 'area' && (
@@ -65,18 +73,9 @@ function Pages() {
   )
 }
 
-/** The practice areas, in the order they were moved to the bar's Practice. */
-const PRACTICE_AREAS = [
-  'Scales',
-  'Chords',
-  'Arpeggios',
-  'Cadences',
-  'Fingering Exercises',
-  'Daily Practice',
-]
-
-// Easiest first: playing before rhythm and reading (the user, 2026-11-26).
-const NINE = [
+// Easiest first: playing before rhythm and reading (the user, 2026-11-26),
+// then Training Camp's games (2026-12-02).
+const TEN = [
   'Piano Foundations',
   'Scales, Intervals & Keys',
   'Chords & Harmony',
@@ -86,6 +85,7 @@ const NINE = [
   'Practice & Repertoire',
   'Rhythm & Timing',
   'Music Notation & Reading',
+  'Training Camp',
 ]
 
 const cards = () =>
@@ -106,7 +106,7 @@ const openList = () => {
 }
 const lessons = () => {
   openList()
-  return [...document.querySelectorAll('.lesson-list__item')].map(
+  return [...document.querySelectorAll('.lesson-list ol .lesson-list__item')].map(
     (item) => item.lastChild!.textContent,
   )
 }
@@ -124,12 +124,24 @@ const lessonUp = () => {
 // A written lesson's introduction: the app's dialog, named for the lesson.
 const intro = () => screen.queryByRole('dialog', { name: 'Two black keys' })
 const intro3 = () => screen.queryByRole('dialog', { name: 'Three black keys' })
+// A lesson's button, its chapter opened first where the list folds.
 const lesson = (name: string) => {
   openList()
-  return within(screen.getByRole('navigation', { name: 'Lessons' })).getByRole('button', {
+  const list = within(screen.getByRole('navigation', { name: 'Lessons' }))
+  const named = {
     name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}$`),
-  })
+  }
+  for (const fold of document.querySelectorAll('.lesson-list__fold[aria-expanded="false"]')) {
+    if (list.queryByRole('button', named)) break
+    fireEvent.click(fold)
+  }
+  return list.getByRole('button', named)
 }
+// A folded list's chapters, by name.
+const foldNames = () =>
+  [...document.querySelectorAll('.lesson-list__fold')].map(
+    (fold) => fold.firstElementChild!.nextElementSibling!.textContent,
+  )
 const trail = () =>
   [...document.querySelectorAll('.top-bar__trail > :not(svg)')].map((step) => step.textContent)
 const at = async (hash: string) =>
@@ -139,8 +151,8 @@ const category = (id: CategoryId) => findCategory(id)!
 beforeEach(() => {
   globalThis.location.hash = ''
   usePageStore.setState({ page: 'dashboard', category: null, path: [] })
-  // Scales is what was last open, as it is when the app is first started.
-  useLearningStore.getState().setTopic('scales')
+  // A lesson's stage is what was last open, as it is when the app is first started.
+  useLearningStore.getState().setTopic('lesson')
 })
 afterEach(() => {
   cleanup()
@@ -149,10 +161,10 @@ afterEach(() => {
 })
 
 describe('the dashboard', () => {
-  it('has the nine categories of the mock, each a number, a name and a line about it', () => {
+  it('has the ten categories, each a number, a name and a line about it', () => {
     render(<Pages />)
-    expect(cards()).toEqual(NINE)
-    expect(numbers()).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09'])
+    expect(cards()).toEqual(TEN)
+    expect(numbers()).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'])
     // The number is the order, which a reader of the page already has.
     for (const number of document.querySelectorAll('.area-card__number'))
       expect(number.getAttribute('aria-hidden')).toBe('true')
@@ -162,6 +174,15 @@ describe('the dashboard', () => {
       expect(card(label).querySelectorAll('ul, li, .area-card__inside')).toHaveLength(0)
     }
     expect(screen.queryByText('Fingering Exercises')).toBeNull()
+  })
+
+  it('gives the icons five colors in turn: no neighbor in a row or a column shares one', () => {
+    const accents = CATEGORIES.map((category) => category.accent)
+    expect(new Set(accents.slice(0, 5)).size).toBe(5)
+    // Three to a row, or two: the card beside, and the one under it.
+    for (const [at, accent] of accents.entries())
+      for (const step of [1, 2, 3])
+        if (accents[at + step]) expect(accents[at + step]).not.toBe(accent)
   })
 
   it('has none of the four categories there were: what they held is under the nine', () => {
@@ -182,9 +203,9 @@ describe('the dashboard', () => {
     expect(screen.getByRole('main').getAttribute('aria-label')).toBe('Dashboard')
   })
 
-  it('has every one of the nine laid out: each opens onto its sections', () => {
+  it('has every one of the ten laid out: each opens onto its sections', () => {
     render(<Pages />)
-    for (const name of NINE) expect(card(name).getAttribute('title')).toBe(`Open ${name}`)
+    for (const name of TEN) expect(card(name).getAttribute('title')).toBe(`Open ${name}`)
     for (const { sections } of CATEGORIES) expect(sections.length).toBeGreaterThan(0)
     // Nothing on a card sets one apart: no status, no other ring.
     expect(document.querySelectorAll('.area-card__status, [data-coming]')).toHaveLength(0)
@@ -219,36 +240,13 @@ describe('a category’s page', () => {
     await waitFor(() => expect(usePageStore.getState().page).toBe('dashboard'))
   })
 
-  it('has the practice areas, which no outline names, in the bar’s Practice', async () => {
-    await open('practice')
-    expect(cards()).toEqual(PRACTICE_AREAS)
-    expect(numbers()).toEqual(['01', '02', '03', '04', '05', '06'])
-    for (const area of PRACTICE_AREAS) expect(card(area).getAttribute('title')).toBe(`Open ${area}`)
-  })
-
-  it.each([
-    ['Scales', '#/scales', 'scales'],
-    ['Chords', '#/chords', 'chords'],
-    ['Arpeggios', '#/arpeggios', 'arpeggios'],
-    ['Cadences', '#/progressions/cadences', 'progressions'],
-    ['Fingering Exercises', '#/fingering', 'fingering'],
-    ['Daily Practice', '#/exercises', 'exercises'],
-  ] as const)('Practice ▸ %s opens its area', async (section, hash, topic) => {
-    await open('practice')
-    fireEvent.click(card(section))
-    await at(hash)
-    expect(usePageStore.getState().page).toBe('area')
-    expect(useLearningStore.getState().topic).toBe(topic)
-    expect(useLearningStore.getState().exercise).not.toBeNull()
-  })
-
   it('keeps an outlined category to its outline: the practice areas it held are not on it', async () => {
     await open('scales-intervals-and-keys')
     expect(cards()).toEqual(Object.keys(SCALES_KEYS))
     expect(cards()).not.toContain('Scales')
     cleanup()
 
-    // Cadences is on both: there the lessons about them, in Practice the area that plays them.
+    // Cadences is a section of its own here: it opens onto the lessons about them.
     await open('chords-and-harmony')
     fireEvent.click(card('Cadences'))
     await at('#/chords-and-harmony/cadences')
@@ -271,7 +269,7 @@ const FOUNDATIONS = {
       'Black-key pattern',
       'Black-key song: Hot Cross Buns',
     ],
-    'Musical alphabet': ['Notes A to G', 'A to G Repeated', 'Finding C and F'],
+    'Musical alphabet': ['Notes A to G', 'Notes A to G Higher Octave', 'Finding C and F'],
     'Keyboard navigation': [
       'Finding Middle C',
       'Finding any white key',
@@ -446,28 +444,39 @@ const SCALES_KEYS = {
       'Whole steps',
       'Whole steps: one octave lower',
       'Whole steps: one octave higher',
+      'Measuring distance in half steps',
+      'Sharps and flats',
     ],
     'Measuring intervals': ['Counting intervals', 'Melodic intervals', 'Harmonic intervals'],
-    'Interval sizes': [
-      'Unison',
-      'Seconds',
-      'Thirds',
-      'Fourths',
-      'Fifths',
-      'Sixths',
-      'Sevenths',
-      'Octaves',
+    'Major scales': ['The C major scale', 'Major scale formula', 'Each letter once'],
+    'Interval qualities': [
+      'Major, minor and perfect intervals',
+      'Augmented and diminished intervals',
+      'Same key, new name',
+      'Enharmonic intervals',
     ],
-    'Interval qualities': ['Perfect', 'Major', 'Minor', 'Augmented', 'Diminished'],
+    'Interval relationships': [
+      'Consonance',
+      'Dissonance',
+      'Interval inversions',
+      'Simple intervals',
+      'Compound intervals',
+    ],
+    'Interval ear training': [
+      'Recognizing ascending melodic intervals',
+      'Recognizing descending melodic intervals',
+      'Recognizing harmonic intervals',
+      'Recognizing interval qualities by ear',
+    ],
     'Putting it together': [
       'Interval recognition',
       'Play a melody by intervals',
       'Interval construction',
+      'Playing intervals with both hands',
       'Interval challenge',
     ],
   },
   'Major Scales': [
-    'Major scale formula',
     'Tetrachords',
     'Ascending and descending scales',
     'Major scale fingering',
@@ -913,8 +922,9 @@ describe('Piano Foundations', () => {
       path: ['keyboard-layout'],
     })
     const layout = FOUNDATIONS['Keyboard Layout']
-    expect(chapterTitles()).toEqual(Object.keys(layout))
-    expect(lessons()).toEqual(Object.values(layout).flat())
+    // More than ten lessons: folded, the first lesson's chapter open.
+    expect(lessons()).toEqual(Object.values(layout)[0])
+    expect(foldNames()).toEqual(Object.keys(layout))
     // On its first lesson, which is written: it says what it asks, and its
     // exercise is on the keys.
     expect(intro()!.textContent).toContain('Find the groups of two black keys')
@@ -968,11 +978,11 @@ describe('Piano Foundations', () => {
     ).toBe('ABCDEFGA'.repeat(2))
   })
 
-  it('has A to G Repeated written: A to G again, an octave up, at its address from before', async () => {
+  it('has Notes A to G Higher Octave written: A to G again, an octave up, at its address from before', async () => {
     globalThis.localStorage.removeItem('motius.lesson-intros-hidden')
     await open('#/piano-foundations/keyboard-layout/musical-alphabet/repeating-note-names')
-    const dialog = screen.getByRole('dialog', { name: 'A to G Repeated' })
-    expect(dialog.textContent).toContain('one octave higher')
+    const dialog = screen.getByRole('dialog', { name: 'Notes A to G Higher Octave' })
+    expect(dialog.textContent).toContain('seven repeating note names')
     expect(useLearningStore.getState()).toMatchObject({ lesson: 'repeating-note-names' })
   })
 
@@ -1120,21 +1130,99 @@ describe('Piano Foundations', () => {
     expect(intro()).toBeNull()
   })
 
-  it('keeps the finger numbers a click away from the objective', async () => {
-    // On every lesson: at the end of its reminder, which says which hand is which.
+  it('offers Start in a card on the stage once the introduction closes, for the mode chosen', async () => {
     await open('#/piano-foundations/keyboard-layout/white-and-black-keys/two-black-key-groups')
-    const reminder = intro()!.querySelector('.lesson-intro__remember')!
-    expect(reminder.textContent).toContain(
-      'The blue notes on the stage represent your left hand and the green your right. The numbers on each note represent which finger to use. See finger numbers here.',
-    )
-    expect(
-      within(reminder as HTMLElement).getByRole('button', { name: 'finger numbers' }),
-    ).toBeDefined()
-    cleanup()
+    const card = () => screen.queryByRole('region', { name: /^Start / })
+    // Not behind the introduction.
+    expect(card()).toBeNull()
+    fireEvent.click(within(intro()!).getByRole('button', { name: 'Close' }))
+    act(() => useLearningStore.getState().setMode('learn'))
+    expect(card()!.textContent).toContain('Play each step. The lesson waits for you.')
+    expect(within(card()!).getByRole('heading', { name: 'Lesson' })).toBeDefined()
+    // The same card for every mode: Start says nothing of a lesson.
+    act(() => useLearningStore.getState().setMode('listen'))
+    expect(within(card()!).getByRole('heading', { name: 'Listen' })).toBeDefined()
+    act(() => useLearningStore.getState().setMode('practice'))
+    expect(within(card()!).getByRole('heading', { name: 'Practice' })).toBeDefined()
+    // Start presses the bar's Play, which knows what each mode does.
+    const asked = usePlayRequest.getState().asked
+    fireEvent.click(within(card()!).getByRole('button', { name: 'Start' }))
+    expect(usePlayRequest.getState().asked).toBe(asked + 1)
+    // Gone once a run, or Listen's demonstration, is under way.
+    act(() => useLearningStore.getState().start())
+    expect(card()).toBeNull()
+    act(() => useLearningStore.getState().reset())
+    expect(card()).not.toBeNull()
+    act(() => useLearningStore.getState().setDemoStep(0))
+    expect(card()).toBeNull()
+    act(() => useLearningStore.getState().setDemoStep(null))
+    // Closed, it stays away until another mode is chosen.
+    fireEvent.click(within(card()!).getByRole('button', { name: 'Close' }))
+    expect(card()).toBeNull()
+    act(() => useLearningStore.getState().setMode('learn'))
+    expect(card()).not.toBeNull()
+  })
 
-    await open('#/piano-foundations/keyboard-layout/white-and-black-keys/three-black-key-groups')
-    const dialog = intro3()!
-    fireEvent.click(within(dialog).getByRole('button', { name: /^finger numbers$/i }))
+  it('draws the hands under the reminder in Piano Foundations', async () => {
+    // The hands say which is which, so the reminder says only what the numbers are.
+    await open('#/piano-foundations/keyboard-layout/white-and-black-keys/two-black-key-groups')
+    const dialog = intro()!
+    const reminder = dialog.querySelector('.lesson-intro__remember')!
+    expect(reminder.textContent).toBe(
+      'Remember: The numbers on each note represent which finger to use.',
+    )
+    expect(within(dialog).queryByRole('button', { name: /finger numbers/i })).toBeNull()
+    // The drawing loads with the dialog: both hands captioned, no names or sentence.
+    await waitFor(() => expect(dialog.textContent).toContain('Left hand'))
+    expect(dialog.textContent).toContain('Right hand')
+    expect(dialog.querySelectorAll('.finger-chart__number')).toHaveLength(10)
+    expect(dialog.querySelector('.finger-chart__key')).toBeNull()
+    expect(dialog.querySelector('.finger-chart__note')).toBeNull()
+  })
+
+  it('draws them under a lesson’s own reminder too', async () => {
+    await open('#/piano-foundations/keyboard-layout/musical-alphabet/finding-c-and-f')
+    const dialog = screen.getByRole('dialog', { name: 'Finding C and F' })
+    expect(dialog.querySelector('.lesson-intro__remember')!.textContent).toBe(
+      'Remember: C is just left of every group of two black keys, and F just left of every group of three.',
+    )
+    await waitFor(() => expect(dialog.textContent).toContain('Right hand'))
+  })
+
+  it('draws the hands in the interval lessons that are played, up to the key charts', async () => {
+    await open('#/scales-intervals-and-keys/intervals/hearing-direction/pitch-recognition')
+    const heard = screen.getByRole('dialog', { name: 'Pitch recognition' })
+    expect(heard.querySelector('.lesson-intro__remember')!.textContent).toBe(
+      'Remember: The numbers on each note represent which finger to use.',
+    )
+    await waitFor(() => expect(heard.textContent).toContain('Right hand'))
+    cleanup()
+    await open('#/scales-intervals-and-keys/intervals/half-and-whole-steps/half-steps')
+    const steps = screen.getByRole('dialog', { name: 'Half steps' })
+    expect(steps.querySelector('.lesson-intro__remember')!.textContent).toBe(
+      'Remember: The numbers on each note represent which finger to use.',
+    )
+    await waitFor(() => expect(steps.textContent).toContain('Right hand'))
+  })
+
+  it('offers no finger numbers on High or low?, answered Higher or Lower', async () => {
+    await open(
+      '#/scales-intervals-and-keys/intervals/hearing-direction/high-and-low-pitch-recognition',
+    )
+    const dialog = screen.getByRole('dialog', { name: 'High or low?' })
+    expect(dialog.querySelector('.lesson-intro__remember')).toBeNull()
+    expect(within(dialog).queryByRole('button', { name: /finger numbers/i })).toBeNull()
+    expect(dialog.querySelector('.finger-chart')).toBeNull()
+  })
+
+  it('keeps the finger numbers a click away where the hands are not drawn', async () => {
+    // After Piano Foundations: at the end of the lesson's reminder.
+    await open('#/scales-intervals-and-keys/intervals/measuring-intervals/melodic-intervals')
+    const dialog = screen.getByRole('dialog', { name: 'Melodic intervals' })
+    const reminder = dialog.querySelector('.lesson-intro__remember')!
+    expect(reminder.textContent).toContain('See finger numbers here.')
+    expect(dialog.querySelector('.finger-chart')).toBeNull()
+    fireEvent.click(within(reminder as HTMLElement).getByRole('button', { name: 'finger numbers' }))
     const chart = screen.getByRole('dialog', { name: 'Finger numbers' })
     // The chart loads the first time it opens.
     await waitFor(() => expect(chart.textContent).toContain('Left hand'))
@@ -1215,11 +1303,67 @@ describe('Piano Foundations', () => {
         for (const note of step.notes) useLearningStore.getState().noteOn(note)
     })
     const done = () => screen.queryByRole('dialog', { name: /^Lesson \d+ results$/ })
-    expect(done()!.textContent).toContain('That was the last lesson in Keyboard Layout.')
     expect(within(done()!).queryByRole('button', { name: 'Next lesson' })).toBeNull()
     fireEvent.click(within(done()!).getByRole('button', { name: 'Back to Piano Foundations' }))
     await at('#/piano-foundations')
     expect(done()).toBeNull()
+  })
+
+  it('beckons from the next section’s card after the last lesson, whatever was played before', async () => {
+    // Octaves, the last of Keyboard Layout, with none of the lessons before it played.
+    await open('#/piano-foundations/keyboard-layout/keyboard-navigation/recognizing-octaves')
+    const intro = screen.getByRole('dialog', { name: 'Octaves' })
+    fireEvent.click(within(intro).getByRole('button', { name: 'Close' }))
+    act(() => {
+      const learning = useLearningStore.getState()
+      learning.start()
+      for (const step of learning.exercise!.steps)
+        for (const note of step.notes) useLearningStore.getState().noteOn(note)
+    })
+    const done = screen.getByRole('dialog', { name: /^Lesson \d+ results$/ })
+    fireEvent.click(within(done).getByRole('button', { name: 'Back to Piano Foundations' }))
+    await at('#/piano-foundations')
+    expect(screen.getByTitle('Open Fingers & Hands').classList).toContain('area-card--beckon')
+    // Once: it is not pointed to again.
+    expect(useResultsStore.getState().nextUp).toBeNull()
+  })
+
+  it('reveals only a lesson’s badges in its results, never a game’s', async () => {
+    await open('#/piano-foundations/keyboard-layout/white-and-black-keys/two-black-key-groups')
+    fireEvent.click(within(intro()!).getByRole('button', { name: 'Close' }))
+    // Interval Rush's first wave cleared, its badge not shown yet.
+    const rush = 'training-camp/intervals/interval-shatter'
+    useHistoryStore.setState({
+      runs: [
+        {
+          id: 'rush',
+          at: Date.now(),
+          kind: 'game',
+          key: rush,
+          title: 'Interval Rush',
+          place: 'Training Camp',
+          opens: `#/${rush}`,
+          mode: 'practice',
+          steps: 10,
+          accuracy: 0.8,
+          mistakes: 0,
+          missed: 2,
+          game: { score: 800, wave: 2, bestRun: 6, flawless: 0 },
+        },
+      ],
+    })
+    useGoalsStore.setState({ weeklyGoal: null, seenBadges: new Set(), loaded: true })
+    act(() => {
+      const learning = useLearningStore.getState()
+      learning.start()
+      for (const step of learning.exercise!.steps)
+        for (const note of step.notes) useLearningStore.getState().noteOn(note)
+    })
+    const done = () => screen.getByRole('dialog', { name: /^Lesson \d+ results$/ })
+    await waitFor(() => expect(done().textContent).toContain('Badge earned: First Steps'))
+    expect(done().textContent).not.toContain('First Shatter')
+    // Left for Game over to reveal.
+    expect(useGoalsStore.getState().seenBadges.has('game-first-shatter')).toBe(false)
   })
 
   it('ends a lesson’s run in a dialog with the score, and goes again or on to the next lesson', async () => {
@@ -1422,7 +1566,7 @@ describe('the categories outlined after it', () => {
     ['piano-foundations', 32],
     ['music-notation-and-reading', 53],
     ['rhythm-and-timing', 54],
-    ['scales-intervals-and-keys', 89],
+    ['scales-intervals-and-keys', 94],
     ['chords-and-harmony', 79],
     ['piano-technique', 38],
     ['musical-expression', 41],
@@ -1436,8 +1580,12 @@ describe('the categories outlined after it', () => {
     const lessons = leaves(category(id).sections)
     expect(lessons).toHaveLength(count)
     // Its name, and nothing to open yet — but for the lessons written. A line
-    // about it only where the outline gave one, as Scale Degrees' lessons have.
-    const described: readonly string[] = SCALES_KEYS['Scale Degrees']
+    // about it only where the outline gave one, as Scale Degrees' and Interval
+    // relationships' lessons have.
+    const described: readonly string[] = [
+      ...SCALES_KEYS['Scale Degrees'],
+      ...SCALES_KEYS.Intervals['Interval relationships'],
+    ]
     for (const lesson of lessons.filter((entry) => !entry.exercise)) {
       expect(lesson.opens).toBeUndefined()
       if (described.includes(lesson.label)) expect(lesson.description).toBeTruthy()
@@ -1468,24 +1616,51 @@ describe('the categories outlined after it', () => {
     expect(folds()).toEqual(names.map((name, index) => [name, String(index === 0)]))
     // Only the open chapter's lessons are in the list, each with how many are done.
     expect(lessons()).toEqual(['High or low?', 'Pitch recognition'])
-    expect(screen.getByRole('button', { name: /^Interval sizes,\s?0 \/ 8\s?done$/ })).toBeDefined()
+    expect(
+      screen.getByRole('button', { name: /^Interval qualities,\s?0 \/ 4\s?done$/ }),
+    ).toBeDefined()
 
-    fireEvent.click(screen.getByRole('button', { name: /^Interval sizes/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Interval qualities/ }))
     expect(folds().filter(([, expanded]) => expanded === 'true')).toEqual([
-      ['Interval sizes', 'true'],
+      ['Interval qualities', 'true'],
     ])
-    expect(lessons()).toEqual(SCALES_KEYS.Intervals['Interval sizes'])
+    expect(lessons()).toEqual(SCALES_KEYS.Intervals['Interval qualities'])
 
     // Closed again, nothing is open.
-    fireEvent.click(screen.getByRole('button', { name: /^Interval sizes/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Interval qualities/ }))
     expect(lessons()).toEqual([])
   })
 
-  it('keeps a short list’s chapters open, as Keyboard Layout’s are', async () => {
+  it('offers its game after the lessons, outside their chapters, and opens it in Training Camp', async () => {
+    await open('#/scales-intervals-and-keys/intervals')
+    openList()
+    const play = screen.getByRole('button', { name: 'Play Interval Rush' })
+    // Last in the list, in no chapter, a game's icon before its name.
+    expect(play.closest('.lesson-list__chapter')).toBeNull()
+    expect(play.parentElement?.lastElementChild).toBe(play)
+    expect(play.querySelector('svg.lucide-gamepad-2, svg.lucide-gamepad2')).not.toBeNull()
+    fireEvent.click(play)
+    await at('#/training-camp/intervals/interval-shatter')
+    expect(document.querySelector('.lesson-list')).toBeNull()
+  })
+
+  it('folds a list of more than ten, as Keyboard Layout’s', async () => {
     await open('#/piano-foundations/keyboard-layout')
     openList()
+    const folds = [...document.querySelectorAll('.lesson-list__fold')]
+    expect(folds.map((fold) => fold.getAttribute('aria-expanded'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ])
+    expect(lessons()).toEqual(Object.values(FOUNDATIONS['Keyboard Layout'])[0])
+  })
+
+  it('keeps a list of ten or fewer open, as Note Values’ is', async () => {
+    await open('#/rhythm-and-timing/note-values')
+    openList()
     expect(document.querySelector('.lesson-list__fold')).toBeNull()
-    expect(lessons()).toEqual(Object.values(FOUNDATIONS['Keyboard Layout']).flat())
+    expect(lessons()).toHaveLength(10)
   })
 
   it('has lessons and topics side by side where the outline does', async () => {
@@ -1579,13 +1754,13 @@ describe('the bar along the bottom', () => {
       .filter((item) => item.getAttribute('aria-current') === 'page')
       .map((item) => item.textContent)
 
-  it('has the six places of the mock, in its order, each with its word', () => {
+  it('has the six places, in their order, each with its word', () => {
     render(<Pages />)
     expect(
       bar()
         .getAllByRole('button')
         .map((item) => item.textContent),
-    ).toEqual(['Home', 'Lessons', 'Songs', 'Practice', 'Progress', 'Search'])
+    ).toEqual(['Home', 'Progress', 'Songs', 'Training', 'Journey', 'Search'])
     expect(here()).toEqual(['Home'])
   })
 
@@ -1599,16 +1774,26 @@ describe('the bar along the bottom', () => {
     await waitFor(() => expect(usePageStore.getState().page).toBe('dashboard'))
   })
 
-  it('opens Practice on the practice areas no outline names, and marks it', async () => {
+  it('opens Training on Training Camp, and marks it there', async () => {
     render(<Pages />)
-    fireEvent.click(bar().getByRole('button', { name: 'Practice' }))
-    await at('#/practice')
-    expect(here()).toEqual(['Practice'])
-    expect(trail()).toEqual(['Practice'])
-    expect(cards()).toEqual(PRACTICE_AREAS)
+    fireEvent.click(bar().getByRole('button', { name: 'Training' }))
+    await at('#/training-camp')
+    expect(here()).toEqual(['Training'])
+    expect(cards()).toEqual(category('training-camp').sections.map(({ label }) => label))
   })
 
-  it('opens Lessons on the first lesson not finished, in the course’s order', async () => {
+  it('takes the old Practice address to Training Camp’s, and marks Training', async () => {
+    render(<Pages />)
+    act(() => {
+      globalThis.location.hash = '#/practice'
+    })
+    await waitFor(() => expect(usePageStore.getState().category).toBe('training-camp'))
+    // Written over, so the address says where you are and Back skips the old one.
+    expect(globalThis.location.hash).toBe('#/training-camp')
+    expect(here()).toEqual(['Training'])
+  })
+
+  it('opens Progress on the first lesson not finished, in the course’s order', async () => {
     const first = 'piano-foundations/keyboard-layout/white-and-black-keys/two-black-key-groups'
     const run = (key: string) => ({
       id: key,
@@ -1627,7 +1812,7 @@ describe('the bar along the bottom', () => {
     })
     useHistoryStore.setState({ runs: [], lessonsResetAt: null })
     render(<Pages />)
-    fireEvent.click(bar().getByRole('button', { name: 'Lessons' }))
+    fireEvent.click(bar().getByRole('button', { name: 'Progress' }))
     await at(`#/${first}`)
 
     // Finished, it is passed over for the one after it.
@@ -1636,13 +1821,13 @@ describe('the bar along the bottom', () => {
       pageActions.openDashboard()
     })
     await at('#/')
-    fireEvent.click(bar().getByRole('button', { name: 'Lessons' }))
+    fireEvent.click(bar().getByRole('button', { name: 'Progress' }))
     await at('#/piano-foundations/keyboard-layout/white-and-black-keys/three-black-key-groups')
     act(() => useHistoryStore.setState({ runs: [] }))
   })
 
   it.each([
-    ['Progress', '#/progress'],
+    ['Journey', '#/progress'],
     ['Search', '#/search'],
   ] as const)('opens %s on a page that says it is to come', async (name, hash) => {
     render(<Pages />)
@@ -1670,7 +1855,7 @@ describe('the bar along the bottom', () => {
 describe('the next badge on the bar', () => {
   const chip = () => screen.queryByRole('button', { name: /^Next badge: / })
 
-  it('is on the bar where there is no music to play, opens Progress, and is not on Progress', async () => {
+  it('is on the bar where there is no music to play, opens Journey, and is not on Journey', async () => {
     useHistoryStore.setState({ runs: [], lessonsResetAt: null })
     useGoalsStore.setState({ weeklyGoal: null, seenBadges: new Set(), loaded: true })
     render(<Pages />)
@@ -1680,8 +1865,8 @@ describe('the next badge on the bar', () => {
     await at('#/progress')
     expect(chip()).toBeNull()
 
-    act(() => pageActions.openArea('scales'))
-    await at('#/scales')
+    act(() => pageActions.openArea('songs'))
+    await at('#/songs')
     expect(chip()).toBeNull()
   })
 })
@@ -1689,29 +1874,29 @@ describe('the next badge on the bar', () => {
 describe('the menu', () => {
   it('keeps the dashboard’s places off the menu: it has the way home and the app’s tools', async () => {
     render(<Pages />)
-    act(() => pageActions.openArea('fingering'))
-    await at('#/fingering')
+    act(() => pageActions.openArea('songs'))
+    await at('#/songs')
 
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     const menu = within(screen.getByRole('menu'))
-    for (const place of ['Songs', 'Practice', ...NINE])
+    for (const place of ['Songs', 'Training', ...TEN])
       expect(menu.queryByRole('menuitemradio', { name: place })).toBeNull()
-    expect(menu.getByRole('menuitem', { name: 'Fundamentals' })).toBeDefined()
+    expect(menu.queryByRole('menuitem', { name: 'Fundamentals' })).toBeNull()
     expect(menu.getByRole('menuitem', { name: 'Keyboard & MIDI setup' })).toBeDefined()
 
-    // Dashboard on every screen, just above Fundamentals, ticked on the dashboard itself.
+    // Dashboard on every screen, just above the keyboard's setup.
     const items = [...screen.getByRole('menu').querySelectorAll('[role^="menuitem"]')].map(
       (item) => item.textContent,
     )
-    expect(items.indexOf('Dashboard')).toBe(items.indexOf('Fundamentals') - 1)
+    expect(items.indexOf('Dashboard')).toBe(items.indexOf('Keyboard & MIDI setup') - 1)
     fireEvent.click(menu.getByRole('menuitemradio', { name: 'Dashboard' }))
     await waitFor(() => expect(usePageStore.getState().page).toBe('dashboard'))
   })
 
   it('has a MIDI keyboard button whose light flashes until one is connected, and opens the setup', async () => {
     render(<Pages />)
-    act(() => pageActions.openArea('scales'))
-    await at('#/scales')
+    act(() => pageActions.openArea('songs'))
+    await at('#/songs')
     const button = screen.getByRole('button', { name: 'Connect a MIDI keyboard' })
     expect(button.querySelector('.midi-status__dot')!.getAttribute('data-connected')).toBe('false')
     fireEvent.click(button)
@@ -1729,8 +1914,8 @@ describe('the menu', () => {
     expect(menu.getByRole('menuitemcheckbox', { name: 'Hands on the keys' })).toBeDefined()
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
 
-    act(() => pageActions.openArea('scales'))
-    await at('#/scales')
+    act(() => pageActions.openArea('songs'))
+    await at('#/songs')
     fireEvent.click(screen.getByRole('button', { name: 'View' }))
     menu = within(screen.getByRole('menu'))
     fireEvent.click(menu.getByRole('menuitemradio', { name: 'Falling notes' }))
@@ -1741,8 +1926,9 @@ describe('the menu', () => {
     fireEvent.click(
       within(screen.getByRole('menu')).getByRole('menuitemcheckbox', { name: 'Hands on the keys' }),
     )
-    expect(useViewStore.getState().hands).toBe(true)
-    expect(globalThis.localStorage.getItem('motius.hands')).toBe('on')
+    // On from the start, so the click turns them off.
+    expect(useViewStore.getState().hands).toBe(false)
+    expect(globalThis.localStorage.getItem('motius.hands')).toBe('off')
 
     // Still the choice on a lesson's stage, from the same menu.
     act(() => {
@@ -1761,8 +1947,10 @@ describe('the menu', () => {
 
   it('takes no focus from a click on the bar’s controls, but lets the tempo field be typed in', async () => {
     render(<Pages />)
-    act(() => pageActions.openArea('scales'))
-    await at('#/scales')
+    act(() => {
+      globalThis.location.hash = '#/piano-foundations/keyboard-layout'
+    })
+    await at('#/piano-foundations/keyboard-layout')
     // A mouse-down left alone would move focus: refused, it stays with the music.
     expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Start' }))).toBe(false)
     expect(fireEvent.mouseDown(screen.getByRole('radio', { name: /Practice/ }))).toBe(false)
@@ -1771,7 +1959,7 @@ describe('the menu', () => {
     if (tempo) expect(fireEvent.mouseDown(tempo)).toBe(true)
   })
 
-  it('has the same playing controls, in the same order, in a practice area, a lesson and a song', async () => {
+  it('has the same playing controls, in the same order, in a song and a lesson', async () => {
     render(<Pages />)
     /** The bar's playing controls, by what each is, left to right; the modes by name. */
     const kinds = () => [
@@ -1796,11 +1984,11 @@ describe('the menu', () => {
       ),
     ]
 
-    act(() => pageActions.openArea('scales'))
-    await at('#/scales')
-    const scales = kinds()
+    act(() => pageActions.openArea('songs'))
+    await at('#/songs')
+    const songs = kinds()
     // One Play button, the mode saying what it plays: no Hear beside it.
-    expect(scales).toEqual(['mode', 'metronome', 'record', 'play', 'Listen', 'Learn', 'Practice'])
+    expect(songs).toEqual(['mode', 'metronome', 'record', 'play', 'Listen', 'Learn', 'Practice'])
     expect(screen.queryByRole('button', { name: /^Hear/ })).toBeNull()
 
     act(() => {
@@ -1808,11 +1996,7 @@ describe('the menu', () => {
     })
     await at('#/piano-foundations/keyboard-layout')
     // The same controls; a lesson's Learn goes by the lesson's name.
-    expect(kinds()).toEqual(scales.map((kind) => (kind === 'Learn' ? 'Lesson' : kind)))
-
-    act(() => pageActions.openArea('songs'))
-    await at('#/songs')
-    expect(kinds()).toEqual(scales)
+    expect(kinds()).toEqual(songs.map((kind) => (kind === 'Learn' ? 'Lesson' : kind)))
     // And none of a song's own transport beside them.
     expect(screen.queryByRole('button', { name: 'Back a bar' })).toBeNull()
   })

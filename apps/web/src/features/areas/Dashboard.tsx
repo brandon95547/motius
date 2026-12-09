@@ -14,6 +14,7 @@ import {
   type Category,
   type Section,
 } from '@/lib/outline/outline'
+import { resultsActions, useResultsStore } from './results-store'
 
 /**
  * The pages that lead to the areas: the dashboard, with its nine categories;
@@ -94,19 +95,51 @@ function Cards<P extends Category | Section>({
   places: readonly P[]
   onOpen: (place: P) => void
 }) {
+  const nextUp = useNextUp(places)
   return (
     <main className="dashboard" aria-label={label}>
       <div className="dashboard__inner">
         <ul className={gridFor(places.length)}>
           {places.map((place, index) => (
-            <li key={place.id} className="flex">
-              <PlaceCard place={place} number={index + 1} onOpen={() => onOpen(place)} />
+            <li key={place.id} className="flex" data-place={place.id}>
+              <PlaceCard
+                place={place}
+                number={index + 1}
+                beckon={place.id === nextUp}
+                onOpen={() => onOpen(place)}
+              />
             </li>
           ))}
         </ul>
       </div>
     </main>
   )
+}
+
+/** How long the next section's card beckons: its light's two laps round the edge. */
+const BECKON_MS = 3000
+
+/**
+ * The section to go on to, where it is one of these places: its section before
+ * it was just left from its last lesson's results (`resultsActions.pointTo`).
+ * Brought into view, it beckons for a few seconds. It is taken at once, so
+ * coming back to the page later, nothing moves.
+ */
+function useNextUp(places: readonly (Category | Section)[]) {
+  const nextUp = useResultsStore((state) => state.nextUp)
+  const [shown, setShown] = React.useState<string | null>(null)
+  React.useEffect(() => {
+    if (!nextUp || !places.some((place) => place.id === nextUp)) return
+    setShown(nextUp)
+    resultsActions.pointTo(null)
+  }, [nextUp, places])
+  React.useEffect(() => {
+    if (!shown) return
+    document.querySelector(`[data-place="${shown}"]`)?.scrollIntoView?.({ block: 'nearest' })
+    const timer = window.setTimeout(() => setShown(null), BECKON_MS)
+    return () => window.clearTimeout(timer)
+  }, [shown])
+  return shown
 }
 
 /**
@@ -116,11 +149,14 @@ function Cards<P extends Category | Section>({
 function PlaceCard({
   place,
   number,
+  beckon,
   onOpen,
 }: {
   place: Category | Section
   /** Where it comes on its page, counting from one. */
   number: number
+  /** The place to go on to, its section before it just finished. */
+  beckon: boolean
   onOpen: () => void
 }) {
   const Icon = place.icon
@@ -134,6 +170,7 @@ function PlaceCard({
       name={place.label}
       {...(place.description ? { description: place.description } : {})}
       title={`Open ${place.label}`}
+      beckon={beckon}
       onClick={onOpen}
     />
   )

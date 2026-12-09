@@ -49,6 +49,14 @@ export interface SessionState {
    * run's progress is where the music is, and against its accuracy.
    */
   readonly missedSteps: readonly number[]
+  /** The answers chosen for the current step's question (`ExerciseStep.choice`). */
+  readonly chosen: readonly number[]
+  /**
+   * A key of the next step, pressed just before this one was played: counted
+   * wrong for now, and taken back if this step is played within
+   * `EARLY_GRACE_MS` (`takeEarly`).
+   */
+  readonly early: { readonly note: number; readonly at: number } | null
 }
 
 export const IDLE_SESSION: SessionState = {
@@ -62,12 +70,18 @@ export const IDLE_SESSION: SessionState = {
   completedAt: null,
   stepTimes: [],
   missedSteps: [],
+  chosen: [],
+  early: null,
 }
 
 export type SessionEvent =
   | { type: 'start'; at: number }
   | { type: 'reset' }
   | { type: 'noteOn'; note: number; at: number }
+  /** An answer chosen for a step's question. A wrong one is a mistake, and it is asked still. */
+  | { type: 'choose'; option: number }
+  /** On from a question that has been answered. */
+  | { type: 'next'; at: number }
   /** Drops wrong-note flashes older than `before`. Keeps the state pure. */
   | { type: 'expireWrong'; before: number }
   /** The step being waited on has gone by unplayed, as the tempo moved on. */
@@ -84,6 +98,41 @@ export type SessionEvent =
  */
 export const WRONG_NOTE_FLASH_MS = 550
 
+/**
+ * How far ahead of the note being waited on the next one may land and still be
+ * right. Played legato, one key held as the next goes down, the next can sound
+ * a few milliseconds first; to a player that is the right order (the user,
+ * 2026-12-07).
+ */
+export const EARLY_GRACE_MS = 150
+
+/** Whether a step takes a key: not one asked by ear or answered by choosing. */
+const playedOnKeys = (step: ExerciseStep | undefined): step is ExerciseStep =>
+  !!step && !step.choice && !step.prompt && !step.answer
+
+/**
+ * After a step is played: a key of this step pressed just before it, within
+ * the grace, was not wrong. Its mistake and its flash are taken back, and it
+ * is played here, as if it had come now.
+ */
+function takeEarly(
+  state: SessionState,
+  early: SessionState['early'],
+  exercise: Exercise,
+  at: number,
+): SessionState {
+  if (!early || state.status !== 'running' || at - early.at > EARLY_GRACE_MS) return state
+  const step = exercise.steps[state.stepIndex]
+  if (!playedOnKeys(step) || !step.notes.includes(early.note)) return state
+  const wrongNotes: Record<number, number> = { ...state.wrongNotes }
+  delete wrongNotes[early.note]
+  return sessionReducer(
+    { ...state, mistakes: state.mistakes - 1, wrongNotes },
+    { type: 'noteOn', note: early.note, at },
+    exercise,
+  )
+}
+
 /** The step being waited on is played: on to the next, or the run is over. */
 function advance(state: SessionState, exercise: Exercise, at: number): SessionState {
   const stepIndex = state.stepIndex + 1
@@ -92,10 +141,12 @@ function advance(state: SessionState, exercise: Exercise, at: number): SessionSt
     ...state,
     stepIndex: done ? state.stepIndex : stepIndex,
     satisfied: [],
+    chosen: [],
     completedSteps: state.completedSteps + 1,
     stepTimes: [...state.stepTimes, at],
     status: done ? 'complete' : 'running',
     completedAt: done ? at : null,
+    early: null,
   }
 }
 
@@ -137,28 +188,51 @@ export function sessionReducer(
         ...state,
         stepIndex: done ? state.stepIndex : stepIndex,
         satisfied: [],
+        chosen: [],
         completedSteps: state.completedSteps + 1,
         // Kept in step with the steps, so `stepTimes[n]` is still step n's.
         stepTimes: [...state.stepTimes, event.at],
         missedSteps: [...state.missedSteps, state.stepIndex],
         status: done ? 'complete' : 'running',
         completedAt: done ? event.at : null,
+        early: null,
       }
     }
+
+    case 'choose': {
+      if (state.status !== 'running' || !exercise) return state
+      const choice = exercise.steps[state.stepIndex]?.choice
+      if (!choice || answered(exercise, state) || state.chosen.includes(event.option)) return state
+      const wrong = event.option === choice.answer ? 0 : 1
+      return {
+        ...state,
+        chosen: [...state.chosen, event.option],
+        mistakes: state.mistakes + wrong,
+      }
+    }
+
+    case 'next':
+      if (state.status !== 'running' || !exercise || !answered(exercise, state)) return state
+      return advance(state, exercise, event.at)
 
     case 'noteOn': {
       if (state.status !== 'running' || !exercise) return state
       const step = exercise.steps[state.stepIndex]
-      if (!step) return state
+      // A question is answered by choosing: a key pressed meanwhile only sounds.
+      if (!step || step.choice) return state
 
       const belongs = step.answer
         ? event.note >= step.answer.from && event.note <= step.answer.to
         : step.notes.includes(event.note)
       if (!belongs) {
+        // The next step's key may only be early: kept, to be taken back.
+        const next = exercise.steps[state.stepIndex + 1]
+        const early = playedOnKeys(step) && playedOnKeys(next) && next.notes.includes(event.note)
         return {
           ...state,
           mistakes: state.mistakes + 1,
           wrongNotes: { ...state.wrongNotes, [event.note]: event.at },
+          early: early ? { note: event.note, at: event.at } : state.early,
         }
       }
 
@@ -175,7 +249,7 @@ export function sessionReducer(
       // press, and counting it twice would wait for ever on the second.
       if (satisfied.length < new Set(step.notes).size) return { ...state, satisfied }
 
-      return advance(state, exercise, event.at)
+      return takeEarly(advance(state, exercise, event.at), state.early, exercise, event.at)
     }
   }
 }
@@ -186,6 +260,12 @@ export function sessionReducer(
    session, and storing them is how two numbers on the same screen end up
    disagreeing.
    ======================================================================== */
+
+/** Whether the current step's question has had its right answer. */
+export function answered(exercise: Exercise | null, state: SessionState): boolean {
+  const choice = exercise?.steps[state.stepIndex]?.choice
+  return !!choice && state.chosen.includes(choice.answer)
+}
 
 export function currentStep(exercise: Exercise | null, state: SessionState): ExerciseStep | null {
   if (!exercise) return null
@@ -223,37 +303,11 @@ export function accuracy(state: SessionState): number {
 }
 
 /**
- * What an exercise's steps are called, in the plural: "notes", or "chords" for
- * steps of solid chords; an exercise that says what its steps are is taken at
- * its word ("groups").
+ * What an exercise's steps are called, in the plural: "notes", or what the
+ * exercise says they are ("groups").
  */
 export function stepsCalled(exercise: Exercise): string {
-  return (
-    exercise.stepsAre ??
-    ((exercise.kind === 'chord' || exercise.kind === 'progression') &&
-    exercise.steps.every((step) => step.noteLabels)
-      ? 'chords'
-      : 'notes')
-  )
-}
-
-/**
- * How a finished run went, in a line: "8 notes · 100% accuracy · clean", or
- * with its mistakes and the steps missed.
- */
-export function runSummary(exercise: Exercise, state: SessionState): string {
-  const unit = stepsCalled(exercise)
-  const count = (n: number, one: string, many: string) =>
-    n > 0 ? `${n} ${n === 1 ? one : many}` : null
-  const faults =
-    [
-      count(state.mistakes, 'mistake', 'mistakes'),
-      count(state.missedSteps.length, 'missed', 'missed'),
-    ]
-      .filter(Boolean)
-      .join(' · ') || 'clean'
-  const percent = Math.round(accuracy(state) * 100)
-  return `${exercise.steps.length} ${unit} · ${percent}% accuracy · ${faults}`
+  return exercise.stepsAre ?? 'notes'
 }
 
 export function progress(exercise: Exercise | null, state: SessionState): number {

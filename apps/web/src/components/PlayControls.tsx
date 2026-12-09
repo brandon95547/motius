@@ -1,3 +1,4 @@
+import * as React from 'react'
 import { Pause, Play, RotateCcw, Square, type LucideIcon } from 'lucide-react'
 import {
   LEARNING_MODE_DESCRIPTIONS,
@@ -11,7 +12,7 @@ import { Field } from '@/ui/Controls'
 import { BarTabs } from '@/ui/BarTabs'
 import { MetronomeIcon } from '@/ui/MetronomeIcon'
 import { TempoField } from '@/ui/TempoField'
-import { EXERCISE_NOUNS, MODE_ICONS } from '@/features/learning/ScaleControls'
+import { MODE_ICONS } from '@/ui/mode-icons'
 import { useScaleDemo } from '@/features/learning/use-scale-demo'
 import { LastTakeButton, RecordButton } from '@/features/recording/RecordControls'
 import { MidiButton } from './MidiButton'
@@ -21,11 +22,12 @@ import { SONG_SPEED, useCurrentSong, useSongStore, type SongMode } from '@/state
 import { useViewStore } from '@/state/view-store'
 import { useSpaceToPlay } from './use-space-to-play'
 import { remindThenRun } from '@/state/hands-reminder'
+import { usePlayRequest } from '@/state/play-request'
 
 /**
  * The bar's playing controls: one set, the same on every screen where music is
- * played — a practice area, a lesson, a song — in the same order, so the hand
- * that finds Play in Scales finds it in the same place in a song.
+ * played — a lesson, a song — in the same order, so the hand that finds Play
+ * in a lesson finds it in the same place in a song.
  *
  * Mode · tempo · metronome · Record · Play.
  *
@@ -98,19 +100,15 @@ function useExerciseTempo(): TempoSource {
   const setTargetBpm = useLearningStore((state) => state.setTargetBpm)
   const on = useLearningStore((state) => state.metronome)
   const setMetronome = useLearningStore((state) => state.setMetronome)
-  // A divided beat is part of how fast the scale goes, so the tooltip says it.
-  const divided = useLearningStore((state) =>
-    state.topic === 'scales' && (state.spec.notesPerBeat ?? 1) > 1
-      ? `${state.spec.notesPerBeat} notes a beat`
-      : undefined,
-  )
+  // Learn waits for the player, so the tempo is for Listen and Practice.
+  const learn = useLearningStore((state) => state.mode === 'learn')
   return {
     tempo: {
       value: bpm,
       min: LESSON_BPM.min,
       max: LESSON_BPM.max,
-      detail: divided,
       onChange: setTargetBpm,
+      ...(learn && { detail: 'for Listen and Practice; Learn waits for you' }),
     },
     metronome: { on, bpm, toggle: () => setMetronome(!on) },
   }
@@ -184,14 +182,13 @@ const LESSON_MODES: readonly Mode[] = EXERCISE_MODES.map((mode) =>
     : mode,
 )
 
-/** An exercise, a practice area's or a lesson's. */
+/** A lesson's exercise. */
 function useExercisePlay(): Omit<PlaySource, keyof TempoSource> {
   const lesson = useLearningStore((state) => state.topic === 'lesson')
   const mode = useLearningStore((state) => state.mode)
   const setMode = useLearningStore((state) => state.setMode)
   const running = useLearningStore((state) => state.session.status === 'running')
   const hasExercise = useLearningStore((state) => state.exercise !== null)
-  const what = useLearningStore((state) => EXERCISE_NOUNS[state.exercise?.kind ?? 'scale'])
   const start = useLearningStore((state) => state.start)
   const reset = useLearningStore((state) => state.reset)
   // The demonstration lives in this hook, and so in the bar alone: one of it.
@@ -213,7 +210,7 @@ function useExercisePlay(): Omit<PlaySource, keyof TempoSource> {
         ? demo.status === 'idle'
           ? {
               kind: 'play',
-              label: `Play the ${what}`,
+              label: 'Play the exercise',
               unavailable: demo.available ? undefined : 'Choose something to play first',
               onPlay: demo.toggle,
             }
@@ -292,9 +289,17 @@ const spaceAction = (play: PlayState) =>
       ? play.onPlay
       : null
 
+/** Start pressed on the stage's card: whatever Play would do now, done by Play. */
+function usePlayRequested(action: (() => void) | null) {
+  const current = React.useRef(action)
+  current.current = action
+  React.useEffect(() => usePlayRequest.subscribe(() => current.current?.()), [])
+}
+
 export function PlayControls() {
   const play = usePlaySource()
   useSpaceToPlay(spaceAction(play.play))
+  usePlayRequested(play.play.kind === 'play' && !play.play.unavailable ? play.play.onPlay : null)
   return (
     <>
       <BarTabs<string>

@@ -1,4 +1,4 @@
-import { LESSON_EXERCISES, loadLessons, loadPracticeBuilder, PRACTICE_KINDS } from '@motius/shared'
+import { LESSON_EXERCISES, loadLessons } from '@motius/shared'
 
 /**
  * What jsdom does not have and every test needs alike.
@@ -60,11 +60,8 @@ beforeEach(() => {
   }))
 })
 
-// Lessons and each practice area's builder are fetched when first opened.
-// Every test here may open any of them and expects it on the keys at once, so
-// all are loaded before any test module (and its stores) is: the loading itself
-// is tested where it lives (`lesson-loading.test.ts`, `practice-builders.test.ts`).
-await Promise.all([
-  ...LESSON_EXERCISES.map(loadLessons),
-  ...PRACTICE_KINDS.map(loadPracticeBuilder),
-])
+// Lessons are fetched when first opened. Every test here may open any of them
+// and expects it on the keys at once, so all are loaded before any test module
+// (and its stores) is: the loading itself is tested where it lives
+// (`lesson-loading.test.ts`).
+await Promise.all(LESSON_EXERCISES.map(loadLessons))

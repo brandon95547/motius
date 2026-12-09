@@ -2,11 +2,13 @@ import * as React from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Compass, GraduationCap } from 'lucide-react'
+import { buildSong } from '@motius/shared'
 import { BarTabs } from '@/ui/BarTabs'
 import { TempoField } from '@/ui/TempoField'
 import { OptionsButton, OptionsDrawer } from '@/components/OptionsDrawer'
 import { useLearningStore } from '@/state/learning-store'
 import { usePanelStore } from '@/state/panel-store'
+import { useSongStore } from '@/state/song-store'
 
 /**
  * The bar's own controls: the tempo, the mode, and the way into the options.
@@ -154,14 +156,25 @@ function Workspace() {
   )
 }
 
-const trigger = () => screen.getByRole('button', { name: /^Scale Options/ })
-const drawer = () => screen.queryByRole('dialog', { name: 'Scale Options' })
+const trigger = () => screen.getByRole('button', { name: /^Song Options/ })
+const drawer = () => screen.queryByRole('dialog', { name: 'Song Options' })
+
+const song = buildSong({
+  id: 'options',
+  title: 'Options',
+  bpm: 100,
+  beatsPerMeasure: 4,
+  notes: [{ note: 60, velocity: 80, startMs: 0, durationMs: 500, hand: 'right', role: 'keyboard' }],
+  source: 'midi',
+  handsInferred: false,
+})
 
 describe('the options panel', () => {
   beforeEach(() => {
     usePanelStore.getState().close()
-    useLearningStore.getState().setTopic('scales')
+    useLearningStore.getState().setTopic('songs')
     useLearningStore.getState().reset()
+    useSongStore.setState({ library: [song], currentId: song.id, part: 'both', playing: false })
   })
 
   it('opens from the bar on the options of the area that is open, and takes focus', () => {
@@ -173,26 +186,22 @@ describe('the options panel', () => {
     expect(document.activeElement).toBe(drawer())
     // Not a modal: the staff beside it is live, and is what a setting is tried on.
     expect(drawer()?.getAttribute('aria-modal')).toBeNull()
-    for (const name of ['Key', 'Hands', 'Played in', 'Direction', 'Octaves'])
-      expect(screen.queryAllByLabelText(name).length, name).toBeGreaterThan(0)
+    for (const name of ['Song', 'Hands'])
+      expect(screen.queryAllByText(name).length, name).toBeGreaterThan(0)
   })
 
   it('changes what is practised from in there, and stays open while it does', () => {
     render(<Workspace />)
     fireEvent.click(trigger())
-    fireEvent.change(screen.getByLabelText('Key'), { target: { value: '2' } })
-    expect(useLearningStore.getState().spec.rootPitchClass).toBe(2)
-    fireEvent.click(screen.getByRole('radio', { name: 'Both' }))
-    expect(useLearningStore.getState().spec.hand).toBe('both')
-    // How two hands are set against each other is asked only of two.
-    expect(screen.getByRole('radiogroup', { name: 'Motion' })).not.toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Right' }))
+    expect(useSongStore.getState().part).toBe('right')
     expect(drawer()).not.toBeNull()
   })
 
   it('closes on Escape and gives focus back to its button', () => {
     render(<Workspace />)
     fireEvent.click(trigger())
-    screen.getByLabelText<HTMLSelectElement>('Key').focus()
+    screen.getByRole('button', { name: 'Choose a song' }).focus()
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     expect(drawer()).toBeNull()
     expect(document.activeElement).toBe(trigger())
@@ -215,18 +224,18 @@ describe('the options panel', () => {
     expect(drawer()).toBeNull()
   })
 
-  it('gets out of the way when a run starts: the first bars are under it', () => {
+  it('gets out of the way when the song starts: the first bars are under it', () => {
     render(<Workspace />)
-    useLearningStore.getState().setMode('learn')
     fireEvent.click(trigger())
-    act(() => useLearningStore.getState().start())
+    act(() => useSongStore.getState().setPlaying(true))
     expect(drawer()).toBeNull()
+    act(() => useSongStore.getState().setPlaying(false))
   })
 
   it('is put away when the area changes, rather than reopening on another', () => {
     render(<Workspace />)
     fireEvent.click(trigger())
-    act(() => useLearningStore.getState().setTopic('chords'))
+    act(() => useLearningStore.getState().setTopic('lesson'))
     expect(usePanelStore.getState().panel).toBeNull()
   })
 })

@@ -202,15 +202,15 @@ describe('notes A through G', () => {
 })
 
 /**
- * A to G Repeated: Notes A to G the next octave up, so the letters come round
+ * Notes A to G Higher Octave: Notes A to G the next octave up, so the letters come round
  * again on the next As.
  */
-describe('A to G repeated', () => {
+describe('Notes A to G Higher Octave', () => {
   const exercise = buildLessonExercise('repeating-note-names')
   const first = buildLessonExercise('notes-a-through-g')
 
   it('is Notes A to G an octave higher, named and fingered the same', () => {
-    expect(exercise.title).toBe('A to G Repeated')
+    expect(exercise.title).toBe('Notes A to G Higher Octave')
     expect(exercise.steps.map((step) => step.label).join('')).toBe('ABCDEFGA'.repeat(2))
     expect(exercise.steps.map((step) => step.notes[0])).toEqual(
       first.steps.map((step) => step.notes[0]! + 12),

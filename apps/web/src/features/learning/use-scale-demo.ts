@@ -76,6 +76,11 @@ interface Sound {
  * step that any key of one answers plays its question alone.
  */
 function soundsOf(step: ExerciseStep, before: ExerciseStep | undefined) {
+  // A question to choose an answer to: its keys, one after the other, and a beat's rest.
+  if (step.choice) {
+    const sounds: Sound[] = step.choice.keys.map((note, at) => ({ note, at, beats: 1 }))
+    return { sounds, beats: sounds.length + 1 }
+  }
   const asked = step.prompt && step.prompt !== before?.prompt ? step.prompt : []
   const start = asked.length > 0 ? asked.length + 1 : 0
   const sounds: Sound[] = asked.map((note, at) => ({ note, at, beats: 1 }))

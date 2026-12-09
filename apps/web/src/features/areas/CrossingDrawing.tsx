@@ -1,4 +1,5 @@
 import type { StepCrossing } from '@motius/shared'
+import { KEY, KeyRow } from './KeyRow'
 
 /*
  * A crossing, drawn and still: a few white keys, the hand over them from above
@@ -10,8 +11,6 @@ import type { StepCrossing } from '@motius/shared'
  * 2026-11-23).
  */
 
-/** One white key's width, in the drawing's units. */
-const KEY = 44
 const TIP_Y = 60
 const PALM_TOP = 4
 const PALM_BOTTOM = 38
@@ -72,27 +71,7 @@ export function CrossingDrawing({ crossing }: { crossing: StepCrossing }) {
             <path d="M0 0L10 5L0 10z" className="crossing__arrowhead" />
           </marker>
         </defs>
-        {keys.map((letter, index) => (
-          <g key={index}>
-            <rect
-              className="crossing__key"
-              data-target={index === to}
-              x={index * KEY + 1}
-              y={KEYS_TOP}
-              width={KEY - 2}
-              height={KEYS_BOTTOM - KEYS_TOP}
-              rx={4}
-            />
-            <text
-              className="crossing__letter"
-              x={centerOf(index)}
-              y={KEYS_BOTTOM - 12}
-              fontSize={13}
-            >
-              {letter}
-            </text>
-          </g>
-        ))}
+        <KeyRow keys={keys} top={KEYS_TOP} bottom={KEYS_BOTTOM} />
         <path
           className="crossing__path"
           d={`M${from} ${TIP_Y - 14} Q${(from + target) / 2} ${bend} ${target} ${TIP_Y - 14}`}

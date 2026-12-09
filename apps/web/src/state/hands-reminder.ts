@@ -1,5 +1,7 @@
+import { asksOnStage } from '@motius/shared'
 import { create } from 'zustand'
 import { keepShow, keptShow } from './kept-choice'
+import { useLearningStore } from './learning-store'
 import { useViewStore } from './view-store'
 
 /**
@@ -7,6 +9,7 @@ import { useViewStore } from './view-store'
  * shown when the music is about to start falling: Start or Play pressed with
  * the stage on falling notes, the only view that colors the hands. What was
  * pressed waits until it is closed, so no note falls while it is being read.
+ * A lesson of questions has no notes to fall, and none.
  *
  * It shows every time until "Show next time" is unticked, kept on this device,
  * as the lessons' introductions keep theirs (`lesson-intros.ts`). The Hands
@@ -36,7 +39,11 @@ export const useHandsReminder = create<HandsReminderState>((set) => ({
 
 /** Run `action` now, or after the reminder, when the notes are about to fall and it is wanted. */
 export function remindThenRun(action: () => void) {
-  if (useViewStore.getState().stageView !== 'falling' || !useHandsReminder.getState().show) action()
+  const { topic, exercise } = useLearningStore.getState()
+  const falls =
+    useViewStore.getState().stageView === 'falling' &&
+    !(topic === 'lesson' && asksOnStage(exercise))
+  if (!falls || !useHandsReminder.getState().show) action()
   else useHandsReminder.setState({ waiting: action })
 }
 

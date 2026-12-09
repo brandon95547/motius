@@ -138,7 +138,9 @@ export function crossingNotes(notes: readonly TimedNote[]): ReadonlySet<TimedNot
     for (const start of [...starts.keys()].sort((a, b) => a - b)) {
       const group = starts.get(start)!
       const now = group.length === 1 ? group[0]! : null
-      if (before && now && now.note !== before.note && now.finger !== before.finger) {
+      // After a rest the hand is free to move to its next keys: nothing crosses.
+      const follows = before !== null && before.start + before.beats >= start
+      if (follows && before && now && now.note !== before.note && now.finger !== before.finger) {
         const up = now.note > before.note
         const rising = now.finger! > before.finger!
         if ((up === (hand === 'right')) !== rising) crossing.add(now)

@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { buildScaleExercise } from './scale-exercise.js'
+import { buildLessonExercise } from './lesson-builders.js'
 import {
   accuracy,
   currentStep,
+  EARLY_GRACE_MS,
   IDLE_SESSION,
   progress,
-  runSummary,
   sessionReducer,
   tempo,
   upcomingSteps,
   type SessionEvent,
   type SessionState,
 } from './session.js'
-import { DEFAULT_SCALE_SPEC } from './practice-defaults.js'
 
-const exercise = buildScaleExercise({ ...DEFAULT_SCALE_SPEC, octaves: 1 })
+// A lesson whose every step is a different key: every C, then every F.
+const exercise = buildLessonExercise('finding-c-and-f')
 
 const run = (events: SessionEvent[], from: SessionState = IDLE_SESSION) =>
   events.reduce((state, event) => sessionReducer(state, event, exercise), from)
@@ -137,27 +137,6 @@ describe('the session engine', () => {
   })
 })
 
-describe('runSummary', () => {
-  it('says a clean run is clean', () => {
-    const clean = { ...IDLE_SESSION, status: 'complete' as const }
-    expect(runSummary(exercise, clean)).toBe(
-      `${exercise.steps.length} notes · 100% accuracy · clean`,
-    )
-  })
-
-  it('counts the mistakes and the steps missed', () => {
-    const state = {
-      ...IDLE_SESSION,
-      completedSteps: 4,
-      mistakes: 1,
-      missedSteps: [2],
-    }
-    expect(runSummary(exercise, state)).toBe(
-      `${exercise.steps.length} notes · 60% accuracy · 1 mistake · 1 missed`,
-    )
-  })
-})
-
 describe('accuracy', () => {
   it('is 100% before anything has been played', () => {
     // Nothing is wrong yet. Starting a player at 0% would be a lie about a
@@ -239,6 +218,51 @@ describe('tempo, where the steps are not all one beat', () => {
     }
     const state = events.reduce((s, event) => sessionReducer(s, event, mixed), IDLE_SESSION)
     expect(tempo(state, mixed)).toBe(60)
+  })
+})
+
+describe('a key played a moment early, as one is held while the next goes down', () => {
+  const [first, second, third] = [0, 1, 2].map((at) => exercise.steps[at]!.notes[0]!)
+
+  it('is right when the note waited on follows within the grace, and plays the next step', () => {
+    const state = run(
+      [
+        { type: 'noteOn', note: second!, at: 1000 },
+        { type: 'noteOn', note: first!, at: 1000 + EARLY_GRACE_MS },
+      ],
+      started(),
+    )
+    expect(state.mistakes).toBe(0)
+    expect(state.wrongNotes).toEqual({})
+    // Both steps played: the early key is not pressed twice.
+    expect(state.stepIndex).toBe(2)
+    expect(accuracy(state)).toBe(1)
+    // And it is used once: the step after waits for its own key.
+    expect(run([{ type: 'noteOn', note: third!, at: 1300 }], state).stepIndex).toBe(3)
+  })
+
+  it('is wrong when the note waited on comes later than that', () => {
+    const state = run(
+      [
+        { type: 'noteOn', note: second!, at: 1000 },
+        { type: 'noteOn', note: first!, at: 1001 + EARLY_GRACE_MS },
+      ],
+      started(),
+    )
+    expect(state.mistakes).toBe(1)
+    expect(state.stepIndex).toBe(1)
+  })
+
+  it('is wrong when it is not the next step’s key', () => {
+    const state = run(
+      [
+        { type: 'noteOn', note: third!, at: 1000 },
+        { type: 'noteOn', note: first!, at: 1050 },
+      ],
+      started(),
+    )
+    expect(state.mistakes).toBe(1)
+    expect(state.stepIndex).toBe(1)
   })
 })
 

@@ -41,9 +41,6 @@
     "font-size": 7,
     "small-text": 4
   },
-  "apps/web/src/features/theory/circle-of-fifths.css": {
-    "font-size": 1
-  },
   "apps/web/src/styles/globals.css": {
     "color": 2
   },

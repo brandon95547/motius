@@ -1,6 +1,6 @@
 # 0009 The API's replies are checked on the server, and the browser carries no zod
 
-Accepted, 2026-11-22.
+Accepted, 2026-11-22. The builders' spec schemas it names are gone with the practice areas (0017).
 
 **Context.** The browser checked every API reply against the shared zod schemas, so every page loaded all of zod in its entry, before anything else. The shared domain modules also mixed plain values (limits, lists) with schemas, and the browser imports those values, so zod came along with them even where nothing was checked. The exercise builders built spec schemas that nothing ever parsed. Every page was over the 150 KB limit because of it.
 

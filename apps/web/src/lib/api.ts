@@ -9,6 +9,7 @@ import {
   type Instrument,
   type Instruments,
   type LessonSettings,
+  type VoiceWords,
   type NewRun,
   type RegisteredDevice,
   type ResetResult,
@@ -215,6 +216,17 @@ export const api = {
     request<LessonSettings>('/lessons/settings', {
       method: 'PUT',
       body: JSON.stringify(settings),
+    }),
+
+  /** What each recording says, where an admin has typed it (admins only). */
+  listVoiceWords: (signal?: AbortSignal) =>
+    request<{ items: VoiceWords[] }>('/voices/words', { signal }),
+
+  /** Sets what a recording says; empty words clear it (admins only). */
+  setVoiceWords: (words: VoiceWords) =>
+    request<VoiceWords>('/voices/words', {
+      method: 'PUT',
+      body: JSON.stringify(words),
     }),
 
   /** The signed-in player's finished runs, oldest first, and when the lessons were last started over. */

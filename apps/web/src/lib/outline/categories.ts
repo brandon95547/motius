@@ -6,9 +6,7 @@ import {
   AudioLines,
   Blocks,
   BookOpen,
-  CalendarCheck,
   ChartNoAxesColumn,
-  ChartNoAxesColumnIncreasing,
   CircleDashed,
   CirclePlay,
   ClipboardList,
@@ -20,6 +18,7 @@ import {
   Ellipsis,
   Eye,
   FlipVertical2,
+  Gamepad2,
   Gauge,
   GraduationCap,
   Hand,
@@ -58,7 +57,6 @@ import {
   Sun,
   Tally2,
   Tally4,
-  Target,
   Triangle,
   Trophy,
   Volume2,
@@ -68,26 +66,51 @@ import {
 import { MetronomeIcon } from '@/ui/MetronomeIcon'
 import { outlined, type Category } from './outline-types'
 
-/** The outline itself: the nine categories and the places on the bar along the bottom. What each is, is in `outline-types.ts`. */
+/** The outline itself: the ten categories and the places on the bar along the bottom. What each is, is in `outline-types.ts`. */
 
 /** Songs: an area, and a place in the bar along the bottom. */
 const SONGS = {
   id: 'songs',
   label: 'Songs',
   icon: Music,
-  description: 'Pick a piece or bring your own, and learn it a hand at a time.',
+  description: 'Pick or bring a piece, and learn it hand by hand.',
   accent: 'songs',
   opens: { kind: 'area', topic: 'songs' },
 } as const
 
+/**
+ * The tenth category, after the reading, as the user asked (2026-12-02): games
+ * and training drills that make practice fun, each earning its own badges. On
+ * the dashboard as a card, and along the bottom as Training (the user,
+ * 2026-12-03, in place of the old Practice page).
+ */
+const TRAINING_CAMP: Category = {
+  id: 'training-camp',
+  label: 'Training Camp',
+  icon: Gamepad2,
+  description: 'Games and drills that test what you have learned.',
+  accent: 'exercises',
+  sections: outlined({ icon: Gamepad2, accent: 'pink' }, [
+    {
+      label: 'Intervals',
+      icon: Ruler,
+      // Renamed from Interval Shatter (the user, 2026-12-03), at the address it had.
+      under: [{ label: 'Interval Rush', id: 'interval-shatter', game: 'interval-rush' }],
+    },
+  ]),
+}
+
 // In the course's order, easiest first, which is the number each card carries:
 // playing before rhythm and reading, which come last (the user, 2026-11-26).
+// Their icons take five colors in turn (songs, rose, scales, arpeggios,
+// exercises), so no two cards side by side or one above the other share one
+// (the user, 2026-12-06).
 export const CATEGORIES: readonly Category[] = [
   {
     id: 'piano-foundations',
     label: 'Piano Foundations',
     icon: KeyboardMusic,
-    description: 'Learn the keyboard, notes, and how to play your first melodies.',
+    description: 'The keyboard, the notes, and your first melodies.',
     accent: 'songs',
     // The user's outline of 2026-10-12, in its order and its words.
     sections: outlined({ icon: KeyboardMusic, accent: 'songs' }, [
@@ -124,7 +147,7 @@ export const CATEGORIES: readonly Category[] = [
           {
             label: 'Musical alphabet',
             icon: ALargeSmall,
-            description: 'Notes A through G, A to G repeated, and finding C and F.',
+            description: 'Notes A through G, a higher octave, and finding C and F.',
             under: [
               {
                 label: 'Notes A to G',
@@ -132,7 +155,7 @@ export const CATEGORIES: readonly Category[] = [
                 exercise: 'notes-a-through-g',
               },
               {
-                label: 'A to G Repeated',
+                label: 'Notes A to G Higher Octave',
                 // Its address from before the rename, kept.
                 id: 'repeating-note-names',
                 exercise: 'repeating-note-names',
@@ -228,7 +251,7 @@ export const CATEGORIES: readonly Category[] = [
         id: 'playing-your-first-notes',
         icon: Music2,
         accent: 'rose',
-        description: 'A first melody in C, one pattern at a time, both hands.',
+        description: 'A first melody in C, one pattern at a time.',
         // A first melody, built pattern by pattern: both hands on C and the
         // five keys under each, then the first song (the lessons' module says how).
         under: [
@@ -268,8 +291,9 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Intervals',
         icon: Ruler,
         accent: 'songs',
-        description:
-          'Hearing direction, half and whole steps, measuring and naming each interval, its quality, and a challenge to finish.',
+        description: 'Half and whole steps, interval qualities, and hearing intervals.',
+        // Played after the lessons, below them in the list (the user, 2026-12-03).
+        games: ['interval-rush'],
         under: [
           {
             label: 'Hearing direction',
@@ -291,34 +315,69 @@ export const CATEGORIES: readonly Category[] = [
               { label: 'Whole steps', exercise: 'whole-steps' },
               { label: 'Whole steps: one octave lower', exercise: 'whole-steps-lower' },
               { label: 'Whole steps: one octave higher', exercise: 'whole-steps-higher' },
+              { label: 'Measuring distance in half steps', exercise: 'half-step-distance' },
+              // Before Augmented and diminished intervals spells its keys F♯ and G♭ (the user, 2026-12-07).
+              { label: 'Sharps and flats', exercise: 'sharps-and-flats' },
             ],
           },
           {
             label: 'Measuring intervals',
             under: [
               { label: 'Counting intervals', exercise: 'counting-intervals' },
-              'Melodic intervals',
-              'Harmonic intervals',
+              { label: 'Melodic intervals', exercise: 'melodic-intervals' },
+              { label: 'Harmonic intervals', exercise: 'harmonic-intervals' },
             ],
           },
           {
-            label: 'Interval sizes',
-            description: 'Unison to octaves.',
+            label: 'Major scales',
+            description:
+              'The keys of a major scale, so a key has a meaning before interval qualities.',
+            // As much of the major scale as Interval qualities needs, before it (the
+            // user, 2026-12-09); the fuller study is Major Scales, after Intervals.
             under: [
-              'Unison',
-              'Seconds',
-              'Thirds',
-              'Fourths',
-              'Fifths',
-              'Sixths',
-              'Sevenths',
-              'Octaves',
+              { label: 'The C major scale', exercise: 'c-major-scale' },
+              { label: 'Major scale formula', exercise: 'major-scale-formula' },
+              'Each letter once',
             ],
           },
           {
             label: 'Interval qualities',
             description: 'Perfect, major, minor, augmented and diminished.',
-            under: ['Perfect', 'Major', 'Minor', 'Augmented', 'Diminished'],
+            // One lesson teaches major, minor and perfect together in challenges, as
+            // the user shaped it (2026-11-30); then augmented and diminished, as in
+            // Alfred's Essentials.
+            under: [
+              { label: 'Major, minor and perfect intervals', exercise: 'interval-qualities' },
+              { label: 'Augmented and diminished intervals', exercise: 'augmented-diminished' },
+              // Its black keys as flats, after the sharps of the lesson before (the user, 2026-12-09).
+              { label: 'Same key, new name', exercise: 'same-key-new-name' },
+              'Enharmonic intervals',
+            ],
+          },
+          {
+            label: 'Interval relationships',
+            description:
+              'Consonance and dissonance, inversions, and simple and compound intervals.',
+            under: [
+              { label: 'Consonance', description: 'Intervals that sound stable or resolved.' },
+              { label: 'Dissonance', description: 'Intervals that create musical tension.' },
+              {
+                label: 'Interval inversions',
+                description: 'How a 3rd becomes a 6th, a 4th becomes a 5th, and so on.',
+              },
+              { label: 'Simple intervals', description: 'Intervals within an octave.' },
+              { label: 'Compound intervals', description: 'Intervals beyond an octave.' },
+            ],
+          },
+          {
+            label: 'Interval ear training',
+            description: 'Recognizing intervals and their qualities by ear.',
+            under: [
+              'Recognizing ascending melodic intervals',
+              'Recognizing descending melodic intervals',
+              'Recognizing harmonic intervals',
+              'Recognizing interval qualities by ear',
+            ],
           },
           {
             label: 'Putting it together',
@@ -326,6 +385,7 @@ export const CATEGORIES: readonly Category[] = [
               'Interval recognition',
               'Play a melody by intervals',
               'Interval construction',
+              'Playing intervals with both hands',
               'Interval challenge',
             ],
           },
@@ -337,7 +397,6 @@ export const CATEGORIES: readonly Category[] = [
         accent: 'rose',
         description: 'The major scale formula, tetrachords, fingering and all 12 scales.',
         under: [
-          'Major scale formula',
           'Tetrachords',
           'Ascending and descending scales',
           'Major scale fingering',
@@ -348,8 +407,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Scale Technique',
         icon: Hand,
         accent: 'progressions',
-        description:
-          'Finger patterns and thumb passing, one octave, hands together, more octaves, and speed.',
+        description: 'Thumb passing, hands together, more octaves, and speed.',
         under: [
           'Finger patterns',
           'Thumb passing',
@@ -381,8 +439,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Scale Degrees',
         icon: Hash,
         accent: 'teal',
-        description:
-          'Learn the position, function and relationship of each note in a musical scale.',
+        description: "Each note's place, name and role in a scale.",
         under: [
           {
             label: 'Introduction to scale degrees',
@@ -423,8 +480,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Keys & Tonality',
         icon: KeyRound,
         accent: 'arpeggios',
-        description:
-          'Tonics, major keys and key signatures, minor keys, transposition and modulation.',
+        description: 'Key signatures, major and minor keys, transposition, modulation.',
         under: [
           'Tonics and tonal centers',
           'Major keys',
@@ -441,7 +497,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Circle of Fifths',
         icon: CircleDashed,
         accent: 'exercises',
-        description: 'Fifths and fourths, the order of sharps and flats, and closely related keys.',
+        description: 'Fifths, fourths, and the order of sharps and flats.',
         under: [
           'Circle construction',
           { label: 'Moving by fifths', id: 'clockwise-movement-by-fifths' },
@@ -458,7 +514,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Diatonic Modes',
         icon: RotateCw,
         accent: 'pink',
-        description: 'Ionian to Locrian, and how the modes are built and related.',
+        description: 'Ionian to Locrian, and how the modes are built.',
         under: [
           'Ionian',
           'Dorian',
@@ -498,7 +554,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Chord Foundations',
         icon: Blocks,
         accent: 'songs',
-        description: 'What a chord is, roots and chord tones, and how chords are built.',
+        description: 'What chords are, their roots and tones, and building them.',
         under: [
           'What is a chord?',
           'Root notes',
@@ -512,8 +568,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Triads',
         icon: Triangle,
         accent: 'arpeggios',
-        description:
-          'Major, minor, diminished and augmented triads, suspended chords, diatonic triads, and hearing major from minor.',
+        description: 'Major, minor, diminished, augmented and suspended triads, and hearing them.',
         under: [
           'Major triads',
           'Minor triads',
@@ -562,8 +617,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Chord Voicings',
         icon: AlignVerticalSpaceAround,
         accent: 'scales',
-        description:
-          'Closed and open positions, block, broken and rolled chords, and voice leading.',
+        description: 'Open and closed positions, broken and rolled chords, voice leading.',
         under: [
           'Closed-position chords',
           'Open-position chords',
@@ -636,8 +690,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Chord Application',
         icon: CirclePlay,
         accent: 'arpeggios',
-        description:
-          'Chord symbols and charts, accompaniment, harmonizing melodies, chords by ear and improvising.',
+        description: 'Chord charts, accompaniment, harmonizing melodies and improvising.',
         under: [
           'Reading chord symbols',
           'Reading chord charts',
@@ -657,15 +710,14 @@ export const CATEGORIES: readonly Category[] = [
     label: 'Piano Technique',
     icon: Hand,
     description: 'Build your fingering and coordination skills.',
-    accent: 'progressions',
+    accent: 'arpeggios',
     // The user's outline of 2026-10-12, in its order and its words.
     sections: outlined({ icon: Hand, accent: 'progressions' }, [
       {
         label: 'Fingering',
         icon: Pointer,
         accent: 'songs',
-        description:
-          'Finger independence and crossing, and fingering for chords, arpeggios and melodies.',
+        description: 'Finger independence, crossing, and fingering chords and arpeggios.',
         under: [
           'Finger independence',
           'Finger strength and control',
@@ -681,8 +733,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Hand Coordination',
         icon: ArrowLeftRight,
         accent: 'arpeggios',
-        description:
-          'Each hand alone and both together, independent rhythms, new hand positions and changing between them.',
+        description: 'Each hand alone, both together, and changing hand positions.',
         under: [
           'Right-hand exercises',
           'Left-hand exercises',
@@ -741,7 +792,7 @@ export const CATEGORIES: readonly Category[] = [
     label: 'Musical Expression',
     icon: AudioLines,
     description: 'Play with dynamics, articulation and phrasing.',
-    accent: 'arpeggios',
+    accent: 'exercises',
     // The user's outline of 2026-10-12, in its order and its words.
     sections: outlined({ icon: AudioLines, accent: 'arpeggios' }, [
       {
@@ -823,15 +874,14 @@ export const CATEGORIES: readonly Category[] = [
     label: 'Structure & Styles',
     icon: Music4,
     description: 'Discover song forms, genres and great composers.',
-    accent: 'teal',
+    accent: 'songs',
     // The user's outline of 2026-10-12, in its order and its words.
     sections: outlined({ icon: Music4, accent: 'teal' }, [
       {
         label: 'Musical Structure',
         icon: ListTree,
         accent: 'songs',
-        description:
-          'Motifs, melodies and phrases, verse and chorus, the musical forms, and writing your own songs.',
+        description: 'Motifs, phrases, verse and chorus, forms, and writing songs.',
         under: [
           'Motifs',
           'Melodies',
@@ -865,8 +915,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Musical Textures',
         icon: Layers2,
         accent: 'arpeggios',
-        description:
-          'Monophony, homophony and polyphony, countermelodies and bass lines, and basic arranging.',
+        description: 'Monophony to polyphony, countermelodies, bass lines and arranging.',
         under: [
           'Monophony',
           'Homophony',
@@ -921,7 +970,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Musical Styles',
         icon: Disc3,
         accent: 'scales',
-        description: 'Classical, blues and jazz, rock, pop, folk, Latin and film music.',
+        description: 'Classical, blues, jazz, rock, pop, folk, Latin and film.',
         under: [
           {
             label: 'Classical',
@@ -957,7 +1006,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Music History & Composers',
         icon: Landmark,
         accent: 'teal',
-        description: 'The origins of the piano, its music through the periods, and its composers.',
+        description: "The piano's origins, its music through the periods, and composers.",
         under: [
           'Origins of the piano',
           'Evolution of piano music',
@@ -976,7 +1025,7 @@ export const CATEGORIES: readonly Category[] = [
     label: 'Practice & Repertoire',
     icon: GraduationCap,
     description: 'Songs and repertoire, how to practice, and your progress.',
-    accent: 'pink',
+    accent: 'rose',
     // The user's outline of 2026-10-12, in its order and its words. Its
     // reading, rhythm, technical and theory practice repeated what each skill's
     // own category teaches, so what was new in them went there; and its ear
@@ -1005,8 +1054,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Songs & Repertoire',
         icon: Library,
         accent: 'pink',
-        description:
-          'Beginner songs, classical, folk, popular, jazz and blues pieces, duets, and melodies by ear.',
+        description: 'Beginner songs, classical, folk, popular, jazz, blues and duets.',
         under: [
           'Beginner songs',
           'Classical pieces',
@@ -1046,7 +1094,7 @@ export const CATEGORIES: readonly Category[] = [
     label: 'Rhythm & Timing',
     icon: MetronomeIcon,
     description: 'Develop your sense of rhythm, beat and tempo.',
-    accent: 'exercises',
+    accent: 'scales',
     // The user's outline of 2026-10-12, in its order and its words.
     sections: outlined({ icon: MetronomeIcon, accent: 'exercises' }, [
       {
@@ -1067,7 +1115,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Tempo & Metronome',
         icon: Gauge,
         accent: 'arpeggios',
-        description: 'Tempo and beats per minute, using a metronome, and keeping consistent time.',
+        description: 'Beats per minute, using a metronome, and keeping steady time.',
         under: [
           'Understanding tempo',
           'Beats per minute (BPM)',
@@ -1173,8 +1221,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Musical Staff',
         icon: ListMusic,
         accent: 'songs',
-        description:
-          'Lines and spaces, the treble and bass clefs, the grand staff and ledger lines.',
+        description: 'Lines and spaces, treble and bass clefs, the grand staff.',
         under: [
           'Staff lines and spaces',
           {
@@ -1209,7 +1256,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Notes & Notation',
         icon: Music3,
         accent: 'arpeggios',
-        description: 'Note heads, stems, flags and beams, and where notes are placed.',
+        description: 'Note heads, stems, flags and beams, and placing notes.',
         under: [
           'Note heads',
           'Stems',
@@ -1269,8 +1316,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Sight-Reading',
         icon: Eye,
         accent: 'rose',
-        description:
-          'Reading each clef and both staves, intervals, patterns and chords, and sight-reading challenges.',
+        description: 'Reading both clefs, intervals, patterns and chords at sight.',
         under: [
           'Recognizing notes',
           'Reading treble clef',
@@ -1289,8 +1335,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Music Writing',
         icon: PenLine,
         accent: 'scales',
-        description:
-          'Writing notes, accidentals, key signatures and melodies, and transcribing melodies and chords.',
+        description: 'Writing notes, key signatures and melodies, and transcribing music.',
         under: [
           { label: 'Writing notes', id: 'writing-notes-on-the-staff' },
           'Writing accidentals',
@@ -1304,18 +1349,22 @@ export const CATEGORIES: readonly Category[] = [
       },
     ]),
   },
+  TRAINING_CAMP,
 ]
 
 /**
- * The bar along the bottom: the dashboard, and then these. None is on a card.
- * Songs is the area, and Practice has the other practice areas, which no
- * outline names. The other three are not built yet.
+ * The bar along the bottom: the dashboard, and then these. Progress (`lessons`)
+ * takes you on through the course, and Journey (`progress`) shows how it is going;
+ * their addresses kept their old names (the user, 2026-12-05). Songs is the area,
+ * and Training is Training Camp, also a card on the dashboard (in place of the
+ * old Practice page and its areas, the user, 2026-12-03). Progress and Search
+ * are pages of their own.
  */
 export const HOME = { id: 'home', label: 'Home', icon: House } as const
 export const DESTINATIONS: readonly Category[] = [
   {
     id: 'lessons',
-    label: 'Lessons',
+    label: 'Progress',
     icon: BookOpen,
     description: 'Your next lesson: the first one, in the course’s order, you have not finished.',
     accent: 'arpeggios',
@@ -1324,70 +1373,10 @@ export const DESTINATIONS: readonly Category[] = [
     sections: [],
   },
   { ...SONGS, sections: [] },
-  {
-    id: 'practice',
-    label: 'Practice',
-    icon: Target,
-    description: 'Scales, chords, arpeggios, cadences, fingering exercises and daily routines.',
-    accent: 'exercises',
-    // The practice areas, which are in no outline. Each was under one of the
-    // nine until that was laid out, and is here until the lessons that use it
-    // say where it belongs.
-    sections: [
-      {
-        id: 'scales',
-        label: 'Scales',
-        icon: ChartNoAxesColumnIncreasing,
-        description: 'Every key and mode, fingered, written out, and run with you.',
-        accent: 'scales',
-        opens: { kind: 'area', topic: 'scales' },
-      },
-      {
-        id: 'chords',
-        label: 'Chords',
-        icon: Layers,
-        description: 'Triads, four-note chords and sevenths in every position, solid and broken.',
-        accent: 'chords',
-        opens: { kind: 'area', topic: 'chords' },
-      },
-      {
-        id: 'arpeggios',
-        label: 'Arpeggios',
-        icon: Waves,
-        description: 'Each key’s chords run up the keyboard, from every position.',
-        accent: 'arpeggios',
-        opens: { kind: 'area', topic: 'arpeggios' },
-      },
-      {
-        id: 'cadences',
-        label: 'Cadences',
-        icon: Milestone,
-        description: 'The cadence of every key, in three positions: I – IV – I – V – I.',
-        accent: 'exercises',
-        opens: { kind: 'area', topic: 'progressions', progression: 'cadences' },
-      },
-      {
-        id: 'fingering-exercises',
-        label: 'Fingering Exercises',
-        icon: Hand,
-        description:
-          'The movements fingering is made of: positions, crossings and changes of finger.',
-        accent: 'scales',
-        opens: { kind: 'area', topic: 'fingering' },
-      },
-      {
-        id: 'daily-practice',
-        label: 'Daily Practice',
-        icon: CalendarCheck,
-        description: 'Blocked, expanding and accelerating scales, the Grand Form, and more.',
-        accent: 'exercises',
-        opens: { kind: 'area', topic: 'exercises' },
-      },
-    ],
-  },
+  { ...TRAINING_CAMP, label: 'Training' },
   {
     id: 'progress',
-    label: 'Progress',
+    label: 'Journey',
     icon: ChartNoAxesColumn,
     description: 'What you have practiced, and how it is coming along.',
     accent: 'exercises',

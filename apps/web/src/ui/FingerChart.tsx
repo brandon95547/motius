@@ -6,7 +6,8 @@ import type * as React from 'react'
  * falling notes color them — and the numbers' names beneath. Shown by a
  * lesson's Finger numbers, and by the reminder of which hand is which before
  * the notes fall, each with its own sentence under it; one hand alone where a
- * tip is about that hand (the right hand taking over).
+ * tip is about that hand (the right hand taking over). A lesson's introduction
+ * draws the hands alone, under a reminder that says what the numbers are.
  */
 
 const FINGERS = [
@@ -21,6 +22,8 @@ export function FingerChart({
   note = 'The same numbers on both hands: the thumbs are 1.',
   compact = false,
   hands = 'both',
+  names = !compact,
+  largeTips = false,
 }: {
   /** What it is shown for, in a sentence under the chart; null for none. */
   note?: React.ReactNode
@@ -32,14 +35,21 @@ export function FingerChart({
    * says which color is which hand).
    */
   compact?: boolean
+  /**
+   * The fingers' names under the hands; off where the hands are drawn under a
+   * lesson's reminder, which says what the numbers are.
+   */
+  names?: boolean
+  /** Larger fingertips and numbers: where the hands are read at a glance, under a lesson's reminder. */
+  largeTips?: boolean
 }) {
   return (
     <div className="finger-chart" data-compact={compact} data-hands={hands}>
       <div className="finger-chart__hands">
-        {hands !== 'right' && <HandDrawing side="left" caption={!compact} />}
-        {hands !== 'left' && <HandDrawing side="right" caption={!compact} />}
+        {hands !== 'right' && <HandDrawing side="left" caption={!compact} large={largeTips} />}
+        {hands !== 'left' && <HandDrawing side="right" caption={!compact} large={largeTips} />}
       </div>
-      {!compact && (
+      {names && (
         <p className="finger-chart__key">
           {FINGERS.map(({ number, name }) => (
             <span key={number}>
@@ -68,7 +78,20 @@ const LEFT_HAND = [
   { number: 1, x: 97, top: 56, lean: 30 },
 ] as const
 
-function HandDrawing({ side, caption }: { side: 'left' | 'right'; caption: boolean }) {
+/** A fingertip and its number, in the drawing's units: as drawn, and large. */
+const TIP = { r: 8, number: 11 }
+const LARGE_TIP = { r: 10, number: 14 }
+
+function HandDrawing({
+  side,
+  caption,
+  large,
+}: {
+  side: 'left' | 'right'
+  caption: boolean
+  large: boolean
+}) {
+  const tip = large ? LARGE_TIP : TIP
   const across = (x: number) => (side === 'left' ? x : WIDTH - x)
   const lean = (degrees: number) => (side === 'left' ? degrees : -degrees)
   return (
@@ -103,9 +126,9 @@ function HandDrawing({ side, caption }: { side: 'left' | 'right'; caption: boole
                 rx={8}
                 transform={`rotate(${angle} ${x} ${pivotY})`}
               />
-              <circle className="finger-chart__tip" cx={tipX} cy={tipY} r={8} />
-              {/* 11 of the drawing's units: about 15px as the chart draws it. */}
-              <text className="finger-chart__number" x={tipX} y={tipY} fontSize={11}>
+              <circle className="finger-chart__tip" cx={tipX} cy={tipY} r={tip.r} />
+              {/* 11 of the drawing's units, about 15px as the popover draws it; 14 large. */}
+              <text className="finger-chart__number" x={tipX} y={tipY} fontSize={tip.number}>
                 {finger.number}
               </text>
             </g>

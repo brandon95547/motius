@@ -54,9 +54,10 @@ describe('moving between the dashboard and the areas', () => {
     pageActions.openArea('songs')
     await waitFor(() => expect(usePanelStore.getState().panel).toBe('library'))
 
-    // Left open, it would be a dialog about songs over another area's staff.
-    pageActions.openArea('scales')
-    await waitFor(() => expect(useLearningStore.getState().topic).toBe('scales'))
+    // Left open, it would be a dialog about songs over a lesson's staff.
+    globalThis.location.hash =
+      '#/piano-foundations/keyboard-layout/musical-alphabet/finding-c-and-f'
+    await waitFor(() => expect(useLearningStore.getState().topic).toBe('lesson'))
     expect(usePanelStore.getState().panel).toBeNull()
 
     pageActions.openArea('songs')
@@ -85,48 +86,6 @@ describe('moving between the dashboard and the areas', () => {
     // Every area is open now, so the only way to miss is a name that is not one.
     globalThis.location.hash = '#/etudes'
     await waitFor(() => expect(usePageStore.getState().page).toBe('dashboard'))
-  })
-
-  it('opens Progressions on one of its types, and says which in the address', async () => {
-    renderHook(() => usePageSync())
-
-    pageActions.openArea('progressions')
-    await waitFor(() => expect(useLearningStore.getState().topic).toBe('progressions'))
-    // Cadences is the first type, and the only one so far.
-    expect(globalThis.location.hash).toBe('#/progressions/cadences')
-    expect(useLearningStore.getState().progressionType).toBe('cadences')
-    expect(useLearningStore.getState().exercise?.title).toBe('C Major Cadence')
-  })
-
-  it('still opens Progressions by the address it had before it had types', async () => {
-    renderHook(() => usePageSync())
-    globalThis.location.hash = '#/progressions'
-    await waitFor(() => expect(usePageStore.getState().page).toBe('area'))
-    expect(useLearningStore.getState().topic).toBe('progressions')
-    expect(useLearningStore.getState().progressionType).toBe('cadences')
-  })
-
-  it('opens Progressions on the type it was left on when the address names none it knows', async () => {
-    renderHook(() => usePageSync())
-    globalThis.location.hash = '#/progressions/turnarounds'
-    await waitFor(() => expect(usePageStore.getState().page).toBe('area'))
-    expect(useLearningStore.getState().topic).toBe('progressions')
-    expect(useLearningStore.getState().progressionType).toBe('cadences')
-  })
-
-  it('opens Exercises, the last area to get its builder', async () => {
-    renderHook(() => usePageSync())
-    globalThis.location.hash = '#/exercises'
-    await waitFor(() => expect(usePageStore.getState().page).toBe('area'))
-    expect(useLearningStore.getState().topic).toBe('exercises')
-  })
-
-  it('opens the fingering exercises by their address', async () => {
-    renderHook(() => usePageSync())
-    globalThis.location.hash = '#/fingering'
-    await waitFor(() => expect(usePageStore.getState().page).toBe('area'))
-    expect(useLearningStore.getState().topic).toBe('fingering')
-    expect(useLearningStore.getState().exercise?.title).toBe('C Major Five-Finger Position')
   })
 })
 
@@ -166,16 +125,20 @@ describe('the pages between the dashboard and the areas', () => {
     expect(usePageStore.getState().page).toBe('lesson')
   })
 
-  it('takes the name of a section that opens an area as the page above it: its address is its area’s', async () => {
+  it('opens Training Camp at the address the old Practice page had', async () => {
     renderHook(() => usePageSync())
-    globalThis.location.hash = '#/practice/scales'
+    globalThis.location.hash = '#/practice'
     await waitFor(() => expect(usePageStore.getState().page).toBe('category'))
-    expect(usePageStore.getState()).toMatchObject({ category: 'practice', path: [] })
+    expect(usePageStore.getState()).toMatchObject({ category: 'training-camp', path: [] })
 
-    // And a name that is no section of it at all.
-    globalThis.location.hash = '#/practice/nonsense'
-    await waitFor(() => expect(globalThis.location.hash).toBe('#/practice/nonsense'))
-    expect(usePageStore.getState()).toMatchObject({ page: 'category', path: [] })
+    // An old practice area under it names nothing there: Training Camp's own page.
+    globalThis.location.hash = '#/practice/scales'
+    await waitFor(() => expect(globalThis.location.hash).toBe('#/practice/scales'))
+    expect(usePageStore.getState()).toMatchObject({
+      page: 'category',
+      category: 'training-camp',
+      path: [],
+    })
   })
 
   it('opens a place that is not built by its address, as the page that says so', async () => {

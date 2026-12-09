@@ -50,3 +50,28 @@ export function useAchievements(): Achievements {
     }
   }, [runs, scored, weeklyGoal, seen, loaded])
 }
+
+/**
+ * The badges a run earned, revealed where it ends: from the moment `ended`
+ * turns true until it turns false, and counted as seen at once, so an unlock
+ * is shown once and nowhere else. `which` keeps to the badges that kind of run
+ * earns — a lesson's results never reveal a game's badge, or a game a
+ * lesson's — so each is revealed where it was earned.
+ */
+export function useBadgeReveal(
+  ended: boolean,
+  which: (status: BadgeStatus) => boolean,
+): readonly BadgeStatus[] {
+  const { unseen } = useAchievements()
+  const see = useGoalsStore((state) => state.see)
+  const [earned, setEarned] = React.useState<readonly BadgeStatus[] | null>(null)
+  React.useEffect(() => {
+    const fresh = unseen.filter(which)
+    if (!ended) setEarned(null)
+    else if (earned === null && fresh.length > 0) {
+      setEarned(fresh)
+      void see(fresh.map((status) => status.badge.id))
+    }
+  }, [ended, unseen, earned, see, which])
+  return earned ?? []
+}

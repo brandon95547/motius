@@ -11,12 +11,12 @@ import type { StepCrossing } from './crossings.js'
  * progression is a sequence of chord-shaped steps.
  *
  * Nothing downstream — not the session engine, not the keyboard, not the
- * dashboard — knows which of those it is looking at. That is what lets Chords,
- * Arpeggios, Progressions and Exercises arrive later without touching the
- * engine or the UI: they each need a builder, and nothing else.
+ * dashboard — knows which of those it is looking at: a new kind of lesson
+ * needs a builder, and nothing else.
  */
 
-export type ExerciseKind = 'scale' | 'chord' | 'arpeggio' | 'progression' | 'exercise'
+/** What every builder makes now; the practice areas' kinds went with them (ADR 0017). */
+export type ExerciseKind = 'exercise'
 
 export interface StepFinger {
   /** 1 is the thumb, 5 the little finger. A recommendation — see fingering.ts. */
@@ -47,6 +47,80 @@ export interface ExerciseFingering {
    * row of numbers be read as the groups it is.
    */
   readonly perStep?: number
+}
+
+/** Part of a challenge, drawn: the keys to play, or the crossing to make. */
+export interface ChallengeDrawing {
+  /** Said over the drawing: `Upward 3rd`, or `Play F, G, A`. */
+  readonly label: string
+  readonly hand: Hand
+  /** Which way an interval goes, shown with an arrow. */
+  readonly way?: 'up' | 'down'
+  /** The white keys drawn, left to right, by letter. */
+  readonly keys: readonly string[]
+  /** The keys to play among them, in the order played. */
+  readonly played: readonly number[]
+  /** Black keys lit among them, each by the white key it follows in `keys`, and named: `G♯`. */
+  readonly blacks?: readonly { readonly after: number; readonly name: string }[]
+  /**
+   * A key moved a half step, drawn as an arrow over the keys: F raised to F♯.
+   * Each end is a place along `keys`, a black key half way past the white key
+   * it follows.
+   */
+  readonly moved?: { readonly from: number; readonly to: number }
+  /** White keys named faintly, by their place in `keys`: F and G either side of F♯. */
+  readonly named?: readonly number[]
+  /** A crossing, drawn with its hand in place of the keys. */
+  readonly crossing?: StepCrossing
+  /** A white key to measure from, by its place in `keys`, named over it: the `5th`. */
+  readonly marked?: { readonly at: number; readonly label: string }
+}
+
+/** A challenge, on the step it starts on: what to do, said and drawn. */
+export interface StepChallenge {
+  /** The kind of challenge: `Interval challenge`. */
+  readonly title: string
+  /** What it is about, in a word or two each: `3rd`, or `Left hand`. */
+  readonly tags: readonly string[]
+  readonly text: string
+  /** Said under it: what the hand is about to do. */
+  readonly reminder?: string
+  readonly drawings: readonly ChallengeDrawing[]
+  /** The text recorded, read aloud the first time (the web app's `src/assets/narration/`). */
+  readonly narration?: string
+}
+
+/**
+ * A question asked on the stage, answered by choosing one of a few: which
+ * interval lies between two keys. The keys are marked, not played.
+ */
+export interface StepChoice {
+  /** The keys the question is about, marked on the keyboard: one for a unison. */
+  readonly keys: readonly number[]
+  /**
+   * Its keys' names, where the question spells them its own way: `G♯` in one
+   * question and `A♭` in the next, for the same black key. The letters are what
+   * give an interval its number.
+   */
+  readonly names?: Readonly<Record<number, string>>
+  /** The keys between them, counted out once it is answered. */
+  readonly between: readonly number[]
+  readonly options: readonly string[]
+  /** Which of `options` is right. */
+  readonly answer: number
+  /** Said once it is answered: `C, D, E: three letters, a 3rd`. */
+  readonly says: string
+  /** Once it is answered, what a key shows in place of its name: its count, `1`, `2`. */
+  readonly counts?: Readonly<Record<number, string>>
+  /** Said after a wrong answer, by its index: why it is not that one. */
+  readonly wrong?: Readonly<Record<number, string>>
+  /**
+   * A key beside the question, as a book's map has: each answer offered and
+   * how to find it, `['Major 3rd', '4 half steps']`.
+   */
+  readonly legend?: readonly (readonly [answer: string, size: string])[]
+  /** Shown under the question, how to find the answer: `Count the white keys…`. */
+  readonly reminder?: string
 }
 
 export interface ExerciseStep {
@@ -89,10 +163,11 @@ export interface ExerciseStep {
    */
   readonly holds?: readonly number[]
   /**
-   * Where the hand crosses into this step — the thumb under, or a finger over
-   * the thumb — for a lesson that stops to show how before it is played.
+   * A challenge that starts on this step, for a lesson played in challenges:
+   * what to play, said before it begins (`challengeAt`). It runs to the step
+   * before the next challenge, or to the end.
    */
-  readonly crossing?: StepCrossing
+  readonly challenge?: StepChallenge
   /**
    * Any key of a stretch of the keyboard answers the step, in place of exact
    * notes: "any key higher than middle C". `notes` then lists none, and a key
@@ -106,25 +181,41 @@ export interface ExerciseStep {
   readonly landmark?: number
   /**
    * Notes the app plays as the step comes up, one a beat, before it waits for
-   * the player: a question to answer by ear. Its answer is not marked on the keys.
+   * the player: a question to answer by ear. Its answer is not marked on the keys,
+   * though in Lesson mode each note lights as it plays (`StepPrompt`).
    * Steps that share one prompt (the same array) are one question, a tune
    * played back a note a step: it is played as the first of them comes up.
    */
   readonly prompt?: readonly number[]
+  /** A question with answers to choose from, in place of notes to play. */
+  readonly choice?: StepChoice
   /**
    * What the step asks, in a few words, written large on the stage of a lesson
-   * asked by ear (`asksByEar`), which has no music to draw: "Play the second
-   * note". A line break starts a new line.
+   * that has no music to draw (`asksOnStage`): "Play the second note". A line
+   * break starts a new line.
    */
   readonly ask?: string
 }
 
 /**
- * Whether every step is a question by ear: a lesson with no music to read or
- * to fall, whose stage shows what each step asks instead.
+ * Whether every step is a question, asked by ear or to be chosen: a lesson with
+ * no music to read or to fall, whose stage shows what each step asks instead.
  */
-export const asksByEar = (exercise: Exercise | null): boolean =>
-  !!exercise && exercise.steps.length > 0 && exercise.steps.every((step) => step.prompt)
+export const asksOnStage = (exercise: Exercise | null): boolean =>
+  !!exercise &&
+  exercise.steps.length > 0 &&
+  exercise.steps.every((step) => step.prompt || step.choice)
+
+/**
+ * Which way a step heard by ear asks about, where it asks only that: a second
+ * note higher or lower than its `landmark`, answered by any key of a side
+ * (High or low?). Null for any other step, a note to find included.
+ */
+export function directionAsked(step: ExerciseStep | null | undefined): 'higher' | 'lower' | null {
+  if (!step?.prompt || !step.answer || step.landmark === undefined) return null
+  if (step.answer.from === step.answer.to) return null
+  return step.answer.from > step.landmark ? 'higher' : 'lower'
+}
 
 /** How long a step lasts, in beats. */
 export const stepBeats = (step: ExerciseStep): number => step.beats ?? 1
@@ -169,11 +260,6 @@ export interface Exercise {
   readonly notes: readonly number[]
   /** Pitch class to scale degree — `1`, `2`, `♭3`. For the degrees overlay. */
   readonly pitchDegrees?: Readonly<Record<number, string>>
-  /** The two four-note groups, as pitch classes, when the scale has them. */
-  readonly tetrachordGroups?: {
-    readonly lower: readonly number[]
-    readonly upper: readonly number[]
-  }
   /**
    * The key signature the material is written in, as fifths, or null where
    * no signature fits and every accidental is printed. The live staff draws
@@ -193,16 +279,15 @@ export interface Exercise {
    */
   readonly stepsAre?: string
   /**
-   * Learn marks the whole walk on the keys: every step still to come, the one
-   * now, and every one played filled in as done — a lesson's keyboard filling
-   * up as it is played. Without it, the next few are marked and the rest wash.
-   */
-  readonly marksProgress?: boolean
-  /**
    * Practice waits for each step, as Learn does, instead of moving on at the
    * tempo: a lesson of questions, each answered when it has been heard.
    */
   readonly waits?: boolean
+  /**
+   * Background music while a run is under way, at half volume, round and
+   * round: a file in the web app's `src/assets/music/` (\`lessonMusicUrl\`).
+   */
+  readonly music?: string
   /** A word for a wrong key of a kind the lesson expects: "That's three. Look for a pair." */
   readonly wrongHints?: readonly {
     readonly pitchClasses: readonly number[]

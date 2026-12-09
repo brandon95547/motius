@@ -21,6 +21,12 @@ interface FallingState {
   markPlayed: (step: number, beat: number) => void
   /** A new run, or the music moved: nothing has been played yet from here. */
   clearPlayed: () => void
+  /**
+   * A step the music is sent to from outside the field (a challenge's dot):
+   * the field moves there and clears it.
+   */
+  sentTo: number | null
+  sendTo: (step: number) => void
 }
 
 export const useFallingStore = create<FallingState>((set) => ({
@@ -29,6 +35,8 @@ export const useFallingStore = create<FallingState>((set) => ({
   setPaused: (paused) => set({ paused }),
   markPlayed: (step, beat) => set((state) => ({ playedAt: { ...state.playedAt, [step]: beat } })),
   clearPlayed: () => set({ playedAt: {} }),
+  sentTo: null,
+  sendTo: (step) => set({ sentTo: step }),
 }))
 
 /** The beat at the keys right now. Written by the field every frame; never rendered. */

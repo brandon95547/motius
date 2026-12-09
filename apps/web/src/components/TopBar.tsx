@@ -2,12 +2,10 @@ import * as React from 'react'
 import {
   AlignEndHorizontal,
   Eye,
-  BookOpen,
   ChevronRight,
   Circle,
   CircleOff,
   Flame,
-  Gauge,
   Hand,
   Music,
   LayoutGrid,
@@ -21,7 +19,6 @@ import {
   LibraryBig,
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
-import { BarButton } from '@/ui/BarButton'
 import logoUrl from '@/assets/motius-logo.svg'
 import { ActionMenu, type MenuAction } from '@/ui/Menu'
 import { useLearningStore } from '@/state/learning-store'
@@ -39,7 +36,7 @@ import {
   openLessonAbout,
   useHasLessonAbout,
 } from '@/features/areas/Lessons'
-import { useHere } from '@/features/areas/lesson-here'
+import { useHere, useUpLesson } from '@/features/areas/lesson-here'
 import { MidiButton } from '@/components/MidiButton'
 import { showMySongs } from '@/features/songs/shelf-store'
 import { AccountMenu } from '@/components/AccountMenu'
@@ -47,6 +44,8 @@ import { loadWorkspace } from '@/components/workspace-chunk'
 import { lazyExport, OnDemand } from '@/ui/OnDemand'
 
 const GoalChip = lazyExport(() => import('@/features/progress/GoalChip'), 'GoalChip')
+// Only where there is music: a game, or a lesson that has some.
+const MusicButton = lazyExport(() => import('@/ui/MusicButton'), 'MusicButton')
 // Shown only where there is music to play, so they come with the workspace.
 const OptionsButton = lazyExport(loadWorkspace, 'OptionsButton')
 // The Songs area's own: its search reads the song catalog, which no other page needs.
@@ -64,7 +63,7 @@ const PlayControls = lazyExport(loadWorkspace, 'PlayControls')
  * On the right, how: the mode as three tabs, the tempo as a number with its
  * arrows, the metronome, then the buttons that act — Record, and Play, each
  * kind in a pill of its own. Then the tools that do not change what is being
- * practised — the view, the MIDI keyboard, This run, and the menu, which is
+ * practised — the view, the MIDI keyboard, and the menu, which is
  * also how you move between the dashboard and the areas — and, last, the
  * account: Settings, Progress and signing out.
  *
@@ -81,6 +80,8 @@ export function TopBar() {
   const onProgress = usePageStore(
     (state) => state.page === 'category' && state.category === 'progress',
   )
+  const game = useUpLesson(useHere())?.lesson.game
+  const music = useLearningStore((state) => page === 'lesson' && Boolean(state.exercise?.music))
 
   return (
     // A click on the bar's controls leaves focus where it was. They drive what
@@ -115,6 +116,12 @@ export function TopBar() {
           </React.Suspense>
         )}
 
+        {/* Background music, on and off, before the next badge. */}
+        {(game || music) && (
+          <OnDemand when>
+            <MusicButton />
+          </OnDemand>
+        )}
         {/* The next badge, where the bar has no music to play — but not on
             Progress, which shows it. */}
         {!area && !playable && !onProgress && (
@@ -336,15 +343,12 @@ function Utilities({ area, playing }: { area: string | null; playing: boolean })
   const recording = useRecordingStore((state) => state.status)
   const page = usePageStore((state) => state.page)
   const live = recording === 'recording' || recording === 'counting'
-  // An exercise's run and what it is; a song has none of its own to show; its
-  // fingers are on the keys, and its place is over the music.
-  const progress = area !== null && area !== 'songs'
   const about = useHasLessonAbout() && page === 'lesson'
   const song = useCurrentSong()
 
   /*
    * What the bar has folded away at this width, and only that. At full width
-   * This run and Record are on the bar already, and a menu repeating
+   * Record and the lesson's tools are on the bar already, and a menu repeating
    * them is a second place to look for the same thing. `menu-only-*` shows an
    * item exactly where its `bar-*` twin is hidden.
    */
@@ -383,17 +387,6 @@ function Utilities({ area, playing }: { area: string | null; playing: boolean })
           },
         ]
       : []),
-    ...(progress
-      ? [
-          {
-            id: 'this-run',
-            label: 'This run',
-            icon: <Gauge size={16} />,
-            onSelect: () => panelActions.open('session'),
-            className: 'menu-only-sm',
-          },
-        ]
-      : []),
   ].map((action, index) => (index === 0 ? { ...action, separated: true } : action))
 
   const actions: MenuAction[] = [
@@ -408,12 +401,6 @@ function Utilities({ area, playing }: { area: string | null; playing: boolean })
       checked: page === 'dashboard',
       onSelect: pageActions.openDashboard,
       separated: true,
-    },
-    {
-      id: 'fundamentals',
-      label: 'Fundamentals',
-      icon: <BookOpen size={16} />,
-      onSelect: () => panelActions.open('fundamentals'),
     },
     {
       id: 'devices',
@@ -455,15 +442,6 @@ function Utilities({ area, playing }: { area: string | null; playing: boolean })
       {!playing && <MidiButton className="bar-mid" />}
       {page === 'lesson' && <LessonsButton className="bar-sm" />}
       {page === 'lesson' && <LessonAboutButton className="bar-sm" />}
-      {progress && (
-        <BarButton
-          look="icon"
-          label="This run"
-          className="bar-sm"
-          onClick={() => panelActions.open('session')}
-          icon={<Gauge size={18} aria-hidden />}
-        />
-      )}
       <ActionMenu label="Menu" icon={<MoreVertical size={18} aria-hidden />} actions={actions} />
     </div>
   )
