@@ -445,6 +445,7 @@ const SCALES_KEYS = {
       'Whole steps: one octave lower',
       'Whole steps: one octave higher',
       'Measuring distance in half steps',
+      'Measuring distance in whole steps',
       'Sharps and flats',
     ],
     'Measuring intervals': ['Counting intervals', 'Melodic intervals', 'Harmonic intervals'],
@@ -1189,20 +1190,21 @@ describe('Piano Foundations', () => {
     await waitFor(() => expect(dialog.textContent).toContain('Right hand'))
   })
 
-  it('draws the hands in the interval lessons that are played, up to the key charts', async () => {
+  it('draws the hands in the interval lessons that are fingered', async () => {
     await open('#/scales-intervals-and-keys/intervals/hearing-direction/pitch-recognition')
     const heard = screen.getByRole('dialog', { name: 'Pitch recognition' })
     expect(heard.querySelector('.lesson-intro__remember')!.textContent).toBe(
       'Remember: The numbers on each note represent which finger to use.',
     )
     await waitFor(() => expect(heard.textContent).toContain('Right hand'))
-    cleanup()
+  })
+
+  it('offers no finger numbers on Half steps, where any finger will do', async () => {
     await open('#/scales-intervals-and-keys/intervals/half-and-whole-steps/half-steps')
     const steps = screen.getByRole('dialog', { name: 'Half steps' })
-    expect(steps.querySelector('.lesson-intro__remember')!.textContent).toBe(
-      'Remember: The numbers on each note represent which finger to use.',
-    )
-    await waitFor(() => expect(steps.textContent).toContain('Right hand'))
+    expect(steps.querySelector('.lesson-intro__remember')).toBeNull()
+    expect(steps.querySelector('.finger-chart')).toBeNull()
+    expect(within(steps).queryByRole('button', { name: /finger numbers/i })).toBeNull()
   })
 
   it('offers no finger numbers on High or low?, answered Higher or Lower', async () => {
@@ -1573,7 +1575,7 @@ describe('the categories outlined after it', () => {
     ['piano-foundations', 32],
     ['music-notation-and-reading', 53],
     ['rhythm-and-timing', 54],
-    ['scales-intervals-and-keys', 93],
+    ['scales-intervals-and-keys', 94],
     ['chords-and-harmony', 79],
     ['piano-technique', 38],
     ['musical-expression', 41],

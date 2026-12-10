@@ -139,20 +139,26 @@ describe('Half steps', () => {
   const cueOn = (name: string, from: number) =>
     lesson.steps.find((step, at) => at >= from && step.label === name)!.fingers[0]!.cue
 
-  it('is played like any lesson: one key a step, lit and falling, finger 3 of the right hand', () => {
+  it('is played like any lesson: one key a step, lit and falling, in the right hand', () => {
     for (const step of lesson.steps) {
       expect(step.notes).toHaveLength(1)
-      expect(step.fingers).toEqual([expect.objectContaining({ finger: 3, hand: 'right' })])
+      expect(step.fingers).toEqual([expect.objectContaining({ hand: 'right' })])
       expect(step.answer).toBeUndefined()
       expect(step.prompt).toBeUndefined()
     }
   })
 
-  it('walks the letters A to G a key at a time, then back down: every move a half step', () => {
+  it('names no finger: any finger will do, and nothing stops on the way', () => {
+    for (const step of lesson.steps) expect(step.fingers[0]!.finger).toBeUndefined()
+    expect(lesson.steps.some((step) => step.challenge)).toBe(false)
+    expect(lesson.fingerings).toEqual([])
+    expect(INTERVAL_ABOUT['half-steps'].how.map((line) => line.text)).toContain(
+      'Use any finger: this is about the step, not the fingering.',
+    )
+  })
+
+  it('walks C up to C a key at a time, then back down: every move a half step', () => {
     expect(lesson.steps.map((step) => step.label)).toEqual([
-      'A',
-      'A♯',
-      'B',
       'C',
       'C♯',
       'D',
@@ -161,6 +167,16 @@ describe('Half steps', () => {
       'F',
       'F♯',
       'G',
+      'G♯',
+      'A',
+      'A♯',
+      'B',
+      'C',
+      'B',
+      'A♯',
+      'A',
+      'G♯',
+      'G',
       'F♯',
       'F',
       'E',
@@ -168,21 +184,26 @@ describe('Half steps', () => {
       'D',
       'C♯',
       'C',
-      'B',
-      'A♯',
-      'A',
     ])
-    expect(keys[0]).toBe(MIDDLE_C - 3)
+    expect(keys[0]).toBe(MIDDLE_C)
+    expect(keys[12]).toBe(MIDDLE_C + 12)
     for (let at = 1; at < keys.length; at++) expect(Math.abs(keys[at]! - keys[at - 1]!)).toBe(1)
   })
 
   it('says what a half step is, where the next key is white each way, and where to turn', () => {
-    expect(cueOn('A', 0)).toContain('very next one')
-    expect(cueOn('B', 0)).toContain('No black key')
-    expect(cueOn('E', 0)).toContain('no black key')
-    expect(cueOn('G', 0)).toContain('back down')
-    expect(cueOn('F', 11)).toContain('F and E')
-    expect(cueOn('C', 11)).toContain('C and B')
+    expect(cueOn('C', 0)).toContain('very next one')
+    expect(cueOn('E', 0)).toContain('No black key')
+    expect(cueOn('B', 0)).toContain('no black key')
+    expect(cueOn('C', 1)).toContain('back down')
+    expect(cueOn('F', 13)).toContain('F and E')
+    expect(lesson.steps.at(-1)!.fingers[0]!.cue).toBeUndefined()
+  })
+
+  it('says its walk in C, with no recording until one says it', () => {
+    for (const id of ['half-steps', 'half-steps-lower', 'half-steps-higher'] as const) {
+      expect(INTERVAL_ABOUT[id].objective).toMatch(/C up to (the next C|middle C)/)
+      expect(INTERVAL_ABOUT[id]).not.toHaveProperty('narration')
+    }
   })
 })
 
@@ -206,8 +227,10 @@ describe('Half steps, an octave lower and an octave higher', () => {
         middle.steps.map((step) => step.fingers[0]!.cue),
       )
       expect(lesson.steps.every((step) => step.fingers[0]!.hand === hand)).toBe(true)
-      expect(lesson.steps.every((step) => step.fingers[0]!.finger === 3)).toBe(true)
     }
+    expect(
+      walk('half-steps-lower').steps.every((step) => step.fingers[0]!.finger === undefined),
+    ).toBe(true)
     expect(walk('half-steps-lower').title).toBe('Half steps: one octave lower')
     expect(walk('half-steps-higher').title).toBe('Half steps: one octave higher')
   })
@@ -240,8 +263,14 @@ describe('Whole steps', () => {
     ])
     expect(keys[0]).toBe(MIDDLE_C - 3)
     for (let at = 1; at < keys.length; at++) expect(Math.abs(keys[at]! - keys[at - 1]!)).toBe(2)
-    for (const step of lesson.steps)
-      expect(step.fingers).toEqual([expect.objectContaining({ finger: 3, hand: 'right' })])
+  })
+
+  it('names no finger in any of its three, and stops nowhere', () => {
+    for (const id of ['whole-steps', 'whole-steps-lower', 'whole-steps-higher'] as const) {
+      const walk = buildLessonExercise(id, { range })
+      expect(walk.steps.every((step) => step.fingers[0]!.finger === undefined)).toBe(true)
+      expect(walk.steps.some((step) => step.challenge)).toBe(false)
+    }
   })
 
   it('says what a whole step is, where the key skipped is white each way, and where to turn', () => {
@@ -262,9 +291,6 @@ describe('Whole steps', () => {
       expect(other.id).toBe(`lesson:${id}`)
       expect(other.title).toBe(title)
       expect(other.steps.map((step) => step.notes[0])).toEqual(keys.map((key) => key + by))
-      expect(other.steps.map((step) => step.fingers[0]!.cue)).toEqual(
-        lesson.steps.map((step) => step.fingers[0]!.cue),
-      )
       expect(other.steps.every((step) => step.fingers[0]!.hand === hand)).toBe(true)
     }
   })
@@ -422,6 +448,56 @@ describe('Measuring distance in half steps', () => {
     expect(INTERVAL_ABOUT['half-step-distance'].remember).toBe(
       "Don't count the key you start on. Count each move to the next key.",
     )
+  })
+})
+
+describe('Measuring distance in whole steps', () => {
+  const distance = buildLessonExercise('whole-step-distance', { range })
+  const asked = distance.steps.map((step) => step.choice!)
+
+  it('asks twelve on the stage, each answer from ½ to 6 once, never a half more than the last', () => {
+    expect(asksOnStage(distance)).toBe(true)
+    expect(asked).toHaveLength(12)
+    expect(asked[0]!.options).toEqual([
+      '½',
+      '1',
+      '1½',
+      '2',
+      '2½',
+      '3',
+      '3½',
+      '4',
+      '4½',
+      '5',
+      '5½',
+      '6',
+    ])
+    const answers = asked.map((choice) => choice.answer)
+    expect([...answers].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+    expect(answers.slice(1).every((answer, at) => answer !== answers[at]! + 1)).toBe(true)
+    expect(distance.steps[0]!.ask).toBe('How many whole steps from F to A?')
+  })
+
+  it('counts every second key, and a key left over as its half', () => {
+    // D to G: D sharp, E, F, then G, half a step past 2.
+    expect(asked[2]).toMatchObject({
+      keys: [MIDDLE_C + 2, MIDDLE_C + 7],
+      between: [MIDDLE_C + 3, MIDDLE_C + 4, MIDDLE_C + 5, MIDDLE_C + 6],
+      says: '2½ whole steps: D to G.',
+      counts: { [MIDDLE_C + 4]: '1', [MIDDLE_C + 6]: '2', [MIDDLE_C + 7]: '2½' },
+    })
+    expect(asked[3]!.says).toBe('½ whole step: B to C.')
+    expect(asked[1]!.says).toBe('1 whole step: G to A.')
+  })
+
+  it('marks only white keys, from middle C to the C above', () => {
+    for (const choice of asked) {
+      for (const note of choice.keys) {
+        expect([0, 2, 4, 5, 7, 9, 11]).toContain(note % 12)
+        expect(note).toBeGreaterThanOrEqual(MIDDLE_C)
+        expect(note).toBeLessThanOrEqual(MIDDLE_C + 12)
+      }
+    }
   })
 })
 

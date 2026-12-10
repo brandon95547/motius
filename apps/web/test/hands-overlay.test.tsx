@@ -213,7 +213,8 @@ describe('the hands over an exercise', () => {
   /** The step's notes, each with the hand and finger the exercise gives it. */
   const fingersOf = (step: number) => {
     const { notes, fingers } = learning().exercise!.steps[step]!
-    return notes.map((key, index) => ({ key, ...fingers[index]! }))
+    // A lesson that fingers every key: each has its finger.
+    return notes.map((key, index) => ({ key, ...fingers[index]!, finger: fingers[index]!.finger! }))
   }
 
   beforeEach(() => {

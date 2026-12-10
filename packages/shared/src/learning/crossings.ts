@@ -54,7 +54,8 @@ export function crossingInto(before: ExerciseStep, step: ExerciseStep): StepCros
   const now = step.fingers[0]
   const from = before.notes[0]
   const to = step.notes[0]
-  if (!was || !now || from === undefined || to === undefined || was.hand !== now.hand) return null
+  if (!was?.finger || !now?.finger || from === undefined || to === undefined) return null
+  if (was.hand !== now.hand) return null
   if (LETTER_OF[to % 12] === undefined || from === to) return null
   const hand = now.hand
   const up = to > from
@@ -74,7 +75,9 @@ export function crossingInto(before: ExerciseStep, step: ExerciseStep): StepCros
   const placeOf = (finger: number) =>
     anchor + (hand === 'right' ? finger - anchorFinger : anchorFinger - finger)
   const target = whiteIndex(to)
-  const places = [1, 2, 3].map((finger) => ({ finger, at: placeOf(finger) }))
+  // Fingers 1 to 3, and up to the one crossing over where it is the 4th: D♯ in a whole-step walk.
+  const drawn = Array.from({ length: Math.max(3, now.finger) }, (_, at) => at + 1)
+  const places = drawn.map((finger) => ({ finger, at: placeOf(finger) }))
   const low = Math.min(target, ...places.map((place) => place.at))
   const high = Math.max(target, ...places.map((place) => place.at))
 
@@ -103,9 +106,9 @@ export function crossingInWalk(steps: readonly ExerciseStep[], at: number): Step
   const before = steps[at - 1]
   const step = steps[at]
   const now = step?.fingers[0]
-  if (!before || !step || !now || step.notes[0] === undefined) return null
+  const was = before?.fingers[0]
+  if (!before || !step || !now?.finger || !was?.finger || step.notes[0] === undefined) return null
   // The shape (which way, which finger), on white keys or not.
-  const was = before.fingers[0]!
   const up = step.notes[0] > before.notes[0]!
   const rising = now.finger > was.finger
   if (was.hand !== now.hand || was.finger === now.finger) return null
@@ -117,11 +120,11 @@ export function crossingInWalk(steps: readonly ExerciseStep[], at: number): Step
   for (let back = at - 1; back >= 0; back--) {
     const earlier = steps[back]!
     const finger = earlier.fingers[0]
-    if (!finger || finger.hand !== hand) break
+    if (!finger?.finger || finger.hand !== hand) break
     if (!played.has(finger.finger)) played.set(finger.finger, placeOf(earlier.notes[0]!))
     const previous = steps[back - 1]?.fingers[0]
     const moved =
-      previous &&
+      previous?.finger &&
       previous.hand === hand &&
       previous.finger !== finger.finger &&
       (earlier.notes[0]! > steps[back - 1]!.notes[0]! === (hand === 'right')) !==
@@ -135,7 +138,9 @@ export function crossingInWalk(steps: readonly ExerciseStep[], at: number): Step
   const [anchorFinger, anchor] = Number.isInteger(place)
     ? [nearest, place]
     : [nearest - 1, side > 0 ? Math.floor(place) : Math.ceil(place)]
-  const places = [1, 2, 3].map((finger) => ({
+  // Fingers 1 to 3, and up to the one crossing over where it is the 4th: D♯ in a whole-step walk.
+  const drawn = Array.from({ length: Math.max(3, now.finger) }, (_, at) => at + 1)
+  const places = drawn.map((finger) => ({
     finger,
     at: played.get(finger) ?? anchor + side * (finger - anchorFinger),
   }))

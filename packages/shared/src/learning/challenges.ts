@@ -1,6 +1,12 @@
 import { isBlackKey } from '../midi/notes.js'
 import type { Hand } from '../music/fingering.js'
-import { crossingInto, letterAt, whiteIndex, type StepCrossing } from './crossings.js'
+import {
+  crossingInto,
+  crossingInWalk,
+  letterAt,
+  whiteIndex,
+  type StepCrossing,
+} from './crossings.js'
 import type { ChallengeDrawing, Exercise, ExerciseStep, StepChallenge } from './exercise.js'
 
 /*
@@ -89,7 +95,7 @@ export function spelledDrawing(
 function thumbOver(step: ExerciseStep): readonly [number, number] | null {
   const finger = step.fingers[0]
   const note = step.notes[0]
-  if (!finger || note === undefined) return null
+  if (!finger?.finger || note === undefined) return null
   const near = finger.finger - 1
   const far = finger.finger === 5 ? 7 : near
   const side = finger.hand === 'right' ? -1 : 1
@@ -205,5 +211,43 @@ export function walkChallenges(
   return steps.map((step, at) => {
     const challenge = challenges.get(at)
     return challenge ? { ...step, challenge } : step
+  })
+}
+
+/**
+ * A challenge at every crossing of a walk, drawn from where the fingers last
+ * played and said without naming a key: the letters played up to the next
+ * crossing, and its tags. A step with a challenge of its own keeps it.
+ */
+export function crossingChallenges(
+  steps: readonly ExerciseStep[],
+  title: string,
+  tags: readonly string[],
+): ExerciseStep[] {
+  const crossings = steps.map((_, at) => crossingInWalk(steps, at))
+  const at = crossings.flatMap((crossing, index) => (crossing ? [index] : []))
+  return steps.map((step, index) => {
+    const crossing = crossings[index]
+    if (!crossing || step.challenge) return step
+    const next = at.find((later) => later > index) ?? steps.length
+    const letters = steps.slice(index, next).map((each) => each.label)
+    const kind = crossing.kind === 'thumb-under' ? 'Thumb under' : 'Finger over'
+    return {
+      ...step,
+      challenge: {
+        title,
+        tags: [...tags, kind],
+        drawings: [
+          {
+            label: `Play ${letters.join(', ')}`,
+            hand: crossing.hand,
+            keys: [],
+            played: [],
+            crossing,
+          },
+        ],
+        ...CROSSING_SAID[crossing.kind],
+      },
+    }
   })
 }

@@ -316,6 +316,7 @@ export const CATEGORIES: readonly Category[] = [
               { label: 'Whole steps: one octave lower', exercise: 'whole-steps-lower' },
               { label: 'Whole steps: one octave higher', exercise: 'whole-steps-higher' },
               { label: 'Measuring distance in half steps', exercise: 'half-step-distance' },
+              { label: 'Measuring distance in whole steps', exercise: 'whole-step-distance' },
               // Before Augmented and diminished intervals spells its keys F♯ and G♭ (the user, 2026-12-07).
               { label: 'Sharps and flats', exercise: 'sharps-and-flats' },
             ],

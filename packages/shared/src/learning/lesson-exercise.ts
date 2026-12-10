@@ -68,6 +68,7 @@ export const LESSON_SECTIONS = {
     'whole-steps-lower',
     'whole-steps-higher',
     'half-step-distance',
+    'whole-step-distance',
     'sharps-and-flats',
     'counting-intervals',
     'melodic-intervals',

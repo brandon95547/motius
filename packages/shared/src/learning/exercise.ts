@@ -19,8 +19,12 @@ import type { StepCrossing } from './crossings.js'
 export type ExerciseKind = 'exercise'
 
 export interface StepFinger {
-  /** 1 is the thumb, 5 the little finger. A recommendation — see fingering.ts. */
-  readonly finger: number
+  /**
+   * 1 is the thumb, 5 the little finger. A recommendation — see fingering.ts.
+   * Left out where any finger will do: a walk about the step, not the hand
+   * (Half steps and Whole steps, the user, 2026-12-10).
+   */
+  readonly finger?: number
   readonly hand: Hand
   /**
    * This hand's movement on this note — "Thumb under". Kept beside the finger

@@ -3,13 +3,12 @@ import { scaleFingering, type Hand } from '../music/fingering.js'
 import type { FingeringSystemId } from '../music/fingering-system.js'
 import { findScaleType, octaveNotes, spellScale } from '../music/scales.js'
 import {
-  CROSSING_SAID,
+  crossingChallenges,
   keysDrawing,
   spelledDrawing,
   walkChallenges,
   type StartWords,
 } from './challenges.js'
-import { crossingInWalk } from './crossings.js'
 import type { Exercise, ExerciseStep } from './exercise.js'
 import type { LessonAbout } from './lesson-exercise.js'
 import { MIDDLE_C } from './lesson-keys.js'
@@ -161,7 +160,7 @@ const FORMULA_SCALES: readonly ScaleUp[] = [
 function stepCue(before: ExerciseStep | undefined, step: ExerciseStep): string | undefined {
   if (!before) return undefined
   const size = step.notes[0]! - before.notes[0]! === 1 ? 'Half step' : 'Whole step'
-  const tucked = step.fingers[0]!.finger === 1 && before.fingers[0]!.finger > 1
+  const tucked = step.fingers[0]!.finger === 1 && (before.fingers[0]!.finger ?? 0) > 1
   return tucked ? `${size}, thumb under` : size
 }
 
@@ -190,37 +189,20 @@ function scalesUp(
       const cue = stepCue(scale[at - 1], step)
       return cue ? { ...step, fingers: [{ ...step.fingers[0]!, cue }] } : step
     })
-    const crossings = cued.map((_, at) => crossingInWalk(cued, at))
-    const unders = crossings.flatMap((crossing, at) => (crossing ? [at] : []))
-    return cued.map((step, at) => {
-      if (at === 0 && challenge) {
-        const drawing = spelledDrawing(
-          notes.map((note, index) => ({ note, name: names[index]! })),
-          'right',
-          `${tonic} major: whole, whole, half, whole, whole, whole, half`,
-          0,
-        )
-        return {
-          ...step,
-          challenge: { title: 'Scale challenge', ...challenge, drawings: [drawing] },
-        }
+    const first = cued[0]!
+    if (challenge) {
+      const drawing = spelledDrawing(
+        notes.map((note, index) => ({ note, name: names[index]! })),
+        'right',
+        `${tonic} major: whole, whole, half, whole, whole, whole, half`,
+        0,
+      )
+      cued[0] = {
+        ...first,
+        challenge: { title: 'Scale challenge', ...challenge, drawings: [drawing] },
       }
-      const crossing = crossings[at]
-      if (!crossing) return step
-      const next = unders.find((under) => under > at) ?? cued.length
-      const letters = cued.slice(at, next).map((each) => each.label)
-      return {
-        ...step,
-        challenge: {
-          title: 'Scale challenge',
-          tags: [`${tonic} major`, 'Thumb under'],
-          drawings: [
-            { label: `Play ${letters.join(', ')}`, hand: 'right', keys: [], played: [], crossing },
-          ],
-          ...CROSSING_SAID[crossing.kind],
-        },
-      }
-    })
+    }
+    return crossingChallenges(cued, 'Scale challenge', [`${tonic} major`])
   })
 }
 

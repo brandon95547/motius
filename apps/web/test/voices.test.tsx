@@ -54,7 +54,8 @@ describe('the Voices tab', () => {
     await screen.findByRole('heading', { name: /^Guide/ })
     expect(screen.getAllByRole('button', { name: /^Play / })).toHaveLength(RECORDINGS.length)
 
-    const field = screen.getByRole('textbox', { name: /What it says/ })
+    // The guide's comes first: any other without words is a recording no lesson says.
+    const field = screen.getAllByRole('textbox', { name: /What it says/ })[0]!
     fireEvent.change(field, { target: { value: 'Take notice of the hand.' } })
     fireEvent.blur(field)
     await waitFor(() =>

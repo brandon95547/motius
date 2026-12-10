@@ -11,8 +11,9 @@ const FingerChart = lazyExport(() => import('@/ui/FingerChart'), 'FingerChart')
 
 /**
  * Whether the lesson up is played with numbered fingers. A lesson answered by
- * choosing (one of options, or Higher or Lower) has nothing to play, and one
- * with a chart of names nothing to finger.
+ * choosing (one of options, or Higher or Lower) has nothing to play, one with
+ * a chart of names nothing to finger, and one whose keys name no finger (Half
+ * steps, any finger will do) no numbers to explain.
  */
 export function useFingered() {
   const here = useHere()
@@ -20,9 +21,16 @@ export function useFingered() {
     const first = state.exercise?.steps[0]
     return Boolean(first?.choice) || directionAsked(first) !== null
   })
+  const numbered = useLearningStore(
+    (state) =>
+      state.exercise?.steps.some((step) =>
+        step.fingers.some((each) => each.finger !== undefined),
+      ) ?? false,
+  )
   const id = here?.lessons[here.index]?.lesson.exercise
   const about = id ? lessonAbout(id) : null
-  return about !== null && !about.keyChart && !chooses
+  // A chart the lesson asks for shows whatever its keys say: Pitch recognition's C position.
+  return about !== null && !about.keyChart && !chooses && (about.fingerChart === true || numbered)
 }
 
 /**

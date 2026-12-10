@@ -4,6 +4,7 @@ import type { Exercise, ExerciseStep } from './exercise.js'
 import type { LessonAbout, LessonBuilder } from './lesson-exercise.js'
 import { countingIntervals, INTERVAL_KEY } from './counting-intervals.js'
 import { halfStepDistance } from './half-step-distance.js'
+import { wholeStepDistance } from './whole-step-distance.js'
 import { augmentedDiminished, INTRODUCED as AUGMENTED_INTRODUCED } from './augmented-diminished.js'
 import { sharpsAndFlats, INTRODUCED as SHARPS_INTRODUCED } from './sharps-and-flats.js'
 import { MAJOR_SCALE_ABOUT, MAJOR_SCALE_LESSONS } from './major-scale-lessons.js'
@@ -157,11 +158,6 @@ const SHARP_NAMES: Readonly<Record<number, string>> = {
 }
 const nameOf = (note: number) => SHARP_NAMES[note % 12]!
 
-/** The A below middle C, where the first walk through the letters starts. */
-const LOW_A = MIDDLE_C - 3
-/** The G above middle C, where it turns. */
-const HIGH_G = MIDDLE_C + 7
-
 /** What a walk says on the way, by pitch class: going up, and coming back down. */
 interface Cues {
   up: Readonly<Record<number, string>>
@@ -170,18 +166,18 @@ interface Cues {
 
 /**
  * The half steps' cues: what a half step is, the two places where the next key
- * is white (every source: B to C and E to F), and where to turn.
+ * is white (every source: E to F and B to C), and where to turn, from C up to
+ * C (the user, 2026-12-10).
  */
 const HALF_STEP_CUES: Cues = {
   up: {
-    9: 'Each key is the very next one: a half step',
-    11: 'No black key here: the next key is white',
-    4: 'The other place with no black key between',
+    0: 'Each key is the very next one: a half step',
+    4: 'No black key here: the next key is white',
+    11: 'The other place with no black key between',
   },
   down: {
-    7: 'Now back down, a half step at a time',
+    0: 'Now back down: no black key between C and B',
     5: 'No black key between F and E',
-    0: 'None between C and B either',
   },
 }
 
@@ -207,46 +203,57 @@ type Octave = -1 | 0 | 1
 const OCTAVE_TITLES = { 0: '', [-1]: ': one octave lower', 1: ': one octave higher' }
 const OCTAVE_IDS = { 0: '', [-1]: '-lower', 1: '-higher' }
 
-/** A walk by one size of step: its lesson's name, how many keys a step moves, and what it says. */
+/**
+ * A walk by one size of step: its lesson's name, how many keys a step moves,
+ * where it starts and turns around middle C, and what it says.
+ */
 interface Walk {
   id: 'half-steps' | 'whole-steps'
   title: string
   subtitle: string
   keys: 1 | 2
+  from: number
+  to: number
   value: string
   cues: Cues
 }
+/** In C (the user, 2026-12-10): middle C up to the C above, every key. */
 const HALF_STEPS: Walk = {
   id: 'half-steps',
   title: 'Half steps',
   subtitle: 'The very next key, black or white',
   keys: 1,
-  value: 'A to G and back, every key',
+  from: MIDDLE_C,
+  to: MIDDLE_C + 12,
+  value: 'C to C and back, every key',
   cues: HALF_STEP_CUES,
 }
+/** The A below middle C up to the G above: a whole step from A lands on G. */
 const WHOLE_STEPS: Walk = {
   id: 'whole-steps',
   title: 'Whole steps',
   subtitle: 'Skip one key, black or white',
   keys: 2,
+  from: MIDDLE_C - 3,
+  to: MIDDLE_C + 7,
   value: 'A to G and back, every other key',
   cues: WHOLE_STEP_CUES,
 }
 
 /**
- * A walk through the letters A to G and back down, a half step or a whole step
- * at a time: every move the same size, and the places where the keyboard's
- * pattern changes come up each way. A whole step from A lands on G as a half
- * step does (A, B, C♯, D♯, F, G). Practice is the same walk without the
- * guidance. Then the same an octave lower, in the left hand, which plays below
- * middle C, and an octave higher. A key the keyboard does not have is left out.
+ * A walk up and back down, a half step at a time from C to C, or a whole step
+ * at a time from A to G (A, B, C♯, D♯, F, G): every move the same size, and
+ * the places where the keyboard's pattern changes come up each way. Practice
+ * is the same walk without the guidance. Then the same an octave lower, in the
+ * left hand, which plays below middle C, and an octave higher. A key the
+ * keyboard does not have is left out.
  *
- * One finger for every key, on purpose (the user, 2026-11-26): this is no scale
- * to be fingered as one, only the step, and one finger says so.
+ * No finger numbers (the user, 2026-12-10): the walk is about the step, not
+ * the hand, so any finger will do; each key names only its hand.
  */
 function stepWalk(range: NoteRange, walk: Walk, octave: Octave): Exercise {
-  const low = LOW_A + 12 * octave
-  const high = HIGH_G + 12 * octave
+  const low = walk.from + 12 * octave
+  const high = walk.to + 12 * octave
   const hand: Hand = octave < 0 ? 'left' : 'right'
   const { up, down } = walk.cues
   const steps: ExerciseStep[] = []
@@ -255,13 +262,15 @@ function stepWalk(range: NoteRange, walk: Walk, octave: Octave): Exercise {
     steps.push({
       id: `${note}-${steps.length}`,
       notes: [note],
-      fingers: [{ finger: 3, hand, ...(cue && { cue }) }],
+      fingers: [{ hand, ...(cue && { cue }) }],
       label: nameOf(note),
     })
   }
   for (let note = low; note <= high; note += walk.keys)
     play(note, (note === high ? down : up)[note % 12])
-  for (let note = high - walk.keys; note >= low; note -= walk.keys) play(note, down[note % 12])
+  // The last key ends the walk: a C that turned it at the top says nothing at the bottom.
+  for (let note = high - walk.keys; note >= low; note -= walk.keys)
+    play(note, note === low ? undefined : down[note % 12])
   const played = steps.flatMap((step) => step.notes)
   return {
     id: `lesson:${walk.id}${OCTAVE_IDS[octave]}`,
@@ -275,7 +284,7 @@ function stepWalk(range: NoteRange, walk: Walk, octave: Octave): Exercise {
     notes: played,
     keyFifths: null,
     facts: [{ label: 'Walk', value: walk.value }],
-    fingerings: [{ hand, fingers: [3], source: 'derived', perStep: 1 }],
+    fingerings: [],
     defaultBpm: 72,
   }
 }
@@ -290,6 +299,7 @@ export const INTERVAL_LESSONS = {
   'whole-steps-lower': (range) => stepWalk(range, WHOLE_STEPS, -1),
   'whole-steps-higher': (range) => stepWalk(range, WHOLE_STEPS, 1),
   'half-step-distance': (range) => halfStepDistance(range),
+  'whole-step-distance': (range) => wholeStepDistance(range),
   'sharps-and-flats': (range) => sharpsAndFlats(range),
   'counting-intervals': (range) => countingIntervals(range),
   'melodic-intervals': (range) => melodicIntervals(range),
@@ -344,43 +354,38 @@ export const INTERVAL_ABOUT = {
   },
   'half-steps': {
     objective:
-      'A half step is the very next key, black or white. Walk from A up to G one key at a time, then back down.',
-    narration: 'half-steps.mp3',
+      'A half step is the very next key, black or white. Walk from middle C up to the next C one key at a time, then back down.',
+    // Its recording said A to G: none until the user records the C walk (2026-12-10).
     how: [
       {
         who: 'Right hand',
-        text: 'Finger 3 on each key, from the A below middle C up to G, then back down.',
+        text: 'Every key from middle C up to the next C, then back down.',
       },
+      { text: 'Use any finger: this is about the step, not the fingering.' },
       { text: 'Each key is the very next one: no key is skipped.' },
     ],
-    remember: FINGERS_REMINDER,
-    fingerChart: true,
   },
   'half-steps-lower': {
     objective:
-      'The same half steps, one octave lower, with your left hand. Walk from A up to G one key at a time, then back down.',
-    narration: 'half-steps-lower.mp3',
+      'The same half steps, one octave lower, with your left hand. Walk from C up to middle C one key at a time, then back down.',
     how: [
       {
         who: 'Left hand',
-        text: 'Finger 3 on each key, from A up to G below middle C, then back down.',
+        text: 'Every key from the C below middle C up to middle C, then back down.',
       },
+      { text: 'Use any finger: this is about the step, not the fingering.' },
     ],
-    remember: FINGERS_REMINDER,
-    fingerChart: true,
   },
   'half-steps-higher': {
     objective:
-      'The same half steps, one octave higher, with your right hand. Walk from A up to G one key at a time, then back down.',
-    narration: 'half-steps-higher.mp3',
+      'The same half steps, one octave higher, with your right hand. Walk from C up to the next C one key at a time, then back down.',
     how: [
       {
         who: 'Right hand',
-        text: 'Finger 3 on each key, from the A above middle C up to G, then back down.',
+        text: 'Every key from the C above middle C up to the next C, then back down.',
       },
+      { text: 'Use any finger: this is about the step, not the fingering.' },
     ],
-    remember: FINGERS_REMINDER,
-    fingerChart: true,
   },
   'whole-steps': {
     objective:
@@ -389,12 +394,11 @@ export const INTERVAL_ABOUT = {
     how: [
       {
         who: 'Right hand',
-        text: 'Finger 3 on every other key, from the A below middle C up to G, then back down.',
+        text: 'Every other key from the A below middle C up to G, then back down.',
       },
+      { text: 'Use any finger: this is about the step, not the fingering.' },
       { text: 'Each move skips exactly one key.' },
     ],
-    remember: FINGERS_REMINDER,
-    fingerChart: true,
   },
   'whole-steps-lower': {
     objective:
@@ -403,11 +407,10 @@ export const INTERVAL_ABOUT = {
     how: [
       {
         who: 'Left hand',
-        text: 'Finger 3 on every other key, from A up to G below middle C, then back down.',
+        text: 'Every other key from A up to G below middle C, then back down.',
       },
+      { text: 'Use any finger: this is about the step, not the fingering.' },
     ],
-    remember: FINGERS_REMINDER,
-    fingerChart: true,
   },
   'whole-steps-higher': {
     objective:
@@ -416,11 +419,10 @@ export const INTERVAL_ABOUT = {
     how: [
       {
         who: 'Right hand',
-        text: 'Finger 3 on every other key, from the A above middle C up to G, then back down.',
+        text: 'Every other key from the A above middle C up to G, then back down.',
       },
+      { text: 'Use any finger: this is about the step, not the fingering.' },
     ],
-    remember: FINGERS_REMINDER,
-    fingerChart: true,
   },
   'interval-qualities': {
     // The user's chosen words (2026-11-30, Option B; major and minor said
@@ -470,6 +472,16 @@ export const INTERVAL_ABOUT = {
       { text: 'There is nothing to play.' },
     ],
     remember: "Don't count the key you start on. Count each move to the next key.",
+  },
+  'whole-step-distance': {
+    // Claude's draft, approved by the user (2026-12-10); not yet recorded.
+    objective:
+      'A whole step is two half steps: it skips one key, black or white. To measure in whole steps, count every second key after the first. C to E is two whole steps. When one key is left over, add a half: C to F is two and a half.',
+    how: [
+      { text: 'Two keys are marked. Choose how many whole steps apart they are.' },
+      { text: 'There is nothing to play.' },
+    ],
+    remember: 'Count every second key. A key left over is half a step.',
   },
   'counting-intervals': {
     objective:
