@@ -37,12 +37,12 @@ describe('two-black-key groups, played as a lesson', () => {
     expect(roles()).toEqual(['target', 'upcoming', 'upcoming', 'upcoming', 'upcoming'])
   })
 
-  it('leaves a group played in the quiet wash, not filled in', () => {
+  it('keeps a group played lit in the same shade, not filled in', () => {
     act(() => {
       learning().start()
       for (const note of learning().exercise!.steps[0]!.notes) learning().noteOn(note)
     })
-    expect(roles()).toEqual(['scale', 'target', 'upcoming', 'upcoming', 'upcoming'])
+    expect(roles()).toEqual(['upcoming', 'target', 'upcoming', 'upcoming', 'upcoming'])
   })
 
   it('says a group of three is three, and says nothing for a white key', () => {
@@ -58,13 +58,15 @@ describe('two-black-key groups, played as a lesson', () => {
     expect(screen.queryByText("That's three. Look for a pair.")).toBeNull()
   })
 
-  it('marks only the next few in a longer lesson, the rest a wash', () => {
+  it('lights every key of a longer lesson at once, in one shade', () => {
     act(() => learning().setLesson('notes-a-through-g'))
-    expect(roles().slice(0, 8)).toEqual(['target', ...Array<string>(6).fill('upcoming'), 'scale'])
+    const all = roles()
+    expect(all[0]).toBe('target')
+    expect(all.slice(1).every((role) => role === 'upcoming')).toBe(true)
     act(() => {
       learning().start()
       for (const note of learning().exercise!.steps[0]!.notes) learning().noteOn(note)
     })
-    expect(roles()[0]).toBe('scale')
+    expect(roles()[0]).toBe('upcoming')
   })
 })

@@ -9,9 +9,6 @@ import {
 } from '@motius/shared'
 import type { KeyAnnotation } from './learning-types'
 
-/** How many notes ahead carry a finger badge in Learn mode. */
-const LOOKAHEAD = 6
-
 export function buildAnnotations(
   exercise: Exercise | null,
   mode: LearningMode,
@@ -76,13 +73,12 @@ export function buildAnnotations(
       const existing = annotations[note]
       // A note played twice in a scale keeps the annotation of its earliest
       // remaining occurrence, which is the one the player is heading for.
-      if (existing && existing.role !== 'scale') return
+      if (existing && existing.role !== 'upcoming') return
       annotations[note] = {
-        // Notes already played keep the quiet wash and lose their badge. The
-        // shape of the scale stays on the keyboard — a keybed that empties out
-        // behind you takes away the very thing you are learning to see.
-        role:
-          ahead < 0 ? 'scale' : ahead === 0 ? 'target' : ahead <= LOOKAHEAD ? 'upcoming' : 'scale',
+        // Every key the exercise plays is lit in one shade, all at once, played
+        // or still to come; the key to play now stands out from them (the
+        // user, 2026-12-10). Played notes lose their badge.
+        role: ahead === 0 ? 'target' : 'upcoming',
         finger: ahead < 0 ? undefined : step.fingers[i]?.finger,
         hand: step.fingers[i]?.hand,
         // The finger's own cue, not the step's: with both hands on a step only

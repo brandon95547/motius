@@ -205,15 +205,15 @@
   --c-hand-tip: var(--c-key-label-pressed);
 
   /* --- Key washes ----------------------------------------------------------
-     The tints a key wears for what it means. Channels rather than colours,
-     because each role sets its own strength — `rgb(var(--c-wash-white) / 0.13)`
-     — and the black keys take a lighter violet so a wash still reads on a
-     near-black face. */
-  --c-wash-white: 112 111 211;
-  --c-wash-black: 150 149 240;
-  /* The scale a question is in, light blue in every theme. */
-  --c-wash-key-white: 82 154 255;
-  --c-wash-key-black: 133 185 255;
+     The tints a key wears for what it means: a lesson's keys, those counted, a
+     question's scale. Channels rather than colours, because each role sets its
+     own strength — `rgb(var(--c-wash-white) / 0.7)`. A lesson's keys land on
+     #add4f3 itself (the user, 2026-12-10), the same in every theme; the black
+     keys take it more faintly so it still reads as a tint on a near-black face. */
+  --c-wash-white: 173 212 243;
+  --c-wash-black: 173 212 243;
+  /* The glow at the foot of the stage, in the theme's own tint. */
+  --c-stage-glow: 112 111 211;
 
   /* --- Paper's shadows -------------------------------------------------- */
   --shadow-staff-card: 0 1px 2px rgb(0 0 0 / 0.1), 0 6px 16px -8px rgb(0 0 0 / 0.3);
@@ -348,8 +348,7 @@
   /* The ink, a little more of it on this grey stage (4.2:1). */
   --c-stage-say: rgb(21 23 27 / 0.6);
   --c-stage-say-large: rgb(21 23 27 / 0.51);
-  --c-wash-white: 216 255 116;
-  --c-wash-black: 226 255 149;
+  --c-stage-glow: 216 255 116;
   /* The C that names its octave is written in the accent, and lime on an
      ivory key cannot be read: here it is the lime's deep olive (6.2:1). */
   --c-key-label-anchor: #4a6600;
@@ -417,9 +416,7 @@
   --ds-accent-text: #aacdfe;
   --ds-focus-ring: #82b7ff;
   --ds-layer-selected: rgb(130 183 255 / 0.16);
-  /* A tint has to show on a light key, so the white keys' is a deeper blue. */
-  --c-wash-white: 68 134 222;
-  --c-wash-black: 130 183 255;
+  --c-stage-glow: 68 134 222;
   --c-key-label-pressed: rgb(0 0 0 / 0.85);
   /* 4.9:1 on the key: the lit blue's dark step is too pale to read there. */
   --c-key-label-anchor: #2b5fb5;

@@ -55,8 +55,9 @@ describe('learn mode', () => {
     store().noteOn(first!)
 
     expect(roleOf(second!)).toBe('target')
-    // The scale does not empty out behind you — the shape stays visible.
-    expect(roleOf(first!)).toBe('scale')
+    // The scale does not empty out behind you: played keys stay lit, in the
+    // same shade as those to come.
+    expect(roleOf(first!)).toBe('upcoming')
     expect(store().annotations[first!]?.finger).toBeUndefined()
   })
 
