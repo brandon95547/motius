@@ -1,6 +1,12 @@
 import type { NoteRange } from '../domain/device-schemas.js'
 import { keysDrawing } from './challenges.js'
-import { choiceLesson, halfSteps, halfStepsCounted, question } from './choice-lessons.js'
+import {
+  choiceLesson,
+  halfSteps,
+  halfStepsCounted,
+  majorScale,
+  question,
+} from './choice-lessons.js'
 import type { Exercise, ExerciseStep, StepChallenge } from './exercise.js'
 import { key } from './interval-challenges.js'
 import { countedOut, INTERVAL_NAMES, LETTER_OF, whiteKeysBetween } from './lesson-keys.js'
@@ -246,6 +252,8 @@ export function intervalQualities(range: NoteRange): Exercise {
       const step = question(steps.length, 'What interval is this?', {
         keys: [from, to],
         between,
+        // Every key here is white: C major, lit (the user, 2026-12-09).
+        scale: majorScale(0),
         options: challenge.answers,
         answer: challenge.answers.indexOf(right),
         // The 4th, 5th and octave in whole steps, as everywhere they are named (the user, 2026-12-01).

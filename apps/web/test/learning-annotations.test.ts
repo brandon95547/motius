@@ -43,9 +43,21 @@ describe('a question that spells its keys', () => {
     const spelled = lessonExercise('augmented-diminished')!
     const at = spelled.steps.findIndex((step) => step.choice?.names?.[68] === 'G♯')
     const begun = sessionReducer(IDLE_SESSION, { type: 'start', at: 0 }, spelled)
-    expect(buildAnnotations(spelled, 'learn', begun, at)).toEqual({
-      [C]: { role: 'target', label: 'C' },
-      [C + 8]: { role: 'target', label: 'G♯' },
-    })
+    const annotations = buildAnnotations(spelled, 'learn', begun, at)
+    expect(annotations[C]).toEqual({ role: 'target', label: 'C' })
+    expect(annotations[C + 8]).toEqual({ role: 'target', label: 'G♯' })
+  })
+
+  it('lights the scale it is in on every octave, and not a note raised on its way', async () => {
+    await loadLessons('augmented-diminished')
+    const spelled = lessonExercise('augmented-diminished')!
+    const at = spelled.steps.findIndex((step) => step.choice?.names?.[68] === 'G♯')
+    const begun = sessionReducer(IDLE_SESSION, { type: 'start', at: 0 }, spelled)
+    const annotations = buildAnnotations(spelled, 'learn', begun, at)
+    // C major: D and B in two octaves lit, G♯ in neither but the one asked.
+    for (const note of [C + 2, C + 11, C - 10, C + 14])
+      expect(annotations[note]).toEqual({ role: 'key' })
+    expect(annotations[C - 4]).toBeUndefined()
+    expect(annotations[C + 6]).toBeUndefined()
   })
 })

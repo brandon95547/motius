@@ -1,6 +1,6 @@
 import type { NoteRange } from '../domain/device-schemas.js'
 import { spelledDrawing } from './challenges.js'
-import { choiceLesson, halfStepsCounted, question } from './choice-lessons.js'
+import { choiceLesson, halfStepsCounted, majorScale, question } from './choice-lessons.js'
 import { whiteIndex } from './crossings.js'
 import type { Exercise, ExerciseStep, StepChallenge } from './exercise.js'
 import { key } from './interval-challenges.js'
@@ -125,14 +125,26 @@ export const p = (from: string, fromOctave: number, to: string, toOctave: number
   spelled(to, toOctave),
 ]
 
-/** A question's two keys, and the key the music is in, where the key decides their names. */
+/** The keys the lessons play in, by their tonic's pitch class. */
+const TONICS = { 'C major': 0, 'G major': 7, 'D-flat major': 1 } as const
+type Key = keyof typeof TONICS
+
+/** A question's two keys, and the key the music is in: C major where none is given. */
 interface Asked {
   readonly pair: Pair
-  readonly key?: string
+  readonly key?: Key
 }
 
-export const inKey = (key: string, ...pairs: Pair[]): Asked[] =>
-  pairs.map((pair) => ({ pair, key }))
+/**
+ * Whether a question says its key: only where the key decides between an
+ * augmented 4th and a diminished 5th, on a black key, F♯ in G major or G♭ in
+ * D-flat major (the user, 2026-12-09). Elsewhere the lit scale shows it.
+ */
+const saysKey = ([from, to]: Pair, [quality, name]: Quality) =>
+  ((quality === 'augmented' && name === '4th') || (quality === 'diminished' && name === '5th')) &&
+  (from.name.length > 1 || to.name.length > 1)
+
+export const inKey = (key: Key, ...pairs: Pair[]): Asked[] => pairs.map((pair) => ({ pair, key }))
 export const unkeyed = (...pairs: Pair[]): Asked[] => pairs.map((pair) => ({ pair }))
 
 export const FOURTH_AND_FIFTH = answersOf(
@@ -191,12 +203,13 @@ export function qualityLesson(
       const right = titled(quality)
       const size = quality[3]
       // The keys by name in the question: the top key's letter decides a 4th from a 5th (the user, 2026-12-07).
-      // The key the music is in, where it decides the names: F♯ in G major, G♭ in D-flat major (the user, 2026-12-09).
-      const ask = `${inKey ? `In ${inKey}, what` : 'What'} interval is ${from.name} to ${to.name}?`
+      const ask = `${inKey && saysKey(pair, quality) ? `In ${inKey}, what` : 'What'} interval is ${from.name} to ${to.name}?`
       const step = question(steps.length, ask, {
         keys: size === 0 ? [from.note] : [from.note, to.note],
         names: { [from.note]: from.name, [to.note]: to.name },
         between: halfStepsCounted(from.note, to.note).between,
+        // The key's scale, lit: a note raised or lowered on its way shows outside it (the user, 2026-12-09).
+        scale: majorScale(TONICS[inKey ?? 'C major']),
         options: challenge.answers,
         answer: challenge.answers.indexOf(right),
         says: `${capital(quality[4])}: ${said(quality)}.`,

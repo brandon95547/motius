@@ -20,7 +20,7 @@ import {
  * learned, and told why it changed. Every black key here is a flat.
  *
  * It goes: the diminished 5th and augmented 4th in D-flat major, each question
- * naming its key; notes lowered on the way down, from no key; the diminished
+ * lighting its key's scale and naming the key only on G♭; notes lowered on the way down, from no key; the diminished
  * 7th, from the minor 7th; then all of them, mixed.
  */
 

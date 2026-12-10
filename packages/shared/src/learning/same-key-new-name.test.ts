@@ -45,8 +45,18 @@ describe('Same key, new name', () => {
     }
   })
 
-  it('names D-flat major in each question in it, and the answer the key gives', () => {
-    for (const step of lesson.steps.slice(0, 8)) expect(step.ask).toMatch(/^In D-flat major, /)
+  it('lights D-flat major, names it only on G♭, and gives the answer the key gives', () => {
+    for (const step of lesson.steps.slice(0, 8))
+      expect([...step.choice!.scale!].sort((a, b) => a - b)).toEqual([0, 1, 3, 5, 6, 8, 10])
+    expect(
+      lesson.steps.filter((step) => step.ask!.startsWith('In ')).map((step) => step.ask),
+    ).toEqual([
+      'In D-flat major, what interval is C to G♭?',
+      'In D-flat major, what interval is G♭ to C?',
+      'In D-flat major, what interval is C to G♭?',
+      'In D-flat major, what interval is G♭ to C?',
+    ])
+    expect(lesson.steps[3]!.ask).toBe('What interval is E♭ to A♭?')
     expect(lesson.steps[0]!.ask).toBe('In D-flat major, what interval is C to G♭?')
     expect(rightOf(0)).toBe('Diminished 5th')
     expect(rightOf(asked.indexOf(about('G♭', 'C')))).toBe('Augmented 4th')

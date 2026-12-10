@@ -25,7 +25,7 @@ import {
  * names in it. The key that names it G♭ is the next lesson's, Same key, new
  * name, which starts from this one's F♯. It goes: the augmented 4th and
  * diminished 5th on the white keys in C major, then with F♯ in G major, each
- * question naming its key; notes raised on the way up, from no key (the
+ * question lighting its key's scale and naming the key only on F♯; notes raised on the way up, from no key (the
  * augmented 5th and unison); the augmented 2nd; then all of them, mixed.
  */
 

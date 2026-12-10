@@ -211,6 +211,9 @@
      near-black face. */
   --c-wash-white: 112 111 211;
   --c-wash-black: 150 149 240;
+  /* The scale a question is in, light blue in every theme. */
+  --c-wash-key-white: 82 154 255;
+  --c-wash-key-black: 133 185 255;
 
   /* --- Paper's shadows -------------------------------------------------- */
   --shadow-staff-card: 0 1px 2px rgb(0 0 0 / 0.1), 0 6px 16px -8px rgb(0 0 0 / 0.3);

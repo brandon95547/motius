@@ -40,8 +40,11 @@ export interface Hit {
   readonly hand?: Hand
 }
 
-/** `hint`: a Training Camp game's answer, flashing before its interval lands. */
-export type KeyRole = 'scale' | 'root' | 'upcoming' | 'target' | 'wrong' | 'hint' | 'missed'
+/**
+ * `hint`: a Training Camp game's answer, flashing before its interval lands.
+ * `key`: the scale a question is in, lit faintly in light blue (`StepChoice.scale`).
+ */
+export type KeyRole = 'scale' | 'root' | 'upcoming' | 'target' | 'wrong' | 'hint' | 'missed' | 'key'
 
 export interface KeyAnnotation {
   readonly role: KeyRole

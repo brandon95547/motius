@@ -46,6 +46,10 @@ export function buildAnnotations(
       const count = answered ? choice.counts?.[note] : undefined
       return { role, label: choice.names?.[note] ?? nameFor(note), ...(count && { count }) }
     }
+    // The scale the question is in, on every octave, under its own keys.
+    if (choice.scale)
+      for (let note = PIANO_LOWEST_NOTE; note <= PIANO_HIGHEST_NOTE; note++)
+        if (choice.scale.includes(normalisePitchClass(note))) annotations[note] = { role: 'key' }
     if (answered) for (const note of choice.between) annotations[note] = mark(note, 'scale')
     for (const note of choice.keys) annotations[note] = mark(note, 'target')
     return annotations

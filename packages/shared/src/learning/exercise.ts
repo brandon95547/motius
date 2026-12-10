@@ -105,6 +105,11 @@ export interface StepChoice {
   readonly names?: Readonly<Record<number, string>>
   /** The keys between them, counted out once it is answered. */
   readonly between: readonly number[]
+  /**
+   * The scale the question is in, by pitch class (0 is C), lit faintly on every
+   * octave: a note raised or lowered on its way shows as outside it.
+   */
+  readonly scale?: readonly number[]
   readonly options: readonly string[]
   /** Which of `options` is right. */
   readonly answer: number

@@ -7,6 +7,7 @@
      upcoming       you will need this one shortly             (context)
      target         play this, now                             (the action)
      wrong          that was not it                            (the error)
+     key            the scale a question is in                 (information)
 
    The target is "now" blue — the same colour as the note it is on the staff —
    and that blue is used for nothing else on the keybed: the whole point of a
@@ -56,6 +57,19 @@
 .piano-key--black[data-role='upcoming'],
 .piano-key--black[data-role='root'] {
   --key-wash: rgb(var(--c-wash-black) / 0.4);
+}
+
+/* The scale a question is in: light blue, apart from the violet of the
+   lesson's own marks, and as quiet as the scale wash so the question's two
+   keys still lead. */
+.piano-key[data-role='key'] {
+  background-image: linear-gradient(var(--key-wash), var(--key-wash));
+}
+.piano-key--white[data-role='key'] {
+  --key-wash: rgb(var(--c-wash-key-white) / 0.3);
+}
+.piano-key--black[data-role='key'] {
+  --key-wash: rgb(var(--c-wash-key-black) / 0.45);
 }
 
 /* In a lesson, the key to play now is in the lessons' violet, whatever the

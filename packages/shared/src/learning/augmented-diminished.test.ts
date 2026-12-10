@@ -45,12 +45,25 @@ describe('Augmented and diminished intervals', () => {
     ])
   })
 
-  it('plays in C major, then G major, and says so; each question in a key names it', () => {
+  it('plays in C major, then G major, and says so; lights the scale, naming the key only on F♯', () => {
     expect(challenges[0]![1].text).toContain("We're playing in C major")
     expect(challenges[1]![1].text).toContain("Now we're playing in G major")
-    expect(lesson.steps[0]!.ask).toBe('In C major, what interval is F to B?')
-    for (const step of lesson.steps.slice(8, 16)) expect(step.ask).toMatch(/^In G major, /)
-    for (const step of lesson.steps.slice(16, 31)) expect(step.ask).toMatch(/^What interval/)
+    expect(lesson.steps[0]!.ask).toBe('What interval is F to B?')
+    expect(
+      lesson.steps.filter((step) => step.ask!.startsWith('In ')).map((step) => step.ask),
+    ).toEqual([
+      'In G major, what interval is C to F♯?',
+      'In G major, what interval is F♯ to C?',
+      'In G major, what interval is C to F♯?',
+      'In G major, what interval is F♯ to C?',
+    ])
+    const C_MAJOR = [0, 2, 4, 5, 7, 9, 11]
+    expect(lesson.steps[0]!.choice!.scale).toEqual(C_MAJOR)
+    for (const step of lesson.steps.slice(8, 16))
+      expect([...step.choice!.scale!].sort((a, b) => a - b)).toEqual([0, 2, 4, 6, 7, 9, 11])
+    // A note raised on its way up, outside the lit scale: G♯ in C major.
+    expect(lesson.steps[16]!.choice!.scale).toEqual(C_MAJOR)
+    expect(C_MAJOR).not.toContain(lesson.steps[16]!.choice!.keys[1]! % 12)
   })
 
   it('names its keys as each question spells them, so the letters give the number', () => {

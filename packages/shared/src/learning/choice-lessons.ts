@@ -1,3 +1,4 @@
+import { findScaleType, scaleOffsets } from '../music/scales.js'
 import type { Exercise, ExerciseStep, StepChoice } from './exercise.js'
 import { LETTER_OF } from './lesson-keys.js'
 
@@ -27,6 +28,10 @@ export function halfStepsCounted(
 
 /** `1 half step`, `4 half steps`. */
 export const halfSteps = (count: number) => `${count} half ${count === 1 ? 'step' : 'steps'}`
+
+/** A major scale by pitch class, from its tonic's: 7 gives G major's. A question's `scale`. */
+export const majorScale = (tonic: number): readonly number[] =>
+  scaleOffsets(findScaleType('major')!).map((offset) => (tonic + offset) % 12)
 
 /** A question by its number, not its answer: the label is read out. */
 export const question = (index: number, ask: string, choice: StepChoice): ExerciseStep => ({
