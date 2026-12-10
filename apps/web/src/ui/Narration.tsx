@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Pause, Play } from 'lucide-react'
+import { Pause, Volume2 } from 'lucide-react'
 import { recordingUrl } from '@/lib/recordings'
 import { keepShow, keptShow } from '@/state/kept-choice'
 import { IconButton } from '@/ui/Button'
@@ -22,7 +22,7 @@ export function Narration({
   folder = 'narration',
   label = 'Read the objective aloud',
   remembers = true,
-  variant = 'inverse',
+  variant = 'outlined',
 }: {
   file: string
   open: boolean
@@ -32,7 +32,7 @@ export function Narration({
   label?: string
   /** Whether playing it counts as heard, so its dialog stops reading it by itself. */
   remembers?: boolean
-  variant?: 'inverse' | 'tonal'
+  variant?: 'outlined' | 'tonal'
 }) {
   const audio = React.useRef<HTMLAudioElement | null>(null)
   // The file playing now, for the one element kept as the file changes.
@@ -84,10 +84,27 @@ export function Narration({
     return stop
   }, [open, file, play, stop])
 
+  // A speaker, in the theme's light blue: words to hear, not a track to play (the user, 2026-12-10).
+  const ink =
+    variant === 'outlined'
+      ? 'border-[var(--ds-info-border)] text-[var(--ds-info-text)] hover:border-[var(--ds-info-text)] hover:text-[var(--ds-info-text)]'
+      : ''
   return playing ? (
-    <IconButton label="Pause" icon={<Pause />} size="sm" variant={variant} onClick={pause} />
+    <IconButton
+      label="Pause"
+      icon={<Pause size={20} />}
+      variant={variant}
+      className={ink}
+      onClick={pause}
+    />
   ) : (
-    <IconButton label={label} icon={<Play />} size="sm" variant={variant} onClick={play} />
+    <IconButton
+      label={label}
+      icon={<Volume2 size={20} />}
+      variant={variant}
+      className={ink}
+      onClick={play}
+    />
   )
 }
 
