@@ -27,12 +27,9 @@ import { MIDDLE_C } from './lesson-keys.js'
  * alphabet walks are.
  *
  * Then the formula: the one pattern of whole and half steps every major scale
- * follows, played up from C, then G, which lands on F♯, then F, which lands on
- * B♭. No key has two names in it (the user, 2026-12-09): G major's black key
- * is a sharp, F major's another key, a flat.
- *
- * Then D and B♭ major: the same pattern from D (F♯ and C♯) and from B♭ (B♭
- * and E♭), played, not asked (the user, 2026-12-09).
+ * follows, played up from four keys, each named: C, G (F♯), D (F♯ and C♯)
+ * and F (B♭). One lesson, as only the key changes (the user, 2026-12-09),
+ * played, never asked, and no key named two ways.
  */
 
 const MAJOR = findScaleType('major')!
@@ -125,8 +122,9 @@ interface ScaleUp {
 }
 
 /**
- * Each scale the formula is played on: where it starts, and what its challenge
- * says. C has none: the lesson's introduction starts it (the user, 2026-12-09).
+ * Each scale the formula is played on, in four keys (the user, 2026-12-09):
+ * C, then G and D, a sharp more each, then F, a flat. Each new key is named
+ * in its challenge. C has none: the lesson's introduction starts it.
  */
 const FORMULA_SCALES: readonly ScaleUp[] = [
   { tonic: 'C', root: MIDDLE_C },
@@ -135,7 +133,15 @@ const FORMULA_SCALES: readonly ScaleUp[] = [
     root: MIDDLE_C + 7,
     challenge: {
       tags: ['G major', 'F♯'],
-      text: 'Now start on G and follow the same pattern: whole, whole, half, whole, whole, whole, half. From E, a whole step lands on the black key above F, so G major uses F♯. Then a half step brings you up to G.',
+      text: 'This is the G major scale. Start on G and follow the same pattern. From E, a whole step lands on the black key to the right of F, so G major uses F♯.',
+    },
+  },
+  {
+    tonic: 'D',
+    root: MIDDLE_C + 2,
+    challenge: {
+      tags: ['D major', 'F♯', 'C♯'],
+      text: 'This is the D major scale. Start on D and follow the same pattern. It lands on two black keys: F♯, to the right of F, and C♯, to the right of C.',
     },
   },
   {
@@ -143,25 +149,7 @@ const FORMULA_SCALES: readonly ScaleUp[] = [
     root: MIDDLE_C + 5,
     challenge: {
       tags: ['F major', 'B♭'],
-      text: 'Now start on F. Two whole steps take you F, G, A. The next step is a half step, so it lands on the black key to the left of B: F major uses B♭.',
-    },
-  },
-]
-
-/**
- * The scales lesson 16 plays (D and B♭ major): the pattern from D, which lands
- * on two sharps, and from B♭, which has two flats. Any keys would do (the
- * user, 2026-12-09); not G and F, which the formula plays, and none of their
- * black keys named another way.
- */
-const MORE_SCALES: readonly ScaleUp[] = [
-  { tonic: 'D', root: MIDDLE_C + 2 },
-  {
-    tonic: 'B♭',
-    root: MIDDLE_C - 2,
-    challenge: {
-      tags: ['B♭ major', 'B♭', 'E♭'],
-      text: 'Now start on B♭, the black key to the left of B, with finger 4. Two whole steps take you up to D. The half step after it lands on the black key to the left of E, so B♭ major uses B♭ and E♭.',
+      text: 'This is the F major scale. Start on F. Two whole steps take you F, G, A. The next step is a half step, so it lands on the black key to the left of B: F major uses B♭.',
     },
   },
 ]
@@ -269,15 +257,8 @@ export const MAJOR_SCALE_LESSONS = {
     scalesLesson(
       'major-scale-formula',
       'Major scale formula',
-      'Whole, whole, half, whole, whole, whole, half · C, G and F major',
+      'Whole, whole, half, whole, whole, whole, half · C, G, D and F major',
       scalesUp(FORMULA_SCALES, range, options.fingering),
-    ),
-  'more-major-scales': (range: NoteRange, options: { fingering?: FingeringSystemId }) =>
-    scalesLesson(
-      'more-major-scales',
-      'D and B♭ major',
-      'The pattern from D and B♭ · two black keys each',
-      scalesUp(MORE_SCALES, range, options.fingering),
     ),
 } as const
 
@@ -296,7 +277,7 @@ export const MAJOR_SCALE_ABOUT: Readonly<Record<keyof typeof MAJOR_SCALE_LESSONS
     // Brief: the first challenge says the pattern, as it is played (the user,
     // 2026-12-09).
     objective:
-      'A major scale can start on any key. Every major scale follows the same pattern of whole and half steps, shown below on C.',
+      "A major scale can start on any key. Every major scale follows the same pattern of whole and half steps, shown below on C. You'll play it from four keys: C, G, D and F.",
     drawings: [
       keysDrawing(
         octaveNotes(0, MAJOR, MIDDLE_C),
@@ -306,28 +287,7 @@ export const MAJOR_SCALE_ABOUT: Readonly<Record<keyof typeof MAJOR_SCALE_LESSONS
       ),
     ],
     how: [
-      { who: 'Right hand', text: 'Up one octave from each key in turn: C, then G, then F.' },
-      { text: 'Each step tells you whether it was a whole step or a half step.' },
-    ],
-  },
-  'more-major-scales': {
-    // Claude's draft (2026-12-09), until the user has seen it. D starts from
-    // here, as C does in the formula: no challenge repeats this.
-    objective:
-      'Follow the pattern from D and it lands on two black keys, F♯ and C♯. Play up the D major scale, shown below.',
-    drawings: [
-      spelledDrawing(
-        octaveNotes(2, MAJOR, MIDDLE_C).map((note, at) => ({
-          note,
-          name: [...spellScale(2, MAJOR, 'D').notes.map((pitch) => pitch.name), 'D'][at]!,
-        })),
-        'right',
-        'D major: whole, whole, half, whole, whole, whole, half',
-        0,
-      ),
-    ],
-    how: [
-      { who: 'Right hand', text: 'Up one octave from D, then from B♭.' },
+      { who: 'Right hand', text: 'Up one octave from each key in turn: C, then G, D and F.' },
       { text: 'Each step tells you whether it was a whole step or a half step.' },
     ],
   },

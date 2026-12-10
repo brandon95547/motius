@@ -448,7 +448,7 @@ const SCALES_KEYS = {
       'Sharps and flats',
     ],
     'Measuring intervals': ['Counting intervals', 'Melodic intervals', 'Harmonic intervals'],
-    'Major scales': ['The C major scale', 'Major scale formula', 'D and B♭ major'],
+    'Major scales': ['The C major scale', 'Major scale formula'],
     'Interval qualities': [
       'Major, minor and perfect intervals',
       'Augmented and diminished intervals',
@@ -1573,7 +1573,7 @@ describe('the categories outlined after it', () => {
     ['piano-foundations', 32],
     ['music-notation-and-reading', 53],
     ['rhythm-and-timing', 54],
-    ['scales-intervals-and-keys', 94],
+    ['scales-intervals-and-keys', 93],
     ['chords-and-harmony', 79],
     ['piano-technique', 38],
     ['musical-expression', 41],

@@ -55,46 +55,58 @@ describe('The C major scale', () => {
 
 describe('Major scale formula', () => {
   const lesson = buildLessonExercise('major-scale-formula', { range })
-  const scales = [0, 8, 16].map((at) => lesson.steps.slice(at, at + 8))
+  const scales = [0, 8, 16, 24].map((at) => lesson.steps.slice(at, at + 8))
+  const challenges = lesson.steps.flatMap((step, at) => (step.challenge ? [at] : []))
 
-  it('plays the one pattern up from C, G and F: C straight from the introduction, G and F each a challenge', () => {
+  it('plays the one pattern up from four keys: C, G, D and F', () => {
     expect(scales.map((scale) => scale.map((step) => step.label))).toEqual([
       ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'],
       ['G', 'A', 'B', 'C', 'D', 'E', 'F♯', 'G'],
+      ['D', 'E', 'F♯', 'G', 'A', 'B', 'C♯', 'D'],
       ['F', 'G', 'A', 'B♭', 'C', 'D', 'E', 'F'],
     ])
     for (const scale of scales) {
       const notes = scale.map((step) => step.notes[0]!)
       expect(notes.slice(1).map((note, at) => note - notes[at]!)).toEqual([2, 2, 1, 2, 2, 2, 1])
     }
-    // G and F each start on a challenge; every scale's thumb-under is one too.
-    expect(lesson.steps.flatMap((step, at) => (step.challenge ? [at] : []))).toEqual([
-      3, 8, 11, 16, 20,
-    ])
-    expect(lesson.steps[8]!.challenge!.text).toContain('G major uses F♯')
-    expect(lesson.steps[16]!.challenge!.text).toContain('F major uses B♭')
   })
 
-  it('draws each thumb-under and says it without naming a key, so one recording serves all', () => {
-    const unders = [3, 11, 20].map((at) => lesson.steps[at]!)
-    expect(unders.map((step) => step.label)).toEqual(['F', 'C', 'C'])
-    for (const step of unders) {
-      const { text, drawings } = step.challenge!
-      expect(text).toBe(unders[0]!.challenge!.text)
+  it('names each new key in its challenge; C starts from the introduction', () => {
+    expect(lesson.steps[0]!.challenge).toBeUndefined()
+    for (const [at, key] of [
+      [8, 'G'],
+      [16, 'D'],
+      [24, 'F'],
+    ] as const)
+      expect(lesson.steps[at]!.challenge!.text).toMatch(
+        new RegExp(`^This is the ${key} major scale\\.`),
+      )
+  })
+
+  it('stops at every thumb-under, said without naming a key, so one recording serves all', () => {
+    const unders = challenges.filter((at) => ![8, 16, 24].includes(at))
+    expect(unders.map((at) => lesson.steps[at]!.label)).toEqual(['F', 'C', 'G', 'C'])
+    for (const at of unders) {
+      const { text, narration, drawings } = lesson.steps[at]!.challenge!
+      expect(narration).toBe('thumb-under.mp3')
       expect(text).toContain('Tuck your thumb under')
       expect(text).not.toMatch(/\b[A-G][♯♭]?\b/)
       expect(drawings[0]!.crossing!.kind).toBe('thumb-under')
     }
-    // F major's comes from B♭, finger 4: the hand drawn with 1, 2 and 3 on F, G and A.
-    const fromBlack = unders[2]!.challenge!.drawings[0]!.crossing!
-    expect(fromBlack.fingers.map(({ key }) => fromBlack.keys[key])).toEqual(['F', 'G', 'A'])
-    expect(fromBlack.keys[fromBlack.to]).toBe('C')
+  })
+
+  it('draws a thumb-under from a black key: finger 3 on F♯ in D major, 4 on B♭ in F major', () => {
+    const fromFSharp = lesson.steps[19]!.challenge!.drawings[0]!.crossing!
+    expect(fromFSharp.keys).toEqual(['D', 'E', 'F', 'G'])
+    expect(fromFSharp.fingers.map(({ key }) => key)).toEqual([0, 1, 2.5])
+    expect(fromFSharp.to).toBe(3)
+    const fromBFlat = lesson.steps[28]!.challenge!.drawings[0]!.crossing!
+    expect(fromBFlat.fingers.map(({ key }) => fromBFlat.keys[key])).toEqual(['F', 'G', 'A'])
+    expect(fromBFlat.keys[fromBFlat.to]).toBe('C')
   })
 
   it('says each step on its key as it is played, and where the thumb tucks under', () => {
-    const cues = (scale: (typeof scales)[number]) =>
-      scale.slice(1).map((step) => step.fingers[0]!.cue)
-    expect(cues(scales[0]!)).toEqual([
+    expect(scales[0]!.slice(1).map((step) => step.fingers[0]!.cue)).toEqual([
       'Whole step',
       'Whole step',
       'Half step, thumb under',
@@ -103,55 +115,13 @@ describe('Major scale formula', () => {
       'Whole step',
       'Half step',
     ])
-    // F major's thumb goes under from B♭, a black key.
-    expect(scales[2]![4]!.fingers[0]!.cue).toBe('Whole step, thumb under')
+    expect(scales[3]![4]!.fingers[0]!.cue).toBe('Whole step, thumb under')
   })
 
-  it('gives no key two names: F♯ and B♭ are different keys', () => {
+  it('gives no key two names', () => {
     const names = new Map<number, Set<string>>()
     for (const step of lesson.steps)
       names.set(step.notes[0]! % 12, (names.get(step.notes[0]! % 12) ?? new Set()).add(step.label))
-    for (const each of names.values()) expect(each.size).toBe(1)
-  })
-})
-
-describe('D and B♭ major', () => {
-  const lesson = buildLessonExercise('more-major-scales', { range })
-  const at = (index: number) => lesson.steps[index]!
-  const challenges = lesson.steps.flatMap((step, index) => (step.challenge ? [index] : []))
-
-  it('plays the pattern up from D and from B♭, each key named one way', () => {
-    expect(lesson.steps.map((step) => step.label)).toEqual([
-      ...['D', 'E', 'F♯', 'G', 'A', 'B', 'C♯', 'D'],
-      ...['B♭', 'C', 'D', 'E♭', 'F', 'G', 'A', 'B♭'],
-    ])
-    for (const start of [0, 8]) {
-      const notes = lesson.steps.slice(start, start + 8).map((step) => step.notes[0]!)
-      expect(notes.slice(1).map((note, index) => note - notes[index]!)).toEqual([
-        2, 2, 1, 2, 2, 2, 1,
-      ])
-    }
-  })
-
-  it('starts D from the introduction, B♭ on its own challenge, and stops at every thumb-under', () => {
-    expect(at(0).challenge).toBeUndefined()
-    expect(at(8).challenge!.text).toContain('B♭ major uses B♭ and E♭')
-    const unders = challenges.filter((index) => index !== 8)
-    expect(unders.map((index) => at(index).label)).toEqual(['G', 'C', 'F'])
-    for (const index of unders) expect(at(index).challenge!.narration).toBe('thumb-under.mp3')
-  })
-
-  it('draws a thumb-under from a black key with finger 3 on it', () => {
-    const fromFSharp = at(3).challenge!.drawings[0]!.crossing!
-    expect(fromFSharp.keys).toEqual(['D', 'E', 'F', 'G'])
-    expect(fromFSharp.fingers).toEqual([
-      { finger: 1, key: 0 },
-      { finger: 2, key: 1 },
-      { finger: 3, key: 2.5 },
-    ])
-    expect(fromFSharp.to).toBe(3)
-    const fromEFlat = at(12).challenge!.drawings[0]!.crossing!
-    expect(fromEFlat.fingers.map(({ key }) => key)).toEqual([0, 1, 1.5])
-    expect(fromEFlat.keys[fromEFlat.to]).toBe('F')
+    for (const spelled of names.values()) expect(spelled.size).toBe(1)
   })
 })
