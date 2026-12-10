@@ -9,7 +9,7 @@ import {
   walkChallenges,
   type StartWords,
 } from './challenges.js'
-import { crossingInto } from './crossings.js'
+import { crossingInWalk } from './crossings.js'
 import type { Exercise, ExerciseStep } from './exercise.js'
 import type { LessonAbout } from './lesson-exercise.js'
 import { MIDDLE_C } from './lesson-keys.js'
@@ -29,8 +29,10 @@ import { MIDDLE_C } from './lesson-keys.js'
  * Then the formula: the one pattern of whole and half steps every major scale
  * follows, played up from C, then G, which lands on F♯, then F, which lands on
  * B♭. No key has two names in it (the user, 2026-12-09): G major's black key
- * is a sharp, F major's another key, a flat. Why F♯ and not G♭ is the next
- * lesson's, Each letter once.
+ * is a sharp, F major's another key, a flat.
+ *
+ * Then D and B♭ major: the same pattern from D (F♯ and C♯) and from B♭ (B♭
+ * and E♭), played, not asked (the user, 2026-12-09).
  */
 
 const MAJOR = findScaleType('major')!
@@ -115,15 +117,18 @@ function cMajorScale(range: NoteRange, system?: FingeringSystemId): Exercise {
 /** The pattern every major scale follows, in whole (2) and half (1) steps. */
 const PATTERN = MAJOR.steps
 
+/** A scale played up from its root, the right hand: what its challenge says, where it has one. */
+interface ScaleUp {
+  readonly tonic: string
+  readonly root: number
+  readonly challenge?: { readonly tags: string[]; readonly text: string }
+}
+
 /**
  * Each scale the formula is played on: where it starts, and what its challenge
  * says. C has none: the lesson's introduction starts it (the user, 2026-12-09).
  */
-const FORMULA_SCALES: readonly {
-  tonic: string
-  root: number
-  challenge?: { tags: string[]; text: string }
-}[] = [
+const FORMULA_SCALES: readonly ScaleUp[] = [
   { tonic: 'C', root: MIDDLE_C },
   {
     tonic: 'G',
@@ -138,7 +143,25 @@ const FORMULA_SCALES: readonly {
     root: MIDDLE_C + 5,
     challenge: {
       tags: ['F major', 'B♭'],
-      text: 'Now start on F. Two whole steps take you F, G, A. The next step is a half step, so it lands on the black key below B: F major uses B♭.',
+      text: 'Now start on F. Two whole steps take you F, G, A. The next step is a half step, so it lands on the black key to the left of B: F major uses B♭.',
+    },
+  },
+]
+
+/**
+ * The scales lesson 16 plays (D and B♭ major): the pattern from D, which lands
+ * on two sharps, and from B♭, which has two flats. Any keys would do (the
+ * user, 2026-12-09); not G and F, which the formula plays, and none of their
+ * black keys named another way.
+ */
+const MORE_SCALES: readonly ScaleUp[] = [
+  { tonic: 'D', root: MIDDLE_C + 2 },
+  {
+    tonic: 'B♭',
+    root: MIDDLE_C - 2,
+    challenge: {
+      tags: ['B♭ major', 'B♭', 'E♭'],
+      text: 'Now start on B♭, the black key to the left of B, with finger 4. Two whole steps take you up to D. The half step after it lands on the black key to the left of E, so B♭ major uses B♭ and E♭.',
     },
   },
 ]
@@ -154,9 +177,17 @@ function stepCue(before: ExerciseStep | undefined, step: ExerciseStep): string |
   return tucked ? `${size}, thumb under` : size
 }
 
-/** The major scale formula: the pattern played up from C, G and F, the right hand from each. */
-function majorScaleFormula(range: NoteRange, system?: FingeringSystemId): Exercise {
-  const steps: ExerciseStep[] = FORMULA_SCALES.flatMap(({ tonic, root, challenge }) => {
+/**
+ * Scales played up, the right hand from each root: each step said on its key,
+ * a challenge where a scale says one, and one at every thumb-under, drawn and
+ * said without naming the key.
+ */
+function scalesUp(
+  scales: readonly ScaleUp[],
+  range: NoteRange,
+  system?: FingeringSystemId,
+): ExerciseStep[] {
+  return scales.flatMap(({ tonic, root, challenge }) => {
     const { notes, names, fingers } = octaveOf(tonic, root, 'right', system)
     if (notes.some((note) => note < range.low || note > range.high)) return []
     const scale: ExerciseStep[] = notes.map((note, at) => ({
@@ -171,23 +202,25 @@ function majorScaleFormula(range: NoteRange, system?: FingeringSystemId): Exerci
       const cue = stepCue(scale[at - 1], step)
       return cue ? { ...step, fingers: [{ ...step.fingers[0]!, cue }] } : step
     })
-    const drawing = spelledDrawing(
-      notes.map((note, at) => ({ note, name: names[at]! })),
-      'right',
-      `${tonic} major: whole, whole, half, whole, whole, whole, half`,
-      0,
-    )
-    // Where the thumb tucks under, a challenge of its own, drawn and said
-    // without naming the key; up to it, the scale's own challenge.
-    const under = cued.findIndex((step, at) => at > 0 && crossingInto(cued[at - 1]!, step))
-    const crossing = under > 0 ? crossingInto(cued[under - 1]!, cued[under]!)! : null
+    const crossings = cued.map((_, at) => crossingInWalk(cued, at))
+    const unders = crossings.flatMap((crossing, at) => (crossing ? [at] : []))
     return cued.map((step, at) => {
       if (at === 0 && challenge) {
-        const scaleChallenge = { title: 'Scale challenge', ...challenge, drawings: [drawing] }
-        return { ...step, challenge: scaleChallenge }
+        const drawing = spelledDrawing(
+          notes.map((note, index) => ({ note, name: names[index]! })),
+          'right',
+          `${tonic} major: whole, whole, half, whole, whole, whole, half`,
+          0,
+        )
+        return {
+          ...step,
+          challenge: { title: 'Scale challenge', ...challenge, drawings: [drawing] },
+        }
       }
-      if (at !== under || !crossing) return step
-      const letters = cued.slice(under).map((each) => each.label)
+      const crossing = crossings[at]
+      if (!crossing) return step
+      const next = unders.find((under) => under > at) ?? cued.length
+      const letters = cued.slice(at, next).map((each) => each.label)
       return {
         ...step,
         challenge: {
@@ -201,13 +234,22 @@ function majorScaleFormula(range: NoteRange, system?: FingeringSystemId): Exerci
       }
     })
   })
+}
+
+/** A lesson of scales played up, the pattern its fact. */
+function scalesLesson(
+  id: string,
+  title: string,
+  subtitle: string,
+  steps: ExerciseStep[],
+): Exercise {
   const named = new Map(steps.map((step) => [step.notes[0]! % 12, step.label]))
   const pitchClasses = [...named.keys()].sort((a, b) => a - b)
   return {
-    id: 'lesson:major-scale-formula',
+    id: `lesson:${id}`,
     kind: 'exercise',
-    title: 'Major scale formula',
-    subtitle: 'Whole, whole, half, whole, whole, whole, half · C, G and F major',
+    title,
+    subtitle,
     steps,
     pitchClasses,
     rootPitchClass: null,
@@ -224,7 +266,19 @@ export const MAJOR_SCALE_LESSONS = {
   'c-major-scale': (range: NoteRange, options: { fingering?: FingeringSystemId }) =>
     cMajorScale(range, options.fingering),
   'major-scale-formula': (range: NoteRange, options: { fingering?: FingeringSystemId }) =>
-    majorScaleFormula(range, options.fingering),
+    scalesLesson(
+      'major-scale-formula',
+      'Major scale formula',
+      'Whole, whole, half, whole, whole, whole, half · C, G and F major',
+      scalesUp(FORMULA_SCALES, range, options.fingering),
+    ),
+  'more-major-scales': (range: NoteRange, options: { fingering?: FingeringSystemId }) =>
+    scalesLesson(
+      'more-major-scales',
+      'D and B♭ major',
+      'The pattern from D and B♭ · two black keys each',
+      scalesUp(MORE_SCALES, range, options.fingering),
+    ),
 } as const
 
 export const MAJOR_SCALE_ABOUT: Readonly<Record<keyof typeof MAJOR_SCALE_LESSONS, LessonAbout>> = {
@@ -242,7 +296,7 @@ export const MAJOR_SCALE_ABOUT: Readonly<Record<keyof typeof MAJOR_SCALE_LESSONS
     // Brief: the first challenge says the pattern, as it is played (the user,
     // 2026-12-09).
     objective:
-      'A major scale can start on any key. One pattern of whole and half steps makes it major.',
+      'A major scale can start on any key. Every major scale follows the same pattern of whole and half steps, shown below on C.',
     drawings: [
       keysDrawing(
         octaveNotes(0, MAJOR, MIDDLE_C),
@@ -253,6 +307,27 @@ export const MAJOR_SCALE_ABOUT: Readonly<Record<keyof typeof MAJOR_SCALE_LESSONS
     ],
     how: [
       { who: 'Right hand', text: 'Up one octave from each key in turn: C, then G, then F.' },
+      { text: 'Each step tells you whether it was a whole step or a half step.' },
+    ],
+  },
+  'more-major-scales': {
+    // Claude's draft (2026-12-09), until the user has seen it. D starts from
+    // here, as C does in the formula: no challenge repeats this.
+    objective:
+      'Follow the pattern from D and it lands on two black keys, F♯ and C♯. Play up the D major scale, shown below.',
+    drawings: [
+      spelledDrawing(
+        octaveNotes(2, MAJOR, MIDDLE_C).map((note, at) => ({
+          note,
+          name: [...spellScale(2, MAJOR, 'D').notes.map((pitch) => pitch.name), 'D'][at]!,
+        })),
+        'right',
+        'D major: whole, whole, half, whole, whole, whole, half',
+        0,
+      ),
+    ],
+    how: [
+      { who: 'Right hand', text: 'Up one octave from D, then from B♭.' },
       { text: 'Each step tells you whether it was a whole step or a half step.' },
     ],
   },

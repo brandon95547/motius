@@ -74,6 +74,7 @@ export const LESSON_SECTIONS = {
     'harmonic-intervals',
     'c-major-scale',
     'major-scale-formula',
+    'more-major-scales',
     'interval-qualities',
     'augmented-diminished',
     'same-key-new-name',

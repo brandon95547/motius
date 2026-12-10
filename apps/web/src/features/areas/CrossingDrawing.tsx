@@ -12,6 +12,14 @@ import { KEY, KeyRow } from './KeyRow'
  */
 
 const TIP_Y = 60
+/* With black keys drawn: a tip on a white key below the black keys, as a
+   finger reaches there, and a tip on a black key on it. */
+const WHITE_TIP_Y = 84
+const BLACK_TIP_Y = 57
+/* The black keys short then, and the white keys long enough that their
+   letters show under the tips. */
+const BLACK_LENGTH = 26
+const KEYS_BOTTOM_WITH_BLACKS = 116
 const PALM_TOP = 4
 const PALM_BOTTOM = 38
 const KEYS_TOP = 44
@@ -33,24 +41,32 @@ export function CrossingDrawing({ crossing }: { crossing: StepCrossing }) {
   // the hand for a finger going over.
   const bend = kind === 'thumb-under' ? PALM_BOTTOM - 8 : PALM_TOP - 12
   const under = kind === 'thumb-under'
+  // The black keys too where a finger or the landing is on one: F♯ in D major.
+  const blacks = [to, ...fingers.map((each) => each.key)].some((key) => !Number.isInteger(key))
+  const keysBottom = blacks ? KEYS_BOTTOM_WITH_BLACKS : KEYS_BOTTOM
+  const tipY = (key: number) =>
+    !blacks ? TIP_Y : Number.isInteger(key) ? WHITE_TIP_Y : BLACK_TIP_Y
 
-  const fingerAt = (x: number, number: number) => (
-    <>
-      <line className="crossing__finger" x1={x} y1={PALM_BOTTOM - 6} x2={x} y2={TIP_Y} />
-      <circle className="crossing__tip" cx={x} cy={TIP_Y} r={13} />
-      <text className="crossing__number" x={x} y={TIP_Y} fontSize={14}>
-        {number}
-      </text>
-    </>
-  )
-  const crosser = fingerAt(from, mover)
+  const fingerAt = (key: number, number: number) => {
+    const [x, y] = [centerOf(key), tipY(key)]
+    return (
+      <>
+        <line className="crossing__finger" x1={x} y1={PALM_BOTTOM - 6} x2={x} y2={y} />
+        <circle className="crossing__tip" cx={x} cy={y} r={13} />
+        <text className="crossing__number" x={x} y={y} fontSize={14}>
+          {number}
+        </text>
+      </>
+    )
+  }
+  const crosser = fingerAt(start, mover)
 
   return (
     <div className="crossing">
       <svg
         className="crossing__drawing"
         data-hand={hand}
-        viewBox={`0 -10 ${width} ${KEYS_BOTTOM + 12}`}
+        viewBox={`0 -10 ${width} ${keysBottom + 12}`}
         role="img"
         aria-label={
           under
@@ -71,13 +87,19 @@ export function CrossingDrawing({ crossing }: { crossing: StepCrossing }) {
             <path d="M0 0L10 5L0 10z" className="crossing__arrowhead" />
           </marker>
         </defs>
-        <KeyRow keys={keys} top={KEYS_TOP} bottom={KEYS_BOTTOM} />
+        <KeyRow
+          keys={keys}
+          top={KEYS_TOP}
+          bottom={keysBottom}
+          blacks={blacks}
+          blackLength={BLACK_LENGTH}
+        />
         <path
           className="crossing__path"
-          d={`M${from} ${TIP_Y - 14} Q${(from + target) / 2} ${bend} ${target} ${TIP_Y - 14}`}
+          d={`M${from} ${tipY(start) - 14} Q${(from + target) / 2} ${bend} ${target} ${tipY(to) - 14}`}
           markerEnd="url(#crossing-arrow)"
         />
-        <circle className="crossing__landing" cx={target} cy={TIP_Y} r={16} />
+        <circle className="crossing__landing" cx={target} cy={tipY(to)} r={16} />
         {/* Under: the thumb is drawn first, so the palm covers it as it passes. */}
         {under && crosser}
         <rect
@@ -89,7 +111,7 @@ export function CrossingDrawing({ crossing }: { crossing: StepCrossing }) {
           rx={20}
         />
         {others.map((each) => (
-          <g key={each.finger}>{fingerAt(centerOf(each.key), each.finger)}</g>
+          <g key={each.finger}>{fingerAt(each.key, each.finger)}</g>
         ))}
         {!under && crosser}
       </svg>

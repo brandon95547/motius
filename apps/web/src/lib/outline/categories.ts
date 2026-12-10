@@ -337,7 +337,7 @@ export const CATEGORIES: readonly Category[] = [
             under: [
               { label: 'The C major scale', exercise: 'c-major-scale' },
               { label: 'Major scale formula', exercise: 'major-scale-formula' },
-              'Each letter once',
+              { label: 'D and B♭ major', exercise: 'more-major-scales' },
             ],
           },
           {

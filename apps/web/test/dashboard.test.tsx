@@ -448,7 +448,7 @@ const SCALES_KEYS = {
       'Sharps and flats',
     ],
     'Measuring intervals': ['Counting intervals', 'Melodic intervals', 'Harmonic intervals'],
-    'Major scales': ['The C major scale', 'Major scale formula', 'Each letter once'],
+    'Major scales': ['The C major scale', 'Major scale formula', 'D and B♭ major'],
     'Interval qualities': [
       'Major, minor and perfect intervals',
       'Augmented and diminished intervals',

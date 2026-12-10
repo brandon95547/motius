@@ -114,3 +114,44 @@ describe('Major scale formula', () => {
     for (const each of names.values()) expect(each.size).toBe(1)
   })
 })
+
+describe('D and B♭ major', () => {
+  const lesson = buildLessonExercise('more-major-scales', { range })
+  const at = (index: number) => lesson.steps[index]!
+  const challenges = lesson.steps.flatMap((step, index) => (step.challenge ? [index] : []))
+
+  it('plays the pattern up from D and from B♭, each key named one way', () => {
+    expect(lesson.steps.map((step) => step.label)).toEqual([
+      ...['D', 'E', 'F♯', 'G', 'A', 'B', 'C♯', 'D'],
+      ...['B♭', 'C', 'D', 'E♭', 'F', 'G', 'A', 'B♭'],
+    ])
+    for (const start of [0, 8]) {
+      const notes = lesson.steps.slice(start, start + 8).map((step) => step.notes[0]!)
+      expect(notes.slice(1).map((note, index) => note - notes[index]!)).toEqual([
+        2, 2, 1, 2, 2, 2, 1,
+      ])
+    }
+  })
+
+  it('starts D from the introduction, B♭ on its own challenge, and stops at every thumb-under', () => {
+    expect(at(0).challenge).toBeUndefined()
+    expect(at(8).challenge!.text).toContain('B♭ major uses B♭ and E♭')
+    const unders = challenges.filter((index) => index !== 8)
+    expect(unders.map((index) => at(index).label)).toEqual(['G', 'C', 'F'])
+    for (const index of unders) expect(at(index).challenge!.narration).toBe('thumb-under.mp3')
+  })
+
+  it('draws a thumb-under from a black key with finger 3 on it', () => {
+    const fromFSharp = at(3).challenge!.drawings[0]!.crossing!
+    expect(fromFSharp.keys).toEqual(['D', 'E', 'F', 'G'])
+    expect(fromFSharp.fingers).toEqual([
+      { finger: 1, key: 0 },
+      { finger: 2, key: 1 },
+      { finger: 3, key: 2.5 },
+    ])
+    expect(fromFSharp.to).toBe(3)
+    const fromEFlat = at(12).challenge!.drawings[0]!.crossing!
+    expect(fromEFlat.fingers.map(({ key }) => key)).toEqual([0, 1, 1.5])
+    expect(fromEFlat.keys[fromEFlat.to]).toBe('F')
+  })
+})

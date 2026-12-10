@@ -28,6 +28,7 @@ export function KeyRow({
   moved,
   letters = 'all',
   raised = false,
+  blackLength,
 }: {
   /** The white keys, left to right, by letter. */
   keys: readonly string[]
@@ -50,10 +51,12 @@ export function KeyRow({
   letters?: 'all' | 'lit'
   /** Drawn as the keyboard is: each key's front edge, and the lit ones glowing. */
   raised?: boolean
+  /** The black keys' length, where a drawing needs room under them: else 60% of the white keys'. */
+  blackLength?: number
 }) {
   const height = bottom - top
   const lip = raised ? 6 : 0
-  const blackHeight = height * 0.6
+  const blackHeight = blackLength ?? height * 0.6
   const blackWidth = KEY * 0.6
   return (
     <g className="key-row" data-hand={hand} data-raised={raised}>

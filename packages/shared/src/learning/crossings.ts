@@ -25,9 +25,9 @@ export interface StepCrossing {
   readonly finger: number
   /** The white keys drawn, left to right, by letter. */
   readonly keys: readonly string[]
-  /** Fingers 1 to 3 where the hand holds them, by key, the crossing finger included. */
+  /** Fingers 1 to 3 where the hand holds them, by key (x.5 the black key after key x), the crossing finger included. */
   readonly fingers: readonly { readonly finger: number; readonly key: number }[]
-  /** The key the crossing finger plays. */
+  /** The key the crossing finger plays: x.5 a black key, as for the fingers. */
   readonly to: number
 }
 
@@ -78,6 +78,70 @@ export function crossingInto(before: ExerciseStep, step: ExerciseStep): StepCros
   const low = Math.min(target, ...places.map((place) => place.at))
   const high = Math.max(target, ...places.map((place) => place.at))
 
+  return {
+    hand,
+    kind: now.finger === 1 ? 'thumb-under' : 'finger-over',
+    direction: up ? 'up' : 'down',
+    finger: now.finger,
+    keys: Array.from({ length: high - low + 1 }, (_, i) => letterAt(low + i)),
+    fingers: places.map(({ finger, at }) => ({ finger, key: at - low })),
+    to: target - low,
+  }
+}
+
+/** Where a key sits along the white keys: a black key half way past the one below it. */
+const placeOf = (note: number) =>
+  LETTER_OF[note % 12] === undefined ? whiteIndex(note - 1) + 0.5 : whiteIndex(note)
+
+/**
+ * The crossing into a step of a walk, the hand drawn where its fingers last
+ * played since it last moved: on black keys too, so a scale's thumb-under from
+ * F♯ (D major) or E♭ (B♭ major) is drawn with finger 3 on it. A finger not
+ * played yet is placed beside the one before it, as `crossingInto` places them.
+ */
+export function crossingInWalk(steps: readonly ExerciseStep[], at: number): StepCrossing | null {
+  const before = steps[at - 1]
+  const step = steps[at]
+  const now = step?.fingers[0]
+  if (!before || !step || !now || step.notes[0] === undefined) return null
+  // The shape (which way, which finger), on white keys or not.
+  const was = before.fingers[0]!
+  const up = step.notes[0] > before.notes[0]!
+  const rising = now.finger > was.finger
+  if (was.hand !== now.hand || was.finger === now.finger) return null
+  if ((up === (now.hand === 'right')) === rising) return null
+  const hand = now.hand
+
+  // Where fingers 1 to 3 last played, back to where the hand last moved.
+  const played = new Map<number, number>()
+  for (let back = at - 1; back >= 0; back--) {
+    const earlier = steps[back]!
+    const finger = earlier.fingers[0]
+    if (!finger || finger.hand !== hand) break
+    if (!played.has(finger.finger)) played.set(finger.finger, placeOf(earlier.notes[0]!))
+    const previous = steps[back - 1]?.fingers[0]
+    const moved =
+      previous &&
+      previous.hand === hand &&
+      previous.finger !== finger.finger &&
+      (earlier.notes[0]! > steps[back - 1]!.notes[0]! === (hand === 'right')) !==
+        finger.finger > previous.finger
+    if (moved) break
+  }
+  // A finger not played since: a white key on from the nearest one that was.
+  // On a black key, the finger below it is on the white key that side of it.
+  const side = hand === 'right' ? 1 : -1
+  const [nearest, place] = [...played].sort(([a], [b]) => a - b)[0]!
+  const [anchorFinger, anchor] = Number.isInteger(place)
+    ? [nearest, place]
+    : [nearest - 1, side > 0 ? Math.floor(place) : Math.ceil(place)]
+  const places = [1, 2, 3].map((finger) => ({
+    finger,
+    at: played.get(finger) ?? anchor + side * (finger - anchorFinger),
+  }))
+  const target = placeOf(step.notes[0])
+  const low = Math.floor(Math.min(target, ...places.map((place) => place.at)))
+  const high = Math.ceil(Math.max(target, ...places.map((place) => place.at)))
   return {
     hand,
     kind: now.finger === 1 ? 'thumb-under' : 'finger-over',
