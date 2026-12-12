@@ -47,6 +47,7 @@ import {
 } from './score'
 import { beamsIn } from './beams'
 import type { StepStems } from './notation'
+import { HOLD_AT, useScrollFollow, xAtStep, type Aim } from './scroll-follow'
 
 /**
  * The music as one endless system, running past a fixed clef.
@@ -89,6 +90,7 @@ export function FlowView({
   numbered = true,
   watchAll = false,
   position = here,
+  progress,
 }: {
   /**
    * The chords to draw, in order. The whole piece, or — of a piece whose
@@ -141,6 +143,12 @@ export function FlowView({
    * anywhere and the keys are left to say where they are.
    */
   position?: number
+  /**
+   * Where a playing song is, read every frame: a step, and how far it is
+   * towards the next. While it runs the staff moves with it at the music's own
+   * pace; without it (Learn, a scale) the staff glides to each chord in turn.
+   */
+  progress?: () => { readonly step: number; readonly running: boolean } | null
 }) {
   const [frameRef, size] = useElementSize<HTMLDivElement>()
   const scrollRef = React.useRef<HTMLDivElement>(null)
@@ -207,7 +215,7 @@ export function FlowView({
    * Counted in half-windows of scroll rather than in pixels, so the drawing
    * changes when the view has moved half a screen and not on every pixel of a
    * drag. The margin either side is wider than any jump the view makes to
-   * follow the player, so what it lands on is already there.
+   * follow the player, so what it comes to is already there.
    *
    * Everything, until the panel has been measured: there is no window yet to
    * draw a part of.
@@ -245,29 +253,28 @@ export function FlowView({
     setPage(0)
   }, [base])
 
-  // Keep the current chord on screen, the way the keyboard follows what you
-  // play. Nothing to do until the panel has been laid out — a width of zero
-  // makes every margin zero, and the score scrolls to nowhere before the first
-  // note is played.
-  React.useEffect(() => {
-    const box = scrollRef.current
-    const current = placed[at]
-    // The panel's own measured width, not `box.clientWidth`. Reading layout
-    // from inside the effect returns zero here — the element is in the document
-    // and is the right one, and still measures nothing — so the guard below
-    // rejected every scroll and the score silently never followed. The observer
-    // that already sizes the drawing knows the answer.
-    if (!box || !current || visible <= 0) return
-    const x = (current.x - GUTTER) * scale
-    const margin = visible * 0.35
-    if (x < box.scrollLeft + margin || x > box.scrollLeft + visible - margin) {
-      // A jump, on purpose. Smooth scrolling here — by CSS or by the `behavior`
-      // option — does nothing at all on engines that have not implemented it,
-      // and the score just stops following with no sign of why. Arriving
-      // abruptly beats not arriving.
-      box.scrollLeft = Math.max(0, x - margin)
-    }
-  }, [at, placed, scale, visible])
+  // Keep the player's place a third of the way in, the rest of the window
+  // ahead of it, the way the keyboard follows what you play. Gliding there,
+  // never jumping (`scroll-follow.ts`). Nothing to do until the panel has been
+  // laid out: a width of zero puts every place at zero, and the score would
+  // follow to nowhere before the first note is played.
+  //
+  // The panel's own measured width, not `box.clientWidth`: read from inside an
+  // effect that returns zero here, and the score silently never followed.
+  const steps = React.useMemo(() => placed.map((entry) => entry.index), [placed])
+  const xs = React.useMemo(() => placed.map((entry) => entry.x), [placed])
+  const aimRef = React.useRef<() => Aim | null>(() => null)
+  aimRef.current = () => {
+    if (visible <= 0) return null
+    const playing = progress?.() ?? null
+    const step = playing?.step ?? measured[at]?.index
+    if (step === undefined) return null
+    const x = xAtStep(steps, xs, step)
+    if (x === null) return null
+    const px = (x - GUTTER) * scale
+    return { left: Math.max(0, px - visible * HOLD_AT), steady: playing?.running === true }
+  }
+  useScrollFollow(scrollRef, aimRef)
 
   // Where the paper goes, in pixels: the same bands PaperCards draws in units,
   // one under every staff.

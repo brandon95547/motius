@@ -6,7 +6,7 @@ import {
   type SongNote,
   type SongStep,
 } from '@motius/shared'
-import { useSongStore, useCurrentSong } from '@/state/song-store'
+import { MAX_CARRY_MS, useSongStore, useCurrentSong } from '@/state/song-store'
 import { barMarksOf, useMeasuredScore } from './score'
 import { FlowView } from './FlowView'
 import { SheetView } from './SheetView'
@@ -111,6 +111,32 @@ export const SongScore = React.memo(function SongScore() {
     ),
   )
 
+  /*
+   * Where a playing song is, read by the staff every frame rather than
+   * subscribed to (see `here`): the step it has come to and how far towards the
+   * next, carried on between the clock's ticks at the tempo it plays at, as the
+   * falling notes are. Learn waits for each note, so the staff glides to each
+   * in turn instead.
+   */
+  const clock = React.useRef({ position: Number.NaN, tickedAt: 0 })
+  const progress = React.useCallback(() => {
+    const state = useSongStore.getState()
+    if (!song || state.mode === 'learn') return null
+    const now = performance.now()
+    if (state.positionMs !== clock.current.position)
+      clock.current = { position: state.positionMs, tickedAt: now }
+    const carried = state.playing
+      ? Math.min(now - clock.current.tickedAt, MAX_CARRY_MS) * state.tempoScale
+      : 0
+    const ms = scoreMsAt(song, state.positionMs + carried)
+    const step = stepAt(steps, ms)
+    if (step < 0) return null
+    const from = steps[step]!.startMs
+    const next = steps[step + 1]?.startMs
+    const share = next !== undefined && next > from ? Math.min(1, (ms - from) / (next - from)) : 0
+    return { step: step + share, running: state.playing }
+  }, [song, steps])
+
   const roleFor = React.useCallback(
     (index: number): Role => {
       if (here < 0) return 'ahead'
@@ -172,6 +198,6 @@ export const SongScore = React.memo(function SongScore() {
   return view === 'sheet' ? (
     <SheetView {...shared} layers={layers} regions={regions} />
   ) : (
-    <FlowView {...shared} {...stretch} />
+    <FlowView {...shared} {...stretch} progress={progress} />
   )
 })

@@ -49,7 +49,10 @@ import {
 } from './score'
 import { beamsIn } from './beams'
 import type { StepStems } from './notation'
+import { glideTop, TURN_MS } from './scroll-follow'
 
+/** How far along the bottom line the page turns: three quarters of the way, so the next line is in view before the last bar. */
+const TURN_FROM = 0.75
 /**
  * The song as printed music: lines, read left to right and then down.
  *
@@ -215,18 +218,35 @@ export function SheetView({
    * Turn the page, and only then.
    *
    * While the line being played is on screen nothing moves, which is the whole
-   * point of this view. When it is not, it goes to the top: that is the choice
-   * that leaves the most unplayed music in front of the reader, and a reader
-   * who cannot see what is coming is not sight-reading.
+   * point of this view. Near the end of the bottom line, before it runs out, it
+   * goes to the top: that is the choice that leaves the most unplayed music in
+   * front of the reader, and a reader who cannot see what is coming is not
+   * sight-reading. The turn glides rather than jumps, and starts early so the
+   * next line has settled before it is needed (`scroll-follow.ts`).
    */
+  const turning = React.useRef<{ to: number; until: number; stop: () => void } | null>(null)
   React.useEffect(() => {
     const box = scrollRef.current
     if (!box || !current || size.height === 0) return
+    // Mid-turn, the page is where it is going; after, where it is.
+    const gliding =
+      turning.current && performance.now() < turning.current.until ? turning.current : null
+    const shownFrom = gliding?.to ?? box.scrollTop
     const top = current.top * scale
     const bottom = (current.top + current.height) * scale
-    if (top < box.scrollTop || bottom > box.scrollTop + size.height)
-      box.scrollTop = Math.max(0, top - (spacing * scale) / 2)
-  }, [current, size.height, scale, spacing])
+    const next = systems[systems.indexOf(current) + 1]
+    const nextHidden =
+      next !== undefined && (next.top + next.height) * scale > shownFrom + size.height
+    const along = current.placed.findIndex((entry) => entry.index === here)
+    const nearEnd = along >= (current.placed.length - 1) * TURN_FROM
+    const out = top < shownFrom || bottom > shownFrom + size.height
+    if (!out && !(nearEnd && nextHidden)) return
+    const to = Math.max(0, top - (spacing * scale) / 2)
+    if (gliding?.to === to || (!gliding && Math.abs(box.scrollTop - to) < 1)) return
+    turning.current?.stop()
+    turning.current = { to, until: performance.now() + TURN_MS, stop: glideTop(box, to) }
+  }, [current, systems, here, size.height, scale, spacing])
+  React.useEffect(() => () => turning.current?.stop(), [])
 
   return (
     <div ref={frameRef} className="staff-fit">
