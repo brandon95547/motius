@@ -207,11 +207,12 @@
   /* --- Key washes ----------------------------------------------------------
      The tints a key wears for what it means: a lesson's keys, those counted, a
      question's scale. Channels rather than colours, because each role sets its
-     own strength — `rgb(var(--c-wash-white) / 0.7)`. A lesson's keys land on
-     #add4f3 itself (the user, 2026-12-10), the same in every theme; the black
-     keys take it more faintly so it still reads as a tint on a near-black face. */
-  --c-wash-white: 173 212 243;
-  --c-wash-black: 173 212 243;
+     own strength — `rgb(var(--c-wash-white) / 0.7)`. A lesson's keys are
+     a light gray, rgb(195 195 195 / 85%) (the user, 2026-12-10), the same in
+     every theme; the black keys take it more faintly so it still reads as a
+     tint on a near-black face. */
+  --c-wash-white: 195 195 195;
+  --c-wash-black: 195 195 195;
   /* The glow at the foot of the stage, in the theme's own tint. */
   --c-stage-glow: 112 111 211;
 
@@ -421,8 +422,10 @@
   /* 4.9:1 on the key: the lit blue's dark step is too pale to read there. */
   --c-key-label-anchor: #2b5fb5;
 
-  --c-now: #f4c152;
-  --c-now-deep: #c69612;
+  /* The note to play now: the lessons' violet, not a gold this palette does not
+     have (the user, 2026-12-10). */
+  --c-now: var(--c-lessons);
+  --c-now-deep: var(--c-lessons-deep);
   --c-key-label-on-fill: rgb(0 0 0 / 0.85);
 
   --ds-fg: #e8e8eb;

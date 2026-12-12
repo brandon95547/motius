@@ -42,7 +42,7 @@ export interface Hit {
 
 /**
  * `hint`: a Training Camp game's answer, flashing before its interval lands.
- * `key`: the scale a question is in, lit in light blue (`StepChoice.scale`).
+ * `key`: the scale a question is in, lit in light gray (`StepChoice.scale`).
  */
 export type KeyRole = 'scale' | 'root' | 'upcoming' | 'target' | 'wrong' | 'hint' | 'missed' | 'key'
 

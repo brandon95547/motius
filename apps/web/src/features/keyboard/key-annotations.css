@@ -25,7 +25,7 @@
   background-image: linear-gradient(var(--key-wash), var(--key-wash));
 }
 .piano-key--white[data-role='scale'] {
-  --key-wash: rgb(var(--c-wash-white) / 1);
+  --key-wash: rgb(var(--c-wash-white) / 0.85);
 }
 
 /* Listen has no target on the keybed, so the wash has nothing to defer to and
@@ -34,41 +34,41 @@
    different amount of room — which is why this is keyed to the mode rather
    than baked into the role. */
 .keybed[data-mode='listen'] .piano-key--white[data-role='scale'] {
-  --key-wash: rgb(var(--c-wash-white) / 0.7);
+  --key-wash: rgb(var(--c-wash-white) / 0.55);
 }
 .keybed[data-mode='listen'] .piano-key--white[data-role='root'] {
-  --key-wash: rgb(var(--c-wash-white) / 1);
+  --key-wash: rgb(var(--c-wash-white) / 0.85);
 }
 .keybed[data-mode='listen'] .piano-key--black[data-role='scale'] {
-  --key-wash: rgb(var(--c-wash-black) / 0.4);
+  --key-wash: rgb(var(--c-wash-black) / 0.25);
 }
 .keybed[data-mode='listen'] .piano-key--black[data-role='root'] {
-  --key-wash: rgb(var(--c-wash-black) / 0.65);
+  --key-wash: rgb(var(--c-wash-black) / 0.5);
 }
 .piano-key--white[data-role='upcoming'] {
-  --key-wash: rgb(var(--c-wash-white) / 1);
+  --key-wash: rgb(var(--c-wash-white) / 0.85);
 }
 .piano-key--white[data-role='root'] {
-  --key-wash: rgb(var(--c-wash-white) / 1);
+  --key-wash: rgb(var(--c-wash-white) / 0.85);
 }
 .piano-key--black[data-role='scale'] {
-  --key-wash: rgb(var(--c-wash-black) / 0.5);
+  --key-wash: rgb(var(--c-wash-black) / 0.35);
 }
 .piano-key--black[data-role='upcoming'],
 .piano-key--black[data-role='root'] {
-  --key-wash: rgb(var(--c-wash-black) / 0.5);
+  --key-wash: rgb(var(--c-wash-black) / 0.35);
 }
 
-/* The scale a question is in: the same light blue as a lesson's keys; the
+/* The scale a question is in: the same gray as a lesson's keys; the
    question's two keys, solid violet, lead. */
 .piano-key[data-role='key'] {
   background-image: linear-gradient(var(--key-wash), var(--key-wash));
 }
 .piano-key--white[data-role='key'] {
-  --key-wash: rgb(var(--c-wash-white) / 1);
+  --key-wash: rgb(var(--c-wash-white) / 0.85);
 }
 .piano-key--black[data-role='key'] {
-  --key-wash: rgb(var(--c-wash-black) / 0.5);
+  --key-wash: rgb(var(--c-wash-black) / 0.35);
 }
 
 /* In a lesson, the key to play now is in the lessons' violet, whatever the
