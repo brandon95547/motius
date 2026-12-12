@@ -355,7 +355,7 @@ export const INTERVAL_ABOUT = {
   'half-steps': {
     objective:
       'A half step is the very next key, black or white. Walk from middle C up to the next C one key at a time, then back down.',
-    // Its recording said A to G: none until the user records the C walk (2026-12-10).
+    narration: 'half-steps.mp3',
     how: [
       {
         who: 'Right hand',
@@ -368,6 +368,7 @@ export const INTERVAL_ABOUT = {
   'half-steps-lower': {
     objective:
       'The same half steps, one octave lower, with your left hand. Walk from C up to middle C one key at a time, then back down.',
+    narration: 'half-steps-lower.mp3',
     how: [
       {
         who: 'Left hand',
@@ -379,6 +380,7 @@ export const INTERVAL_ABOUT = {
   'half-steps-higher': {
     objective:
       'The same half steps, one octave higher, with your right hand. Walk from C up to the next C one key at a time, then back down.',
+    narration: 'half-steps-higher.mp3',
     how: [
       {
         who: 'Right hand',
@@ -439,9 +441,10 @@ export const INTERVAL_ABOUT = {
     remember: 'The number counts white keys. The half steps tell major from minor.',
   },
   'sharps-and-flats': {
-    // Claude's draft (2026-12-07), until the user has seen it.
+    // The user's words, as recorded (2026-12-11).
     objective:
-      'A sharp raises a key a half step, to the very next key on the right. A flat lowers a key a half step, to the very next key on the left. So every black key has two names: the black key between F and G is F♯ and G♭.',
+      "A sharp raises a key a half step, to the very next key on the right. A flat lowers a key a half step, to the very next key on the left. So every black key has two names: the black key between F and G is F♯ and G♭, depending on which scale you're playing in.",
+    narration: 'sharps-and-flats.mp3',
     drawings: SHARPS_INTRODUCED,
     how: [{ text: 'One key is marked. Choose its name.' }, { text: 'There is nothing to play.' }],
   },
@@ -474,9 +477,11 @@ export const INTERVAL_ABOUT = {
     remember: "Don't count the key you start on. Count each move to the next key.",
   },
   'whole-step-distance': {
-    // Claude's draft, approved by the user (2026-12-10); not yet recorded.
+    // The user's words, as recorded (2026-12-11).
     objective:
-      'A whole step is two half steps: it skips one key, black or white. To measure in whole steps, count every second key after the first. C to E is two whole steps. When one key is left over, add a half: C to F is two and a half.',
+      'A whole step equals two half steps. Move two keys at a time, counting both black and white keys. From C to E is two whole steps. From C to F is two whole steps plus one half step.',
+    bold: ['whole step', 'C to E', 'C to F'],
+    narration: 'whole-step-distance.mp3',
     how: [
       { text: 'Two keys are marked. Choose how many whole steps apart they are.' },
       { text: 'There is nothing to play.' },

@@ -107,6 +107,8 @@ export interface KeyChart {
 export interface LessonAbout {
   readonly keyChart?: KeyChart
   readonly objective: string
+  /** Phrases of the objective shown in bold, in the order they come, each once. */
+  readonly bold?: readonly string[]
   /** Keys drawn on cards under the objective, as a challenge draws them: what it is about. */
   readonly drawings?: readonly ChallengeDrawing[]
   /** Led by the hand that plays it, where a hand has its own part. */

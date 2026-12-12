@@ -14,6 +14,7 @@ import { Button, StartButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Chip } from '@/ui/Display'
 import { Narration, readsItself } from '@/ui/Narration'
+import { bolded } from './bolded'
 import { DrawingCards } from './DrawingCards'
 import { FingerNumbers, useFingered } from './FingerNumbers'
 
@@ -147,9 +148,7 @@ const KEY_NAME = '(?:[B-G][♯♭]?|A[♯♭]|A(?! (?!to\\b)[a-z]))'
 export function emphasized(text: string, tags: readonly string[]): React.ReactNode[] {
   const intervals = tags.filter((tag) => /^\d/.test(tag))
   const marks = new RegExp(`(?<![\\w♯♭])(${[...intervals, KEY_NAME].join('|')})(?![\\w♯♭])`, 'u')
-  return text
-    .split(marks)
-    .map((part, at) => (at % 2 === 1 ? <strong key={at}>{part}</strong> : part))
+  return bolded(text, marks)
 }
 
 /**

@@ -19,6 +19,7 @@ import {
 } from '@/lib/outline/outline'
 import { pageActions } from '@/state/page-store'
 import { FingerNumbers, FingerNumbersShown, useFingered } from './FingerNumbers'
+import { boldedPhrases } from './bolded'
 import { DrawingCards } from './DrawingCards'
 import { KeyChart } from './KeyChart'
 import { Narration } from '@/ui/Narration'
@@ -323,7 +324,7 @@ export function LessonIntro() {
                 {about.narration && <Narration file={about.narration} open={open} />}
               </div>
             </div>
-            <p>{about.objective}</p>
+            <p>{boldedPhrases(about.objective, about.bold)}</p>
           </section>
           {about.keyChart && <KeyChart chart={about.keyChart} />}
           {about.drawings && <DrawingCards drawings={about.drawings} />}

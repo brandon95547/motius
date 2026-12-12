@@ -199,10 +199,10 @@ describe('Half steps', () => {
     expect(lesson.steps.at(-1)!.fingers[0]!.cue).toBeUndefined()
   })
 
-  it('says its walk in C, with no recording until one says it', () => {
+  it('says its walk in C, each with its recording', () => {
     for (const id of ['half-steps', 'half-steps-lower', 'half-steps-higher'] as const) {
       expect(INTERVAL_ABOUT[id].objective).toMatch(/C up to (the next C|middle C)/)
-      expect(INTERVAL_ABOUT[id]).not.toHaveProperty('narration')
+      expect(INTERVAL_ABOUT[id].narration).toBe(`${id}.mp3`)
     }
   })
 })
@@ -454,6 +454,14 @@ describe('Measuring distance in half steps', () => {
 describe('Measuring distance in whole steps', () => {
   const distance = buildLessonExercise('whole-step-distance', { range })
   const asked = distance.steps.map((step) => step.choice!)
+
+  it('bolds only words its objective says, in order, and has its recording', () => {
+    const { objective, bold, narration } = INTERVAL_ABOUT['whole-step-distance']
+    const places = bold.map((phrase) => objective.indexOf(phrase))
+    expect(places[0]).toBeGreaterThanOrEqual(0)
+    expect(places).toEqual([...places].sort((a, b) => a - b))
+    expect(narration).toBe('whole-step-distance.mp3')
+  })
 
   it('asks twelve on the stage, each answer from ½ to 6 once, never a half more than the last', () => {
     expect(asksOnStage(distance)).toBe(true)
