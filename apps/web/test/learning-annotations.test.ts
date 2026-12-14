@@ -26,14 +26,22 @@ describe("a question's keys", () => {
     })
   })
 
-  it('numbers each half step once answered, the key started on keeping its name', () => {
+  it('lights the keys between once answered, every key keeping its letter', () => {
     const answered = sessionReducer(atCtoE, { type: 'choose', option: 3 }, lesson)
     const marks = buildAnnotations(lesson, 'learn', answered)
-    expect(
-      Object.fromEntries(
-        Object.entries(marks).map(([note, mark]) => [note, mark.count ?? mark.label]),
-      ),
-    ).toEqual({ [C]: 'C', [C + 1]: '1', [C + 2]: '2', [C + 3]: '3', [C + 4]: '4' })
+    expect(Object.keys(marks).map(Number)).toEqual([C, C + 1, C + 2, C + 3, C + 4])
+    expect(Object.values(marks).every((mark) => mark.count === undefined)).toBe(true)
+    expect([C, C + 2, C + 4].map((note) => marks[note]!.label)).toEqual(['C', 'D', 'E'])
+  })
+
+  it('writes the name asked for on a black key once answered (Sharps and flats)', async () => {
+    await loadLessons('sharps-and-flats')
+    const names = lessonExercise('sharps-and-flats')!
+    const begun = sessionReducer(IDLE_SESSION, { type: 'start', at: 0 }, names)
+    const { answer } = names.steps[0]!.choice!
+    const answered = sessionReducer(begun, { type: 'choose', option: answer }, names)
+    expect(buildAnnotations(names, 'learn', begun)[C + 6]!.count).toBeUndefined()
+    expect(buildAnnotations(names, 'learn', answered)[C + 6]!.count).toBe('F♯')
   })
 })
 

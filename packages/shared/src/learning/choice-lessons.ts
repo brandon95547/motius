@@ -9,25 +9,32 @@ import { LETTER_OF } from './lesson-keys.js'
  */
 
 /**
- * The half steps from one key up to another, as a question shows them once
- * answered: every key after the first, black or white, numbered from 1. The
- * last is the second key itself, so `between` leaves it out.
+ * The half steps from one key up to another, and the keys between them, black
+ * or white, lit once a question is answered. They keep their own names: a
+ * number in place of a letter read as the answer (the user, 2026-12-11).
  */
 export function halfStepsCounted(
   from: number,
   to: number,
-): Pick<StepChoice, 'between' | 'counts'> & { readonly count: number } {
+): Pick<StepChoice, 'between'> & { readonly count: number } {
   const count = to - from
-  const counted = Array.from({ length: count }, (_, at) => from + at + 1)
   return {
     count,
-    between: counted.slice(0, -1),
-    counts: Object.fromEntries(counted.map((note, at) => [note, String(at + 1)])),
+    between: Array.from({ length: Math.max(count - 1, 0) }, (_, at) => from + at + 1),
   }
 }
 
 /** `1 half step`, `4 half steps`. */
 export const halfSteps = (count: number) => `${count} half ${count === 1 ? 'step' : 'steps'}`
+
+/** The key beside a question that measures in steps: what each step is (the user, 2026-12-11). */
+export const STEP_SIZES: Pick<StepChoice, 'legend' | 'legendTitle'> = {
+  legend: [
+    ['Half step', 'The very next key'],
+    ['Whole step', '2 half steps'],
+  ],
+  legendTitle: 'Step sizes',
+}
 
 /** A major scale by pitch class, from its tonic's: 7 gives G major's. A question's `scale`. */
 export const majorScale = (tonic: number): readonly number[] =>

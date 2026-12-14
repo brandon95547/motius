@@ -419,19 +419,14 @@ describe('Measuring distance in half steps', () => {
     expect(distance.steps[5]!.ask).toBe('How many half steps from E to G?')
   })
 
-  it('counts every key after the first, black or white, and numbers them once answered', () => {
+  it('counts every key after the first, black or white, and keeps the letters on the keys', () => {
     // C to E: C sharp, D, D sharp, then E itself.
     expect(asked[3]).toMatchObject({
       keys: [MIDDLE_C, MIDDLE_C + 4],
       between: [MIDDLE_C + 1, MIDDLE_C + 2, MIDDLE_C + 3],
       says: '4 half steps: C to E.',
-      counts: {
-        [MIDDLE_C + 1]: '1',
-        [MIDDLE_C + 2]: '2',
-        [MIDDLE_C + 3]: '3',
-        [MIDDLE_C + 4]: '4',
-      },
     })
+    for (const choice of asked) expect(choice.counts).toBeUndefined()
     expect(asked[2]!.says).toBe('1 half step: E to F.')
     expect(asked[2]!.between).toEqual([])
   })
@@ -463,6 +458,17 @@ describe('Measuring distance in whole steps', () => {
     expect(narration).toBe('whole-step-distance.mp3')
   })
 
+  it('says beside each question what a half and a whole step are, as lesson 9 does', () => {
+    const half = buildLessonExercise('half-step-distance', { range })
+    for (const choice of [...asked, ...half.steps.map((step) => step.choice!)]) {
+      expect(choice.legendTitle).toBe('Step sizes')
+      expect(choice.legend).toEqual([
+        ['Half step', 'The very next key'],
+        ['Whole step', '2 half steps'],
+      ])
+    }
+  })
+
   it('asks twelve on the stage, each answer from ½ to 6 once, never a half more than the last', () => {
     expect(asksOnStage(distance)).toBe(true)
     expect(asked).toHaveLength(12)
@@ -486,14 +492,14 @@ describe('Measuring distance in whole steps', () => {
     expect(distance.steps[0]!.ask).toBe('How many whole steps from F to A?')
   })
 
-  it('counts every second key, and a key left over as its half', () => {
+  it('gives a key left over as its half, and keeps the letters on the keys', () => {
     // D to G: D sharp, E, F, then G, half a step past 2.
     expect(asked[2]).toMatchObject({
       keys: [MIDDLE_C + 2, MIDDLE_C + 7],
       between: [MIDDLE_C + 3, MIDDLE_C + 4, MIDDLE_C + 5, MIDDLE_C + 6],
       says: '2½ whole steps: D to G.',
-      counts: { [MIDDLE_C + 4]: '1', [MIDDLE_C + 6]: '2', [MIDDLE_C + 7]: '2½' },
     })
+    for (const choice of asked) expect(choice.counts).toBeUndefined()
     expect(asked[3]!.says).toBe('½ whole step: B to C.')
     expect(asked[1]!.says).toBe('1 whole step: G to A.')
   })

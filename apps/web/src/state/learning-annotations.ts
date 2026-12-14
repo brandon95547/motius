@@ -38,7 +38,7 @@ export function buildAnnotations(
   const choice = exercise.steps[demoStepIndex ?? session.stepIndex]?.choice
   if (choice) {
     const answered = session.chosen.includes(choice.answer)
-    // Once answered, a key counted carries its count where the lesson gives one.
+    // Once answered, a key carries the name asked for, where the lesson gives one.
     const mark = (note: number, role: 'scale' | 'target'): KeyAnnotation => {
       const count = answered ? choice.counts?.[note] : undefined
       return { role, label: choice.names?.[note] ?? nameFor(note), ...(count && { count }) }

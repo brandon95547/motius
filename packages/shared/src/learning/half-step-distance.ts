@@ -1,5 +1,11 @@
 import type { NoteRange } from '../domain/device-schemas.js'
-import { choiceLesson, halfSteps, halfStepsCounted, question } from './choice-lessons.js'
+import {
+  choiceLesson,
+  halfSteps,
+  halfStepsCounted,
+  question,
+  STEP_SIZES,
+} from './choice-lessons.js'
 import type { Exercise } from './exercise.js'
 import { key } from './interval-challenges.js'
 import { LETTER_OF } from './lesson-keys.js'
@@ -10,8 +16,8 @@ import { LETTER_OF } from './lesson-keys.js'
  * Counting intervals. The key started on is not counted: every key after it,
  * black or white, is one half step. Each answer once, in a mixed order so no
  * answer follows from the one before (user, 2026-11-30); E to G comes after E
- * to F, where it might be taken for two. Once answered, each key counted shows
- * its number. Every key is from middle C to the C above.
+ * to F, where it might be taken for two. Once answered, the keys between light
+ * up. Every key is from middle C to the C above.
  */
 
 const PAIRS: readonly (readonly [number, number])[] = [
@@ -37,14 +43,14 @@ const nameOf = (note: number) => LETTER_OF[note % 12]!
 export function halfStepDistance(range: NoteRange): Exercise {
   const steps = PAIRS.filter(([from, to]) => from >= range.low && to <= range.high).map(
     ([from, to], index) => {
-      const { count, between, counts } = halfStepsCounted(from, to)
+      const { count, between } = halfStepsCounted(from, to)
       return question(index, `How many half steps from ${nameOf(from)} to ${nameOf(to)}?`, {
         keys: [from, to],
         between,
         options: OPTIONS,
         answer: count - 1,
         says: `${halfSteps(count)}: ${nameOf(from)} to ${nameOf(to)}.`,
-        counts,
+        ...STEP_SIZES,
       })
     },
   )

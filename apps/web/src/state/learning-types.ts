@@ -57,8 +57,8 @@ export interface KeyAnnotation {
   /** The spelled note name, e.g. `E♭`. */
   readonly label?: string
   /**
-   * Its count, once a question that counts keys is answered (`StepChoice.counts`):
-   * written where its name would be, on a white key or over a black one.
+   * The name a question asked for, once it is answered (`StepChoice.counts`):
+   * written where its own would be, on a white key or over a black one.
    */
   readonly count?: string
   /** This note's scale degree — `1`, `♭3`. Shown when key labels are set to it. */

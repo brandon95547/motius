@@ -119,7 +119,7 @@ export interface StepChoice {
   readonly answer: number
   /** Said once it is answered: `C, D, E: three letters, a 3rd`. */
   readonly says: string
-  /** Once it is answered, what a key shows in place of its name: its count, `1`, `2`. */
+  /** Once it is answered, what a key shows in place of its name: `F♯`, where its name was the question. */
   readonly counts?: Readonly<Record<number, string>>
   /** Said after a wrong answer, by its index: why it is not that one. */
   readonly wrong?: Readonly<Record<number, string>>
@@ -128,6 +128,8 @@ export interface StepChoice {
    * how to find it, `['Major 3rd', '4 half steps']`.
    */
   readonly legend?: readonly (readonly [answer: string, size: string])[]
+  /** What the key is headed, where it is not `Interval sizes`. */
+  readonly legendTitle?: string
   /** Shown under the question, how to find the answer: `Count the white keys…`. */
   readonly reminder?: string
 }

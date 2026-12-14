@@ -1,5 +1,5 @@
 import type { NoteRange } from '../domain/device-schemas.js'
-import { choiceLesson, halfStepsCounted, question } from './choice-lessons.js'
+import { choiceLesson, halfStepsCounted, question, STEP_SIZES } from './choice-lessons.js'
 import type { Exercise } from './exercise.js'
 import { key } from './interval-challenges.js'
 import { LETTER_OF } from './lesson-keys.js'
@@ -11,10 +11,9 @@ import { LETTER_OF } from './lesson-keys.js'
  * step is two keys, so every second key after the first is counted, and a key
  * left over is half a whole step: the halves Major, minor and perfect intervals
  * later gives the 4th and 5th in (2½, 3½). Each answer once, in a mixed order
- * so no answer is the last plus a half. Once answered, every second key shows
- * its count, and a last key left over its half. Every key is from middle C to
- * the C above; where a size has more than one pair there, it is not the one
- * the half-step lesson asks.
+ * so no answer is the last plus a half. Once answered, the keys between light
+ * up. Every key is from middle C to the C above; where a size has more than one
+ * pair there, it is not the one the half-step lesson asks.
  */
 
 const PAIRS: readonly (readonly [number, number])[] = [
@@ -49,17 +48,13 @@ export function wholeStepDistance(range: NoteRange): Exercise {
   const steps = PAIRS.filter(([from, to]) => from >= range.low && to <= range.high).map(
     ([from, to], index) => {
       const { count, between } = halfStepsCounted(from, to)
-      // Every second key counted, and the last, where one is left over, as its half.
-      const counted = Array.from({ length: count }, (_, at) => at + 1).filter(
-        (at) => at % 2 === 0 || at === count,
-      )
       return question(index, `How many whole steps from ${nameOf(from)} to ${nameOf(to)}?`, {
         keys: [from, to],
         between,
         options: OPTIONS,
         answer: count - 1,
         says: `${wholeSteps(count)}: ${nameOf(from)} to ${nameOf(to)}.`,
-        counts: Object.fromEntries(counted.map((at) => [from + at, inWholeSteps(at)])),
+        ...STEP_SIZES,
       })
     },
   )

@@ -31,7 +31,7 @@ export function StepChoice() {
   if (!choice) return null
   return (
     <div className="step-choice">
-      {choice.legend && <Legend rows={choice.legend} />}
+      {choice.legend && <Legend rows={choice.legend} title={choice.legendTitle} />}
       <p className="step-choice__ask">{step.ask}</p>
       {choice.reminder && <p className="step-choice__reminder">{choice.reminder}</p>}
       <div
@@ -75,7 +75,13 @@ export function StepChoice() {
 }
 
 /** The key beside the question, as a book's map has: each answer and how to find it. */
-function Legend({ rows }: { rows: NonNullable<Choice['legend']> }) {
+function Legend({
+  rows,
+  title = 'Interval sizes',
+}: {
+  rows: NonNullable<Choice['legend']>
+  title?: string
+}) {
   // Where the stage has no room beside the answers, a button opens it.
   const [open, setOpen] = React.useState(false)
   const id = React.useId()
@@ -109,8 +115,8 @@ function Legend({ rows }: { rows: NonNullable<Choice['legend']> }) {
       >
         Sizes
       </Button>
-      <aside id={id} className="step-choice__legend" data-open={open} aria-label="Interval sizes">
-        <p className="step-choice__legend-title">Interval sizes</p>
+      <aside id={id} className="step-choice__legend" data-open={open} aria-label={title}>
+        <p className="step-choice__legend-title">{title}</p>
         <dl>
           {rows.map(([answer, size]) => (
             <div key={answer} className="step-choice__legend-row">
