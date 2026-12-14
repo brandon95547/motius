@@ -45,7 +45,7 @@ export function KeyRow({
   blacks?: boolean
   /** Black keys lit, each by the white key it follows, and named on it: `G♯`. */
   litBlacks?: readonly { readonly after: number; readonly name: string }[]
-  /** A key moved, F raised to F♯: places along `keys`, a black key half way past the one it follows. */
+  /** A key moved, F raised to F♯, or a finger crossing to another key: places along `keys`, a black key half way past the one it follows. */
   moved?: { readonly from: number; readonly to: number }
   /** Name every key, or only the lit ones. */
   letters?: 'all' | 'lit'
@@ -157,7 +157,8 @@ export function KeyRow({
 function MovedArrow({ from, to, y }: { from: number; to: number; y: number }) {
   const start = from * KEY + KEY / 2
   const end = to * KEY + KEY / 2
-  const rise = 18
+  // Higher the farther it goes, so its head still points down at the key.
+  const rise = Math.max(18, Math.abs(end - start) / 2)
   // A quadratic arc's end runs along the line from its control point.
   const control = { x: (start + end) / 2, y: y - rise }
   const angle = Math.atan2(y - control.y, end - control.x)

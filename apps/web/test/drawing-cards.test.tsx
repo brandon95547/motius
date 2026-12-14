@@ -28,4 +28,37 @@ describe('keys drawn on a card', () => {
     expect([...faint].map((letter) => letter.textContent)).toEqual(['F', 'G'])
     expect(container.querySelector('.key-row__letter--black')!.textContent).toBe('F♯')
   })
+
+  it('draws a crossing with its black keys, each group of them whole: E to F', () => {
+    const { container } = render(
+      <DrawingCards
+        drawings={[
+          {
+            label: 'Finger 3 over',
+            keys: [],
+            played: [],
+            hand: 'left',
+            crossing: {
+              hand: 'left',
+              kind: 'finger-over',
+              direction: 'up',
+              finger: 3,
+              keys: ['C', 'D', 'E', 'F'],
+              fingers: [
+                { finger: 1, key: 2 },
+                { finger: 2, key: 1 },
+                { finger: 3, key: 0 },
+              ],
+              to: 3,
+            },
+          },
+        ]}
+      />,
+    )
+    const letters = [...container.querySelectorAll('.key-row__letter')]
+    expect(letters.map((letter) => letter.textContent).join('')).toBe('CDEFGAB')
+    expect(container.querySelectorAll('.key-row__black')).toHaveLength(5)
+    // The arrow runs over the keys, above them.
+    expect(container.querySelector('.key-row__moved path')).not.toBeNull()
+  })
 })

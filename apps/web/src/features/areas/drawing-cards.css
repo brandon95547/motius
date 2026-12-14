@@ -52,9 +52,9 @@
   filter: drop-shadow(0 4px 6px var(--c-key-drop));
 }
 
-/* A crossing's drawing, as large as its card has room for. */
+/* A crossing's drawing, no taller than a short dialog has room for. */
 .drawing-card .crossing {
-  width: min(100%, 15rem);
+  width: min(100%, 18rem);
 }
 
 @media (min-width: 30rem) {

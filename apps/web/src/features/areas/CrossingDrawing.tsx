@@ -2,118 +2,83 @@ import type { StepCrossing } from '@motius/shared'
 import { KEY, KeyRow } from './KeyRow'
 
 /*
- * A crossing, drawn and still: a few white keys, the hand over them from above
- * as the finger chart draws hands (`ui/FingerChart.tsx`) — a palm, and fingers
- * 1 to 3 with their numbers on tips in the hand's color — and a dashed arrow
- * from the finger that crosses to a ring on its key. The thumb goes under the
- * palm, drawn beneath it; a finger goes over, drawn above it. No motion: the
- * picture says it, and the tip's recording says it aloud (the user,
- * 2026-11-23).
+ * A crossing, drawn and still: the keys it is played on, fingers 1 to 3 on
+ * theirs as numbers in the hand's color, a ring on the key the crossing finger
+ * goes to, and a dotted arrow to it over the keys, clear of them, where it is
+ * easy to see (the user, 2026-12-14). No motion: the picture says it, and the
+ * tip's recording says it aloud (the user, 2026-11-23).
+ *
+ * The black keys are always drawn, and each group of two or three whole: a
+ * real keyboard has no letters, so the group is how a key is found on it (the
+ * user, 2026-12-14).
  */
 
-const TIP_Y = 60
-/* With black keys drawn: a tip on a white key below the black keys, as a
-   finger reaches there, and a tip on a black key on it. */
-const WHITE_TIP_Y = 84
-const BLACK_TIP_Y = 57
-/* The black keys short then, and the white keys long enough that their
-   letters show under the tips. */
-const BLACK_LENGTH = 26
-const KEYS_BOTTOM_WITH_BLACKS = 116
-const PALM_TOP = 4
-const PALM_BOTTOM = 38
+/* Room over the keys for the arrow. */
 const KEYS_TOP = 44
-const KEYS_BOTTOM = 106
+const KEYS_BOTTOM = 148
+const BLACK_LENGTH = 46
+/* A tip on a white key is below the black keys, over its letter; a tip on a
+   black key is on it. */
+const WHITE_TIP_Y = 107
+const BLACK_TIP_Y = 73
+
+const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
+
+/** The white keys out to both ends of their black key groups (C to E, F to B), and how many were added on the left. */
+function wholeGroups(keys: readonly string[]): { row: string[]; added: number } {
+  const first = LETTERS.indexOf(keys[0]!)
+  const last = LETTERS.indexOf(keys.at(-1)!)
+  const groupStart = first < 3 ? 0 : 3
+  const groupEnd = last < 3 ? 2 : 6
+  return {
+    row: [...LETTERS.slice(groupStart, first), ...keys, ...LETTERS.slice(last + 1, groupEnd + 1)],
+    added: first - groupStart,
+  }
+}
 
 const centerOf = (key: number) => key * KEY + KEY / 2
 
 export function CrossingDrawing({ crossing }: { crossing: StepCrossing }) {
-  const { keys, fingers, finger: mover, to, kind, hand } = crossing
-  const width = keys.length * KEY
+  const { finger: mover, kind, hand } = crossing
+  const { row, added } = wholeGroups(crossing.keys)
+  const fingers = crossing.fingers.map((each) => ({ ...each, key: each.key + added }))
+  const to = crossing.to + added
+  const landing = row[to] ?? `the black key after ${row[Math.floor(to)]}`
+  const width = row.length * KEY
   const start = fingers.find((each) => each.finger === mover)!.key
-  const others = fingers.filter((each) => each.finger !== mover)
-  const columns = fingers.map((each) => centerOf(each.key))
-  const palmLeft = Math.min(...columns) - 18
-  const palmRight = Math.max(...columns) + 18
-  const from = centerOf(start)
-  const target = centerOf(to)
-  // The arrow's bend: up into the palm for the thumb going under, high over
-  // the hand for a finger going over.
-  const bend = kind === 'thumb-under' ? PALM_BOTTOM - 8 : PALM_TOP - 12
-  const under = kind === 'thumb-under'
-  // The black keys too where a finger or the landing is on one: F♯ in D major.
-  const blacks = [to, ...fingers.map((each) => each.key)].some((key) => !Number.isInteger(key))
-  const keysBottom = blacks ? KEYS_BOTTOM_WITH_BLACKS : KEYS_BOTTOM
-  const tipY = (key: number) =>
-    !blacks ? TIP_Y : Number.isInteger(key) ? WHITE_TIP_Y : BLACK_TIP_Y
-
-  const fingerAt = (key: number, number: number) => {
-    const [x, y] = [centerOf(key), tipY(key)]
-    return (
-      <>
-        <line className="crossing__finger" x1={x} y1={PALM_BOTTOM - 6} x2={x} y2={y} />
-        <circle className="crossing__tip" cx={x} cy={y} r={13} />
-        <text className="crossing__number" x={x} y={y} fontSize={14}>
-          {number}
-        </text>
-      </>
-    )
-  }
-  const crosser = fingerAt(start, mover)
+  const tipY = (key: number) => (Number.isInteger(key) ? WHITE_TIP_Y : BLACK_TIP_Y)
 
   return (
     <div className="crossing">
       <svg
         className="crossing__drawing"
         data-hand={hand}
-        viewBox={`0 -10 ${width} ${keysBottom + 12}`}
+        viewBox={`0 -10 ${width} ${KEYS_BOTTOM + 12}`}
         role="img"
         aria-label={
-          under
-            ? `The thumb moves under the hand to ${keys[to]}.`
-            : `Finger ${mover} moves over the thumb to ${keys[to]}.`
+          kind === 'thumb-under'
+            ? `The thumb moves under the hand to ${landing}.`
+            : `Finger ${mover} moves over the thumb to ${landing}.`
         }
       >
-        <defs>
-          <marker
-            id="crossing-arrow"
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerWidth="6"
-            markerHeight="6"
-            orient="auto-start-reverse"
-          >
-            <path d="M0 0L10 5L0 10z" className="crossing__arrowhead" />
-          </marker>
-        </defs>
         <KeyRow
-          keys={keys}
+          keys={row}
           top={KEYS_TOP}
-          bottom={keysBottom}
-          blacks={blacks}
+          bottom={KEYS_BOTTOM}
+          blacks
+          raised
           blackLength={BLACK_LENGTH}
+          moved={{ from: start, to }}
         />
-        <path
-          className="crossing__path"
-          d={`M${from} ${tipY(start) - 14} Q${(from + target) / 2} ${bend} ${target} ${tipY(to) - 14}`}
-          markerEnd="url(#crossing-arrow)"
-        />
-        <circle className="crossing__landing" cx={target} cy={tipY(to)} r={16} />
-        {/* Under: the thumb is drawn first, so the palm covers it as it passes. */}
-        {under && crosser}
-        <rect
-          className="crossing__palm"
-          x={palmLeft}
-          y={PALM_TOP}
-          width={palmRight - palmLeft}
-          height={PALM_BOTTOM - PALM_TOP}
-          rx={20}
-        />
-        {others.map((each) => (
-          <g key={each.finger}>{fingerAt(each.key, each.finger)}</g>
+        <circle className="crossing__landing" cx={centerOf(to)} cy={tipY(to)} r={16} />
+        {fingers.map(({ finger, key }) => (
+          <g key={finger}>
+            <circle className="crossing__tip" cx={centerOf(key)} cy={tipY(key)} r={13} />
+            <text className="crossing__number" x={centerOf(key)} y={tipY(key)} fontSize={14}>
+              {finger}
+            </text>
+          </g>
         ))}
-        {!under && crosser}
       </svg>
     </div>
   )

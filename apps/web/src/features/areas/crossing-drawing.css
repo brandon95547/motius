@@ -1,6 +1,5 @@
-/* A crossing, drawn (`CrossingDrawing.tsx`): the keys, the hand from above in
-   the finger chart's look, and an arrow from the crossing finger to its key —
-   under the palm for the thumb, over it for a finger. */
+/* A crossing, drawn (`CrossingDrawing.tsx`): the keys, the fingers' numbers on
+   them, and an arrow over the keys from the crossing finger's to its next. */
 .crossing {
   width: min(100%, 10.5rem);
   margin-inline: auto;
@@ -10,20 +9,6 @@
   width: 100%;
   height: auto;
   overflow: visible;
-}
-.crossing__palm,
-.crossing__finger {
-  fill: var(--ds-layer-active);
-  stroke: var(--ds-border-strong);
-  stroke-width: 1.5;
-}
-.crossing__palm {
-  opacity: 0.92;
-}
-.crossing__finger {
-  stroke-width: 16;
-  stroke-linecap: round;
-  stroke: var(--ds-layer-active);
 }
 .crossing__tip {
   fill: var(--c-fall-right);
@@ -38,19 +23,18 @@
   text-anchor: middle;
   dominant-baseline: central;
 }
-.crossing__path {
-  fill: none;
-  stroke: var(--ds-fg-secondary);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 4;
+/* The arrow and the ring are in the violet a crossing's falling note has. */
+.crossing .key-row__moved path {
+  stroke: var(--c-lessons);
+  stroke-dasharray: 1 6;
 }
-.crossing__arrowhead {
-  fill: var(--ds-fg-secondary);
+.crossing .key-row__moved polygon {
+  fill: var(--c-lessons);
 }
 /* Where the finger lands: a ring on its key. */
 .crossing__landing {
   fill: none;
-  stroke: var(--ds-fg-secondary);
-  stroke-width: 2;
+  stroke: var(--c-lessons);
+  stroke-width: 2.5;
   stroke-dasharray: 3 3;
 }
