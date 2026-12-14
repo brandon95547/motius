@@ -1,6 +1,25 @@
 import type { BadgeStatus } from '@/lib/achievements/badges'
 import { percent } from '@/state/history-store'
 import { AchievementBadge } from './AchievementBadge'
+import { SegmentBar } from './SegmentBar'
+
+/** How far along a badge is: its blocks, in the color it will be once earned, and the count in words. */
+function BadgeProgress({ status: { badge, progress } }: { status: BadgeStatus }) {
+  if (progress.need <= 1) return null
+  return (
+    <div
+      className="badge-news__progress"
+      data-gold={badge.gold}
+      data-game={badge.game}
+      data-tabular
+    >
+      <SegmentBar done={progress.have} total={progress.need} label={`Toward ${badge.name}`} />
+      <span className="badge-news__count">
+        {progress.have} of {progress.need} {badge.counts}
+      </span>
+    </div>
+  )
+}
 
 /**
  * What a run did for the player's badges, after a lesson or a game: the ones
@@ -45,7 +64,7 @@ export function BadgeNews({
     )
   }
   if (challenge) {
-    const { badge, progress } = challenge
+    const { badge } = challenge
     return (
       <div className="badge-news" data-challenge="true">
         <AchievementBadge icon={badge.icon} game={badge.game} earned={false} size={44} />
@@ -54,14 +73,10 @@ export function BadgeNews({
             Challenge: {percent(badge.mastery!.accuracy)} or better
           </span>
           <span>
-            Play this lesson at {percent(badge.mastery!.accuracy)} to count it toward {badge.name}
-            <span data-tabular>
-              {' '}
-              ({progress.have} of {progress.need})
-            </span>
-            .
+            Play this lesson at {percent(badge.mastery!.accuracy)} to count it toward {badge.name}.
           </span>
         </p>
+        <BadgeProgress status={challenge} />
       </div>
     )
   }
@@ -70,17 +85,10 @@ export function BadgeNews({
     <div className="badge-news">
       <AchievementBadge icon={next.badge.icon} game={next.badge.game} earned={false} size={44} />
       <p className="badge-news__text">
-        <span className="badge-news__title">
-          Next badge: {next.badge.name}
-          {next.progress.need > 1 && (
-            <span data-tabular>
-              {' '}
-              · {next.progress.have} of {next.progress.need}
-            </span>
-          )}
-        </span>
+        <span className="badge-news__title">Next badge: {next.badge.name}</span>
         <span>{next.badge.takes}</span>
       </p>
+      <BadgeProgress status={next} />
     </div>
   )
 }

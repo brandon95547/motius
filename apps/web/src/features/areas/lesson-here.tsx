@@ -1,6 +1,6 @@
 import type * as React from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button, IconButton } from '@/ui/Button'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { IconButton } from '@/ui/Button'
 import { bestOf, useScoredRuns } from '@/state/history-store'
 import { panelActions, usePanelStore } from '@/state/panel-store'
 import { pageActions, usePageStore } from '@/state/page-store'
@@ -60,25 +60,6 @@ export const chapterOf = (lesson: Lesson) => lesson.topics.map((topic) => topic.
 export const keyOf = (here: Here, lesson: Lesson) => [here.category.id, ...lesson.path].join('/')
 
 /**
- * The way back to the lesson before this one, in both of a lesson's dialogs;
- * none on the first.
- */
-export function PreviousLesson({ here }: { here: Here }) {
-  const before = here.lessons[here.index - 1]
-  if (!before) return null
-  return (
-    <Button
-      variant="text"
-      startIcon={<ArrowLeft size={18} />}
-      title={before.lesson.label}
-      onClick={() => go(here, before)}
-    >
-      Previous lesson
-    </Button>
-  )
-}
-
-/**
  * Where this lesson comes in the section, with the way to the lesson before
  * and the one after on either side: ‹ Lesson 2 of 10 ›. At either end the
  * arrow is there but dimmed, so the words do not move.
@@ -109,24 +90,21 @@ function LessonSteps({ here }: { here: Here }) {
   )
 }
 
-/**
- * How many of the section's lessons have been played: at the end of a run, in
- * words ("10 / 10 lessons (100%)"); under an introduction, a thin bar that
- * fills, with where this lesson comes above it.
- */
-export function SectionProgress({ here, thin }: { here: Here; thin?: boolean }) {
+/** Which of the section's lessons have been played, how many that is, and of how many. */
+export function useSectionPlayed(here: Here) {
   const runs = useScoredRuns()
-  const total = here.lessons.length
-  const done = here.lessons.filter((lesson) => bestOf(runs, keyOf(here, lesson))).length
-  const fraction = total > 0 ? done / total : 0
-  const percent = `${Math.round(fraction * 100)}%`
-  if (!thin) {
-    return (
-      <p className="lesson-progress__count" data-tabular>
-        {done} / {total} lessons ({percent})
-      </p>
-    )
-  }
+  const played = here.lessons.map((lesson) => bestOf(runs, keyOf(here, lesson)) !== null)
+  return { played, done: played.filter(Boolean).length, total: played.length }
+}
+
+/**
+ * How far through the section the player is, under an introduction: where
+ * this lesson comes in it, over a thin bar that fills as its lessons are
+ * played. A run's results draw the same count in blocks (`LessonResults`).
+ */
+export function SectionProgress({ here }: { here: Here }) {
+  const { done, total } = useSectionPlayed(here)
+  const percent = `${total > 0 ? Math.round((done / total) * 100) : 0}%`
   return (
     <div className="lesson-progress" data-tabular>
       <div className="lesson-progress__row">
@@ -141,7 +119,7 @@ export function SectionProgress({ here, thin }: { here: Here; thin?: boolean }) 
         aria-valuemax={total}
         aria-valuenow={done}
         aria-valuetext={`${done} of ${total} lessons`}
-        style={{ '--fill': `${fraction * 100}%` } as React.CSSProperties}
+        style={{ '--fill': percent } as React.CSSProperties}
       >
         <span className="run-meter__fill" />
       </div>

@@ -316,7 +316,7 @@ export function LessonIntro() {
         }
       >
         <div className="lesson-intro" data-chart={about.keyChart !== undefined}>
-          <SectionProgress here={here} thin />
+          <SectionProgress here={here} />
           <section className="lesson-intro__part">
             <div className="lesson-intro__head">
               <h3 className="lesson-intro__heading">Your objective</h3>

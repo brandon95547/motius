@@ -7,6 +7,7 @@ import { MidiProvider } from '@/midi/MidiProvider'
 import { BottomNav } from '@/components/BottomNav'
 import { TopBar } from '@/components/TopBar'
 import { Dashboard } from '@/features/areas/Dashboard'
+import { closeLessons } from '@/features/areas/lesson-here'
 import { LessonComplete } from '@/features/areas/LessonResults'
 import {
   LessonIntro,
@@ -1060,8 +1061,6 @@ describe('Piano Foundations', () => {
   })
 
   it('reads a lesson’s objective aloud as it opens, with a button to pause it and play on', async () => {
-    // Not heard yet on this device: the first time, it plays by itself.
-    globalThis.localStorage.removeItem('motius.narration-heard:two-black-key-groups.mp3')
     const play = vi.mocked(HTMLMediaElement.prototype.play)
     const pause = vi.mocked(HTMLMediaElement.prototype.pause)
     await open('#/piano-foundations/keyboard-layout/white-and-black-keys/two-black-key-groups')
@@ -1403,16 +1402,22 @@ describe('Piano Foundations', () => {
     // The lesson by name, where it is in the section, and how many of the
     // section's lessons have been played.
     expect(within(done()!).getByText('Two black keys')).toBeDefined()
-    expect(done()!.textContent).toContain('Lesson 1 of 11')
-    // In words, not a bar: the bar is the introduction's.
-    expect(done()!.textContent).toContain('1 / 11 lessons (9%)')
-    expect(within(done()!).queryByRole('progressbar')).toBeNull()
+    expect(done()!.textContent).toContain('1 of 11 played')
+    // And in blocks, one a lesson, the one played lit.
+    const blocks = within(done()!).getByRole('progressbar', {
+      name: 'Lessons played in Keyboard Layout',
+    })
+    expect(blocks.children).toHaveLength(11)
+    expect(blocks.querySelectorAll('[data-done="true"]')).toHaveLength(1)
+    // The lesson just finished is the white one.
+    expect(blocks.children[0]!.getAttribute('data-current')).toBe('true')
+    expect(done()!.querySelector('.lesson-results__ring')!.getAttribute('data-level')).toBe('good')
     // The score as a ring, and what the run was made of.
     expect(done()!.querySelector('.lesson-results__percent')!.textContent).toBe('100%')
-    expect(done()!.textContent).toMatch(/\d+ groups played/)
-    expect(done()!.textContent).toContain('No wrong notes')
+    expect(done()!.textContent).toMatch(/\d+Groups played/)
+    expect(done()!.textContent).toContain('0Wrong notes')
     // Kept the moment it ended, and its best said with the score.
-    expect(done()!.textContent).toContain('Your best: 100% (1 try)')
+    expect(done()!.textContent).toContain('100%Your best (1\u00a0try)')
     // Not also on the stage: the dialog is where a lesson's run ends.
     expect(document.querySelector('.run-complete')).toBeNull()
     // Put away, the results are one click from the lesson's introduction.
@@ -1427,7 +1432,7 @@ describe('Piano Foundations', () => {
     expect(useLearningStore.getState().session.status).toBe('running')
 
     finish()
-    expect(done()!.textContent).toContain('Your best: 100% (2 tries)')
+    expect(done()!.textContent).toContain('100%Your best (2\u00a0tries)')
     await waitFor(() => expect(done()!.textContent).toContain('Next badge:'))
     expect(done()!.textContent).not.toContain('Badge earned')
     fireEvent.click(within(done()!).getByRole('button', { name: 'Next lesson' }))
@@ -1445,25 +1450,14 @@ describe('Piano Foundations', () => {
       within(list).getByRole('button', { name: /^Three black keys/ }).textContent,
     ).not.toContain('%')
 
-    // Both of a lesson's dialogs go back to the lesson before: the end of a run…
-    finish()
-    fireEvent.click(within(done()!).getByRole('button', { name: 'Previous lesson' }))
-    await at('#/piano-foundations/keyboard-layout/white-and-black-keys/two-black-key-groups')
-    expect(done()).toBeNull()
-    // …and the introduction.
-    fireEvent.click(within(intro()!).getByRole('button', { name: 'Close' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Keyboard Layout lessons' }))
-    fireEvent.click(
-      within(screen.getByRole('dialog', { name: 'Keyboard Layout' })).getByRole('button', {
-        name: /^Three black keys/,
-      }),
-    )
-    await at('#/piano-foundations/keyboard-layout/white-and-black-keys/three-black-key-groups')
+    // The introduction goes back to the lesson before.
+    act(() => closeLessons())
+    fireEvent.click(screen.getByRole('button', { name: 'About this lesson' }))
     fireEvent.click(
       within(intro3()!).getByRole('button', { name: 'Previous lesson: Two black keys' }),
     )
     await at('#/piano-foundations/keyboard-layout/white-and-black-keys/two-black-key-groups')
-    // …and the introduction goes on to the next one too.
+    // …and goes on to the next one too.
     if (!intro()) fireEvent.click(screen.getByRole('button', { name: 'About this lesson' }))
     fireEvent.click(within(intro()!).getByRole('button', { name: 'Next lesson: Three black keys' }))
     await at('#/piano-foundations/keyboard-layout/white-and-black-keys/three-black-key-groups')

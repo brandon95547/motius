@@ -26,11 +26,13 @@
 @import '../components/stage.css';
 @import '../ui/run-meter.css';
 @import '../ui/fact-list.css';
+@import '../ui/segment-bar.css';
 @import '../ui/achievement-badge.css';
 @import '../ui/badge-news.css';
 @import '../ui/finger-chart.css';
 @import '../ui/narration.css';
 @import '../features/areas/lessons.css';
+@import '../features/areas/lesson-results.css';
 @import '../features/areas/step-choice.css';
 @import '../features/areas/higher-or-lower.css';
 @import '../features/areas/key-chart.css';

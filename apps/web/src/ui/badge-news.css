@@ -2,6 +2,9 @@
    or the one to aim for next. */
 .badge-news {
   display: flex;
+  /* Wide enough, its blocks go after its words; else under them. */
+  flex-wrap: wrap;
+  width: 100%;
   align-items: center;
   gap: 14px;
   padding: 12px 14px;
@@ -12,7 +15,25 @@
   border-color: var(--c-lessons);
   background-color: var(--c-badge-locked);
 }
+.badge-news__progress {
+  --segment-lit: var(--c-badge-earned);
+  flex: 1 1 13rem;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.badge-news__progress[data-gold='true'] {
+  --segment-lit: var(--c-badge-gold);
+}
+.badge-news__progress[data-game='true'] {
+  --segment-lit: var(--c-badge-game);
+}
+.badge-news__count {
+  flex: none;
+  color: var(--ds-fg);
+}
 .badge-news__text {
+  flex: 1 1 14rem;
   display: flex;
   flex-direction: column;
   gap: 2px;

@@ -69,6 +69,8 @@ export interface Badge {
    * challenge the player to reach it.
    */
   readonly mastery?: { readonly prefix: string; readonly accuracy: number }
+  /** What its progress counts, said after the count: 2 of 3 days. None where once is enough. */
+  readonly counts?: 'lessons' | 'days' | 'runs' | 'waves' | 'cubes'
   readonly progress: (context: BadgeContext) => BadgeProgress
 }
 
@@ -129,6 +131,7 @@ export const BADGES: readonly Badge[] = [
     id: 'course-black-keys',
     name: 'Black-Key Explorer',
     takes: 'Finish every White and black keys lesson.',
+    counts: 'lessons',
     icon: Piano,
     progress: finishAll(`${LAYOUT}/white-and-black-keys`),
   },
@@ -136,6 +139,7 @@ export const BADGES: readonly Badge[] = [
     id: 'course-note-navigator',
     name: 'Note Navigator',
     takes: 'Finish every Musical alphabet lesson.',
+    counts: 'lessons',
     icon: Type,
     progress: finishAll(`${LAYOUT}/musical-alphabet`),
   },
@@ -143,6 +147,7 @@ export const BADGES: readonly Badge[] = [
     id: 'course-pathfinder',
     name: 'Pathfinder',
     takes: 'Finish every Keyboard navigation lesson.',
+    counts: 'lessons',
     icon: Compass,
     progress: finishAll(`${LAYOUT}/keyboard-navigation`),
   },
@@ -150,6 +155,7 @@ export const BADGES: readonly Badge[] = [
     id: 'course-keyboard-master',
     name: 'Keyboard Master',
     takes: 'Play every Keyboard Layout lesson at 90% or better.',
+    counts: 'lessons',
     icon: Trophy,
     gold: true,
     mastery: { prefix: LAYOUT, accuracy: MASTERY_ACCURACY },
@@ -168,6 +174,7 @@ export const BADGES: readonly Badge[] = [
     id: 'game-chain-reaction',
     name: 'Chain Reaction',
     takes: 'Shatter 25 cubes in a row.',
+    counts: 'cubes',
     icon: Zap,
     game: true,
     progress: bestGame('bestRun', 25),
@@ -184,6 +191,7 @@ export const BADGES: readonly Badge[] = [
     id: 'game-survivor',
     name: 'Survivor',
     takes: 'Reach wave 10 of Interval Rush.',
+    counts: 'waves',
     icon: Mountain,
     game: true,
     progress: bestGame('wave', 10),
@@ -200,6 +208,7 @@ export const BADGES: readonly Badge[] = [
     id: 'habit-warming-up',
     name: 'Warming Up',
     takes: 'Practice three days in a row.',
+    counts: 'days',
     icon: Sun,
     progress: ({ streak }) => count(streak.longest, 3),
   },
@@ -207,6 +216,7 @@ export const BADGES: readonly Badge[] = [
     id: 'habit-week-strong',
     name: 'Week Strong',
     takes: 'Keep a seven-day practice streak.',
+    counts: 'days',
     icon: Flame,
     progress: ({ streak }) => count(streak.longest, 7),
   },
@@ -241,6 +251,7 @@ export const BADGES: readonly Badge[] = [
     id: 'habit-dedicated',
     name: 'Dedicated',
     takes: 'Finish 100 runs.',
+    counts: 'runs',
     icon: Repeat,
     progress: ({ runs }) => count(runs.length, 100),
   },
@@ -248,6 +259,7 @@ export const BADGES: readonly Badge[] = [
     id: 'habit-regular',
     name: 'Regular',
     takes: 'Finish 25 runs.',
+    counts: 'runs',
     icon: Medal,
     progress: ({ runs }) => count(runs.length, 25),
   },
