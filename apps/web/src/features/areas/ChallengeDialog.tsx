@@ -3,17 +3,19 @@ import { Music } from 'lucide-react'
 import { challengeSteps, type ChallengeAt } from '@motius/shared'
 import { playSoundEffect } from '@/audio/sound-effects'
 import {
+  challengeKey,
   closeChallenge,
   goToChallenge,
   useChallenge,
   useGuideWhereHandsMove,
 } from '@/state/challenges'
 import { useLearningStore } from '@/state/learning-store'
+import { introHidden, showIntroNextTime } from '@/state/lesson-intros'
 import { panelActions } from '@/state/panel-store'
 import { Button, StartButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Chip } from '@/ui/Display'
-import { Narration, readsItself } from '@/ui/Narration'
+import { Narration } from '@/ui/Narration'
 import { bolded } from './bolded'
 import { DrawingCards } from './DrawingCards'
 import { FingerNumbers, useFingered } from './FingerNumbers'
@@ -28,8 +30,9 @@ import { FingerNumbers, useFingered } from './FingerNumbers'
  * it fills the screen, as other dialogs there do. The falling notes hold until
  * it is begun, any way it closes. Opened again from the info button, it goes
  * on with Continue, and offers the lesson's introduction too. Each one's
- * recording, where it has one, is read the first time; else a short sound
- * plays as it appears.
+ * recording, where it has one, is read as it appears; else a short sound
+ * plays. "Show next time" at its foot is the introduction's, for this one
+ * challenge (the user, 2026-12-14).
  */
 export function ChallengeDialog() {
   const { challenge: due, asked } = useChallenge()
@@ -41,22 +44,34 @@ export function ChallengeDialog() {
   const exercise = useLearningStore((state) => state.exercise)
   const steps = React.useMemo(() => challengeSteps(exercise), [exercise])
   const fingered = useFingered()
+  const open = due !== null
+  const key = exercise && shown ? challengeKey(exercise, shown) : null
+  // The box says what the player last said for this challenge: ticked, unless they unticked it.
+  const [showNext, setShowNext] = React.useState(true)
+  React.useEffect(() => {
+    if (open && key) setShowNext(!introHidden(key))
+  }, [open, key])
   if (!shown) return null
+  const close = () => {
+    if (key) showIntroNextTime(key, showNext)
+    closeChallenge()
+  }
   const words = emphasized(shown.text, shown.tags)
   // Read again: the lesson's introduction a click away.
   const introduction = () => {
-    closeChallenge()
+    close()
     panelActions.open('lesson')
   }
 
   return (
     <Dialog
-      open={due !== null}
-      onClose={closeChallenge}
+      open={open}
+      onClose={close}
       title={`Challenge ${shown.number} of ${shown.of}`}
       aside={<ChallengeDots at={shown.number} steps={steps} />}
       size="sm"
       flush
+      showNext={{ checked: showNext, onChange: setShowNext }}
       start={fingered && <FingerNumbers />}
       footer={
         <>
@@ -65,7 +80,7 @@ export function ChallengeDialog() {
               Lesson introduction
             </Button>
           )}
-          <StartButton onClick={closeChallenge}>{asked ? 'Continue' : 'Begin'}</StartButton>
+          <StartButton onClick={close}>{asked ? 'Continue' : 'Begin'}</StartButton>
         </>
       }
     >
@@ -92,11 +107,7 @@ export function ChallengeDialog() {
             {shown.reminder && ` ${shown.reminder}`}
           </p>
           {shown.narration && (
-            <Narration
-              file={shown.narration}
-              open={due !== null}
-              label="Read the challenge aloud"
-            />
+            <Narration file={shown.narration} open={open} label="Read the challenge aloud" />
           )}
         </div>
         <DrawingCards drawings={shown.drawings} />
@@ -153,17 +164,12 @@ export function emphasized(text: string, tags: readonly string[]): React.ReactNo
 
 /**
  * A short sound as each challenge appears; none when one is opened again, or
- * where its recording is about to be read.
+ * where its recording is read.
  */
 function useChallengeSound(appearing: ChallengeAt | null) {
   const number = appearing?.number
-  const narration = appearing?.narration
-  // Asked as it appears, before its recording starts and counts as heard.
-  const reading = React.useMemo(
-    () => number !== undefined && narration !== undefined && readsItself(narration),
-    [number, narration],
-  )
+  const read = appearing?.narration !== undefined
   React.useEffect(() => {
-    if (number !== undefined && !reading) playSoundEffect('challenge')
-  }, [number, reading])
+    if (number !== undefined && !read) playSoundEffect('challenge')
+  }, [number, read])
 }

@@ -1,6 +1,6 @@
 /**
  * The lessons whose introduction the player has said not to show again, by
- * address, kept on this device.
+ * address, and their challenges (`challengeKey`), kept on this device.
  */
 const HIDDEN_INTROS_KEY = 'motius.lesson-intros-hidden'
 
@@ -15,7 +15,7 @@ function hiddenIntros(): string[] {
 
 export const introHidden = (key: string) => hiddenIntros().includes(key)
 
-/** Keeps the player's answer to Show next time for one lesson. */
+/** Keeps the player's answer to Show next time for one lesson, or one of its challenges. */
 export function showIntroNextTime(key: string, show: boolean) {
   const others = hiddenIntros().filter((entry) => entry !== key)
   try {
@@ -28,7 +28,7 @@ export function showIntroNextTime(key: string, show: boolean) {
   }
 }
 
-/** Every introduction shows again, as for a new player: part of starting over. */
+/** Every introduction and challenge shows again, as for a new player: part of starting over. */
 export function showAllIntros() {
   try {
     globalThis.localStorage?.removeItem(HIDDEN_INTROS_KEY)

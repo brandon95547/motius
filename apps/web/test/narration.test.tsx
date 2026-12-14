@@ -1,14 +1,13 @@
 import * as React from 'react'
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Narration } from '@/ui/Narration'
 
 /**
- * Words read aloud: by themselves only the first time on a device, then from
+ * Words read aloud: by themselves every time their dialog opens, and from
  * their button, which says Pause while the sound plays, whatever a start that
  * came to nothing answers, and whenever.
  */
-beforeEach(() => globalThis.localStorage.clear())
 afterEach(cleanup)
 
 describe('the narration button', () => {
@@ -33,28 +32,13 @@ describe('the narration button', () => {
     expect(screen.getByRole('button', { name: 'Pause' })).toBeDefined()
   })
 
-  it('plays by itself only the first time, and after that waits for its button', async () => {
+  it('plays by itself every time it opens', async () => {
     const play = vi.mocked(HTMLMediaElement.prototype.play)
     const first = render(<Narration file="two-black-key-groups.mp3" open />)
     expect(play).toHaveBeenCalledTimes(1)
     first.unmount()
     render(<Narration file="two-black-key-groups.mp3" open />)
-    expect(play).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('button', { name: 'Read the objective aloud' })).toBeDefined()
-    // Another recording still plays its first time.
-    cleanup()
-    render(<Narration file="three-black-key-groups-2.mp3" open />)
     expect(play).toHaveBeenCalledTimes(2)
-  })
-
-  it('plays by itself again where the browser refused the first time', async () => {
-    vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(
-      new DOMException('no click yet', 'NotAllowedError'),
-    )
-    const first = render(<Narration file="two-black-key-groups.mp3" open />)
-    await act(async () => {})
-    first.unmount()
-    render(<Narration file="two-black-key-groups.mp3" open />)
     expect(screen.getByRole('button', { name: 'Pause' })).toBeDefined()
   })
 

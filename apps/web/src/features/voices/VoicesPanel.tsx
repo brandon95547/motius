@@ -90,14 +90,7 @@ function VoiceRow({ voice, typed }: { voice: Voice; typed: string }) {
 
   return (
     <li className="voices__row">
-      <Narration
-        file={name}
-        folder={folder}
-        open={false}
-        remembers={false}
-        variant="tonal"
-        label={`Play ${name}`}
-      />
+      <Narration file={name} folder={folder} open={false} variant="tonal" label={`Play ${name}`} />
       <div className="voices__about">
         <span className="voices__name">{name}</span>
         <span className="voices__used">

@@ -1,17 +1,19 @@
 import * as React from 'react'
 import { create } from 'zustand'
-import { challengeAt, handMovesAt, type ChallengeAt } from '@motius/shared'
+import { challengeAt, handMovesAt, type ChallengeAt, type Exercise } from '@motius/shared'
 import { hushGuide, sayGuide } from '@/audio/guide-voice'
 import { GUIDE_HAND_MOVES } from '@/lib/recordings'
 import { useFallingStore } from './falling-store'
 import { useLearningStore } from './learning-store'
+import { introHidden } from './lesson-intros'
 
 /**
  * A lesson played in challenges (`ExerciseStep.challenge`): when its run
  * reaches a challenge's first step, a dialog says what to play, and the
  * falling notes hold until Begin. Only in Lesson mode, where the run waits for
  * the key: Listen plays it, and Practice keeps time. Each shows by itself once
- * a run.
+ * a run, unless its "Show next time" was unticked (the user, 2026-12-14): then
+ * the run goes straight on.
  *
  * Asked for again: during a run, the lesson's info button opens the challenge
  * the player is on, with the lesson's introduction a click from it, as it does
@@ -30,6 +32,15 @@ export const useChallenges = create<ChallengesState>(() => ({ begun: null, asked
 /** This run's step, as the key a begun challenge is remembered by. */
 const stepKey = (startedAt: number | null, step: number) => `${startedAt}:${step}`
 
+/** What a challenge's Show next time is kept by: its lesson, and its number there. */
+export const challengeKey = (exercise: Exercise, { number }: ChallengeAt) =>
+  `${exercise.id}#${number}`
+
+function challengeHidden(exercise: Exercise | null, step: number) {
+  const challenge = challengeAt(exercise, step)
+  return exercise !== null && challenge !== null && introHidden(challengeKey(exercise, challenge))
+}
+
 /** The step whose challenge the run is waiting to begin; null where none is. */
 function dueStep(
   { session, exercise, topic, mode }: ReturnType<typeof useLearningStore.getState>,
@@ -37,7 +48,8 @@ function dueStep(
 ): number | null {
   if (topic !== 'lesson' || mode !== 'learn' || session.status !== 'running') return null
   if (begun === stepKey(session.startedAt, session.stepIndex)) return null
-  return exercise?.steps[session.stepIndex]?.challenge ? session.stepIndex : null
+  if (!exercise?.steps[session.stepIndex]?.challenge) return null
+  return challengeHidden(exercise, session.stepIndex) ? null : session.stepIndex
 }
 
 /** Whether a challenge's dialog is up, to be begun or read again: the falling notes hold for it. */
@@ -78,11 +90,13 @@ export function reachedChallengeStep(): number | null {
 /**
  * Back to an earlier challenge, from its dot (the user, 2026-12-06): the run
  * goes on from its first step, the score counted again from there as after a
- * drag through the music, and its dialog comes up to be begun.
+ * drag through the music, and its dialog comes up to be begun; one set not to
+ * show is opened all the same, having been asked for.
  */
 export function goToChallenge(step: number) {
-  useChallenges.setState({ asked: null })
-  useLearningStore.getState().seekStep(step)
+  const { exercise, seekStep } = useLearningStore.getState()
+  useChallenges.setState({ asked: challengeHidden(exercise, step) ? step : null })
+  seekStep(step)
   useFallingStore.getState().sendTo(step)
 }
 
@@ -95,8 +109,12 @@ export const askChallenge = (step: number) => useChallenges.setState({ asked: st
  */
 export function closeChallenge() {
   const { session } = useLearningStore.getState()
-  if (useChallenges.getState().asked !== null) useChallenges.setState({ asked: null })
-  else useChallenges.setState({ begun: stepKey(session.startedAt, session.stepIndex) })
+  const { asked } = useChallenges.getState()
+  // Read again on its own first step, it is begun too: set to show again, it
+  // would otherwise come straight back.
+  if (asked === null || asked === session.stepIndex)
+    useChallenges.setState({ asked: null, begun: stepKey(session.startedAt, session.stepIndex) })
+  else useChallenges.setState({ asked: null })
 }
 
 /**

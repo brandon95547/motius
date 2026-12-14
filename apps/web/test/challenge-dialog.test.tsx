@@ -159,12 +159,46 @@ describe('Notes A to G in challenges', () => {
     expect(last()).toMatch(/\/narration\/thumb-under-to-d-3\.mp3$/)
   })
 
-  it('sounds as it appears in place of a recording already heard', () => {
-    globalThis.localStorage.setItem('motius.narration-heard:finger-3-over-to-f-2.mp3', 'true')
+  it('reads a challenge again each time it comes up', () => {
     render(<ChallengeDialog />)
     act(() => learning().start())
     begin()
     play([45, 47, 48, 50, 52])
-    expect(sounds('challenge')).toBe(2)
+    begin()
+    const before = vi.mocked(HTMLMediaElement.prototype.play).mock.calls.length
+    act(() => openLessonAbout())
+    expect(vi.mocked(HTMLMediaElement.prototype.play).mock.calls.length).toBe(before + 1)
+    expect(last()).toMatch(/\/narration\/finger-3-over-to-f-2\.mp3$/)
+  })
+
+  it('stays away once Show next time is unticked, only that one, until it is ticked again', () => {
+    const box = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Show next time' })
+    const run = () => {
+      act(() => {
+        learning().reset()
+        learning().start()
+      })
+    }
+    render(<ChallengeDialog />)
+    run()
+    expect(box().checked).toBe(true)
+    fireEvent.click(box())
+    begin()
+
+    run()
+    expect(challengeWaiting()).toBe(false)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // The next one still shows, its own box ticked.
+    play([45, 47, 48, 50, 52])
+    expect(box().checked).toBe(true)
+
+    // Its dot still opens it, the box as it was left. Ticked, it is back.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to challenge 1' }))
+    expect(box().checked).toBe(false)
+    fireEvent.click(box())
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    run()
+    expect(screen.getByRole('dialog', { name: 'Challenge 1 of 4' })).toBeDefined()
   })
 })

@@ -38,7 +38,7 @@ const CHOICES: readonly Choice[] = [
     scope: 'everything',
     title: 'Start fresh, like a new account',
     about:
-      'Deletes every run from your account, in lessons, games and songs, with all your scores and history. Lesson introductions show again. This cannot be undone.',
+      'Deletes every run from your account, in lessons, games and songs, with all your scores and history. Lesson introductions and challenges show again. This cannot be undone.',
     action: 'Delete everything',
   },
 ]
