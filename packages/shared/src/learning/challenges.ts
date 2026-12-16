@@ -131,14 +131,14 @@ export function crossingWords({ kind, finger, keys, to }: StepCrossing): {
   if (kind === 'thumb-under' && target === 'D')
     return {
       text: 'Tuck your thumb under your fingers to play D, letting your hand follow. Watch the keyboard fingering below and notice the purple falling bars where the change happens.',
-      narration: 'thumb-under-to-d-3.mp3',
+      narration: 'thumb-under-to-d-3.webm',
     }
   if (kind === 'thumb-under')
     return { text: `Tuck your thumb under your fingers to play ${target}. Your hand follows it.` }
   if (finger === 3 && target === 'F')
     return {
       text: 'Cross finger 3 over your thumb to play F, letting your hand follow. Watch the keyboard fingering. Finger crossings are highlighted in purple.',
-      narration: 'finger-3-over-to-f-2.mp3',
+      narration: 'finger-3-over-to-f-2.webm',
     }
   return { text: `Cross finger ${finger} over your thumb to play ${target}. Your hand follows it.` }
 }
@@ -152,11 +152,11 @@ export const CROSSING_SAID: Readonly<
 > = {
   'thumb-under': {
     text: 'Tuck your thumb under your fingers to play the next key, letting your hand follow. Watch the keyboard fingering below and notice the purple falling bars where the change happens.',
-    narration: 'thumb-under.mp3',
+    narration: 'thumb-under.webm',
   },
   'finger-over': {
     text: 'Cross your finger over your thumb to play the next key, letting your hand follow. Watch the keyboard fingering below and notice the purple falling bars where the change happens.',
-    narration: 'finger-over.mp3',
+    narration: 'finger-over.webm',
   },
 }
 

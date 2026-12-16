@@ -11,7 +11,7 @@ import { RECORDINGS, recordingUrl } from '@/lib/recordings'
 /** The admin page's Voices tab: every recording, what plays it, and its words. */
 const assetFiles = (folder: string) =>
   readdirSync(join(__dirname, '..', 'src', 'assets', folder))
-    .filter((name) => name.endsWith('.mp3'))
+    .filter((name) => name.endsWith('.webm'))
     .map((name) => `${folder}/${name}`)
 
 afterEach(() => {
@@ -28,20 +28,20 @@ describe('the recordings', () => {
 
   it('has an address for every recording a lesson or dialog names', async () => {
     for (const voice of await listVoices()) expect(recordingUrl(voice.file)).toBeDefined()
-    expect(recordingUrl('narration/no-such-recording.mp3')).toBeUndefined()
+    expect(recordingUrl('narration/no-such-recording.webm')).toBeUndefined()
   })
 
   it('knows what plays each, and the words a lesson holds', async () => {
     const voices = await listVoices()
     const of = (file: string) => voices.find((voice) => voice.file === file)!
-    expect(of('narration/counting-intervals.mp3')).toMatchObject({
+    expect(of('narration/counting-intervals.webm')).toMatchObject({
       group: 'Lesson objectives',
       usedBy: ['Counting intervals'],
     })
-    expect(of('narration/counting-intervals.mp3').words).toContain('interval')
-    expect(of('narration/right-hand-starts.mp3').group).toBe('Challenges and dialogs')
-    expect(of('narration/which-hand-is-which.mp3').words).toContain('Blue is your left hand')
-    expect(of('guide/take-notice-of-the-hand.mp3')).toMatchObject({ group: 'Guide', words: null })
+    expect(of('narration/counting-intervals.webm').words).toContain('interval')
+    expect(of('narration/right-hand-starts.webm').group).toBe('Challenges and dialogs')
+    expect(of('narration/which-hand-is-which.webm').words).toContain('Blue is your left hand')
+    expect(of('guide/take-notice-of-the-hand.webm')).toMatchObject({ group: 'Guide', words: null })
   })
 })
 
@@ -60,7 +60,7 @@ describe('the Voices tab', () => {
     fireEvent.blur(field)
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith({
-        file: 'guide/take-notice-of-the-hand.mp3',
+        file: 'guide/take-notice-of-the-hand.webm',
         words: 'Take notice of the hand.',
       }),
     )
@@ -69,7 +69,7 @@ describe('the Voices tab', () => {
 
   it('shows the words already typed, and says when they were not saved', async () => {
     vi.spyOn(api, 'listVoiceWords').mockResolvedValue({
-      items: [{ file: 'guide/take-notice-of-the-hand.mp3', words: 'Typed before.' }],
+      items: [{ file: 'guide/take-notice-of-the-hand.webm', words: 'Typed before.' }],
     })
     vi.spyOn(api, 'setVoiceWords').mockRejectedValue(new Error('offline'))
     vi.spyOn(console, 'error').mockImplementation(() => {})

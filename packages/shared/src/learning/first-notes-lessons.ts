@@ -190,7 +190,7 @@ const LEFT_HAND = { who: 'Left hand', text: 'Pinky on C, thumb on G. Play C, the
 export const FIRST_NOTES_ABOUT = {
   'hands-on-c': {
     objective: 'Put both hands on C, then play the five keys under each hand.',
-    narration: 'put-both-hands-on-c.mp3',
+    narration: 'put-both-hands-on-c.webm',
     how: [
       { who: 'Right hand', text: 'Put your thumb on middle C. Then play C, D, E, F, G.' },
       {
@@ -204,7 +204,7 @@ export const FIRST_NOTES_ABOUT = {
   'steps-and-skips': {
     objective:
       'A step moves to the next key, and a skip jumps over one. Play C, D, E in steps, then C, E, G in skips: the sound of the key of C.',
-    narration: 'steps-and-skips.mp3',
+    narration: 'steps-and-skips.webm',
     how: [
       {
         who: 'Right hand',
@@ -217,7 +217,7 @@ export const FIRST_NOTES_ABOUT = {
   },
   'mixing-steps-and-skips': {
     objective: 'Play up to G one key at a time, then skip back down to C. Then do the opposite.',
-    narration: 'mixing-steps-and-skips.mp3',
+    narration: 'mixing-steps-and-skips.webm',
     how: [
       {
         who: 'Right hand',
@@ -236,7 +236,7 @@ export const FIRST_NOTES_ABOUT = {
     // 2026-12-06).
     objective:
       'A pattern can start on any key. Play C, E, G and back, then move your whole hand up one key and play the same pattern again. Watch the hands on the keyboard for each pattern in the lesson.',
-    narration: 'same-pattern-any-key.mp3',
+    narration: 'same-pattern-any-key.webm',
     how: [
       {
         who: 'Right hand',
@@ -253,7 +253,7 @@ export const FIRST_NOTES_ABOUT = {
   'pattern-1': {
     objective:
       'Play C and G with your left hand, then the same C one octave higher and E with your right. That’s pattern 1 in the key of C.',
-    narration: 'pattern-1.mp3',
+    narration: 'pattern-1.webm',
     how: [
       LEFT_HAND,
       { who: 'Right hand', text: 'Thumb on middle C, middle finger on E. Play C, then E.' },
@@ -264,7 +264,7 @@ export const FIRST_NOTES_ABOUT = {
   'pattern-2': {
     objective:
       'Play pattern 2. It’s just like pattern 1, but your right hand ends on D instead of E.',
-    narration: 'pattern-2.mp3',
+    narration: 'pattern-2.webm',
     how: [
       LEFT_HAND,
       { who: 'Right hand', text: 'Thumb on middle C, pointer finger on D. Play C, then D.' },
@@ -275,7 +275,7 @@ export const FIRST_NOTES_ABOUT = {
   'patterns-1-and-2': {
     objective:
       'Play pattern 1, then pattern 2. Your left hand stays the same, and only your right hand’s last note changes.',
-    narration: 'patterns-1-and-2.mp3',
+    narration: 'patterns-1-and-2.webm',
     how: [
       LEFT_HAND,
       {
@@ -288,7 +288,7 @@ export const FIRST_NOTES_ABOUT = {
   },
   'pattern-4': {
     objective: 'Play pattern 4. This time your right hand ends on F.',
-    narration: 'pattern-4.mp3',
+    narration: 'pattern-4.webm',
     how: [
       LEFT_HAND,
       { who: 'Right hand', text: 'Thumb on middle C, ring finger on F. Play C, then F.' },
@@ -298,7 +298,7 @@ export const FIRST_NOTES_ABOUT = {
   },
   'whole-melody': {
     objective: 'Put the patterns together: You’re playing your first melody in the key of C.',
-    narration: 'whole-melody.mp3',
+    narration: 'whole-melody.webm',
     how: [
       LEFT_HAND,
       {

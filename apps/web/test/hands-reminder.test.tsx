@@ -42,7 +42,7 @@ describe('the hands reminder', () => {
     // Read aloud, the first time, from its own recording.
     expect(
       (vi.mocked(HTMLMediaElement.prototype.play).mock.contexts.at(-1) as HTMLAudioElement).src,
-    ).toMatch(/\/narration\/which-hand-is-which\.mp3$/)
+    ).toMatch(/\/narration\/which-hand-is-which\.webm$/)
     expect(start).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }))
     expect(start).toHaveBeenCalledOnce()

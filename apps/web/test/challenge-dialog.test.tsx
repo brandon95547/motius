@@ -146,17 +146,17 @@ describe('Notes A to G in challenges', () => {
     play([45, 47, 48, 50, 52])
     expect(screen.getByRole('img', { name: 'Finger 3 moves over the thumb to F.' })).toBeDefined()
     expect(screen.getByRole('dialog').textContent).toContain('Finger crossings are highlighted')
-    expect(last()).toMatch(/\/narration\/finger-3-over-to-f-2\.mp3$/)
+    expect(last()).toMatch(/\/narration\/finger-3-over-to-f-2\.webm$/)
     // Its recording in place of the appear sound, so the two never play over each other.
     expect(sounds('challenge')).toBe(1)
     begin()
 
     play([53, 55, 57])
-    expect(last()).toMatch(/\/narration\/right-hand-starts\.mp3$/)
+    expect(last()).toMatch(/\/narration\/right-hand-starts\.webm$/)
     begin()
     play([57, 59, 60])
     expect(screen.getByRole('img', { name: 'The thumb moves under the hand to D.' })).toBeDefined()
-    expect(last()).toMatch(/\/narration\/thumb-under-to-d-3\.mp3$/)
+    expect(last()).toMatch(/\/narration\/thumb-under-to-d-3\.webm$/)
   })
 
   it('reads a challenge again each time it comes up', () => {
@@ -168,7 +168,7 @@ describe('Notes A to G in challenges', () => {
     const before = vi.mocked(HTMLMediaElement.prototype.play).mock.calls.length
     act(() => openLessonAbout())
     expect(vi.mocked(HTMLMediaElement.prototype.play).mock.calls.length).toBe(before + 1)
-    expect(last()).toMatch(/\/narration\/finger-3-over-to-f-2\.mp3$/)
+    expect(last()).toMatch(/\/narration\/finger-3-over-to-f-2\.webm$/)
   })
 
   it('stays away once Show next time is unticked, only that one, until it is ticked again', () => {

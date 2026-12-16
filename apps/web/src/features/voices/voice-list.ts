@@ -18,7 +18,7 @@ export const VOICE_GROUPS = [
 export type VoiceGroup = (typeof VOICE_GROUPS)[number]
 
 export interface Voice {
-  /** Its place among the recordings: `narration/<name>.mp3`. */
+  /** Its place among the recordings: `narration/<name>.webm`. */
   readonly file: string
   readonly group: VoiceGroup
   /** What plays it: a lesson, a challenge, a dialog. Empty when nothing does. */

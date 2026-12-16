@@ -58,7 +58,7 @@ describe('Melodic intervals', () => {
 
   it('reads challenge 1 aloud, from its recording', () => {
     const [first, second] = challengesOf(melodic)
-    expect(first!.narration).toBe('melodic-unison-and-2nd.mp3')
+    expect(first!.narration).toBe('melodic-unison-and-2nd.webm')
     expect(second!.narration).toBeUndefined()
   })
 

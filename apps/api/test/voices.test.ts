@@ -7,7 +7,7 @@ import { createTestApp } from './helpers.js'
 const list = (app: FastifyInstance) => app.inject({ method: 'GET', url: '/api/v1/voices/words' })
 const set = (app: FastifyInstance, payload: object) =>
   app.inject({ method: 'PUT', url: '/api/v1/voices/words', payload })
-const GUIDE = 'guide/take-notice-of-the-hand.mp3'
+const GUIDE = 'guide/take-notice-of-the-hand.webm'
 
 describe('voice words', () => {
   it('starts with none, and keeps what an admin types, trimmed', async () => {
@@ -42,7 +42,13 @@ describe('voice words', () => {
 
   it('refuses a file that is not a recording, and words too long', async () => {
     const admin = await createTestApp()
-    for (const file of ['../secrets.mp3', 'narration/x.wav', 'other/x.mp3', 'narration/X.mp3'])
+    for (const file of [
+      '../secrets.mp3',
+      'narration/x.wav',
+      'other/x.webm',
+      'narration/X.webm',
+      'narration/x.mp3',
+    ])
       expect((await set(admin, { file, words: 'x' })).statusCode, file).toBe(400)
     expect((await set(admin, { file: GUIDE, words: 'x'.repeat(2001) })).statusCode).toBe(400)
   })

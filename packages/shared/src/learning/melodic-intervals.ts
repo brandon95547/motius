@@ -58,5 +58,5 @@ export const melodicIntervals = (range: NoteRange): Exercise =>
     subtitle: 'Unison to octave, one note after the other',
     intervals: 'Unison to octave, up and down',
     // The user's recordings, each reading its challenge's words.
-    narrations: ['melodic-unison-and-2nd.mp3'],
+    narrations: ['melodic-unison-and-2nd.webm'],
   })

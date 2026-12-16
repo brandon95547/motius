@@ -88,7 +88,7 @@ describe('Major scale formula', () => {
     expect(unders.map((at) => lesson.steps[at]!.label)).toEqual(['F', 'C', 'G', 'C'])
     for (const at of unders) {
       const { text, narration, drawings } = lesson.steps[at]!.challenge!
-      expect(narration).toBe('thumb-under.mp3')
+      expect(narration).toBe('thumb-under.webm')
       expect(text).toContain('Tuck your thumb under')
       expect(text).not.toMatch(/\b[A-G][♯♭]?\b/)
       expect(drawings[0]!.crossing!.kind).toBe('thumb-under')

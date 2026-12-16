@@ -236,6 +236,17 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 9,
+    name: 'voice_words_opus',
+    up: /* sql */ `
+      -- The recordings are Opus in WebM now, not MP3 (the user, 2026-12-16):
+      -- words typed for 'guide/<name>.mp3' are kept as 'guide/<name>.webm'.
+      UPDATE voice_words
+         SET file = substr(file, 1, length(file) - 4) || '.webm'
+       WHERE file LIKE '%.mp3';
+    `,
+  },
 ]
 
 /** Applies every migration newer than the file's current `user_version`. */

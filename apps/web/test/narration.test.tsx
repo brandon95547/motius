@@ -24,7 +24,7 @@ describe('the narration button', () => {
       )
     render(
       <React.StrictMode>
-        <Narration file="two-black-key-groups.mp3" open />
+        <Narration file="two-black-key-groups.webm" open />
       </React.StrictMode>,
     )
     expect(screen.getByRole('button', { name: 'Pause' })).toBeDefined()
@@ -34,10 +34,10 @@ describe('the narration button', () => {
 
   it('plays by itself every time it opens', async () => {
     const play = vi.mocked(HTMLMediaElement.prototype.play)
-    const first = render(<Narration file="two-black-key-groups.mp3" open />)
+    const first = render(<Narration file="two-black-key-groups.webm" open />)
     expect(play).toHaveBeenCalledTimes(1)
     first.unmount()
-    render(<Narration file="two-black-key-groups.mp3" open />)
+    render(<Narration file="two-black-key-groups.webm" open />)
     expect(play).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('button', { name: 'Pause' })).toBeDefined()
   })
@@ -46,7 +46,7 @@ describe('the narration button', () => {
     vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(
       new DOMException('no click yet', 'NotAllowedError'),
     )
-    render(<Narration file="two-black-key-groups.mp3" open />)
+    render(<Narration file="two-black-key-groups.webm" open />)
     await act(async () => {})
     expect(screen.getByRole('button', { name: 'Read the objective aloud' })).toBeDefined()
   })

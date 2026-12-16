@@ -61,7 +61,7 @@ const config = (mode: string) => ({
         // (the user, 2026-12-01). Everything else keeps its name, for reading
         // the build.
         assetFileNames: ({ names }: { names: readonly string[] }) =>
-          /\.(mp3|m4a|wav|ogg)$/i.test(names[0] ?? '')
+          /\.(mp3|m4a|wav|ogg|webm)$/i.test(names[0] ?? '')
             ? 'assets/[hash][extname]'
             : 'assets/[name]-[hash][extname]',
       },

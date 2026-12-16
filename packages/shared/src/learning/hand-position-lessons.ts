@@ -455,13 +455,13 @@ const right = () =>
   about(
     'right',
     'Learn the basics of the key of C with your right hand.',
-    'key-of-c-right-hand.mp3',
+    'key-of-c-right-hand.webm',
   )
 const left = () =>
-  about('left', 'Learn the basics of the key of C with your left hand.', 'key-of-c-left-hand.mp3')
+  about('left', 'Learn the basics of the key of C with your left hand.', 'key-of-c-left-hand.webm')
 /** The C position's three songs share one objective and recording too. */
 const cPosition = () =>
-  about('c', 'Learn the basics of the C position with both hands.', 'c-position.mp3')
+  about('c', 'Learn the basics of the C position with both hands.', 'c-position.webm')
 /**
  * The middle C position's, each naming its own song: Amazing Grace's words were
  * on all three (2026-11-24) until the user found the Train's naming the wrong
@@ -482,7 +482,7 @@ export const HAND_POSITION_ABOUT = {
   'c-position': cPosition(),
   'c-position-outshine-the-sun': cPosition(),
   'c-position-love-somebody': cPosition(),
-  'middle-c-position': middleCPosition('Amazing Grace', 'middle-c-position.mp3'),
-  'middle-c-train': middleCPosition('When the Train Comes Along', 'middle-c-train.mp3'),
-  'middle-c-yankee-doodle': middleCPosition('Yankee Doodle', 'middle-c-yankee-doodle.mp3'),
+  'middle-c-position': middleCPosition('Amazing Grace', 'middle-c-position.webm'),
+  'middle-c-train': middleCPosition('When the Train Comes Along', 'middle-c-train.webm'),
+  'middle-c-yankee-doodle': middleCPosition('Yankee Doodle', 'middle-c-yankee-doodle.webm'),
 } as const satisfies Record<keyof typeof HAND_POSITION_LESSONS, LessonAbout>

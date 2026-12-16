@@ -7,7 +7,7 @@ import { z } from 'zod'
 export const recordingFileSchema = z
   .string()
   .max(120)
-  .regex(/^(narration|guide)\/[a-z0-9-]+\.mp3$/)
+  .regex(/^(narration|guide)\/[a-z0-9-]+\.webm$/)
 
 /** What a recording says, as an admin typed it. Empty clears it. */
 export const voiceWordsSchema = z.object({

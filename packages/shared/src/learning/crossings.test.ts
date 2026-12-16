@@ -36,9 +36,9 @@ describe.each(['notes-a-through-g', 'repeating-note-names'] as const)('%s', (id)
     ])
     expect(challenges.map((each) => each.narration)).toEqual([
       undefined,
-      'finger-3-over-to-f-2.mp3',
-      'right-hand-starts.mp3',
-      'thumb-under-to-d-3.mp3',
+      'finger-3-over-to-f-2.webm',
+      'right-hand-starts.webm',
+      'thumb-under-to-d-3.webm',
     ])
   })
 

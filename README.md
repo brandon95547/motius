@@ -59,7 +59,7 @@ Every Piano Foundations lesson draws both hands under its reminder, captioned
 Left hand and Right hand, so a reminder about the hands says only what the
 numbers on the notes are; after Piano Foundations the reminder links to that
 chart. Each lesson's `about` in
-`lib/outline/categories.ts` holds those parts. Unticking "Show lesson instructions next time"
+`lib/outline/categories.ts` holds those parts. Unticking "Show next time"
 opens that lesson straight on the stage
 from then on; the bar's About this lesson (ⓘ) opens the introduction again at
 any time, and ticking the box there turns it back on. Until something
@@ -638,6 +638,12 @@ woken by the next note, click or touch (`audio/quiet.ts`). Waking takes about
 fifteen milliseconds. A key held down, or held by the pedal, keeps it awake for
 as long as it is held.
 
+The spoken recordings (each lesson's introduction, the challenges' lines, the
+guide's) are Opus in WebM at 24 kbps, in `apps/web/src/assets/narration/` and
+`guide/`. A new take goes in with `npm run recording -- <take.mp3>
+narration/<name>`, which encodes it and keeps the loudness it was mastered to
+(`docs/adr/0018-recordings-in-opus.md`).
+
 ### The learning system
 
 Everything Motius can teach reduces to the same thing: an ordered list of steps,
@@ -968,6 +974,7 @@ WAL mode means the newest writes live in the `-wal` file, not the main one:
 
 ## Browser support
 
-Playing, and everything on screen, works everywhere. **MIDI input needs Chrome,
+Playing, and everything on screen, works everywhere. The spoken recordings need
+Safari 17.4 or later on an iPhone or a Mac. **MIDI input needs Chrome,
 Edge or Opera** — Safari and Firefox have no Web MIDI. The app detects this and
 says so rather than appearing to ignore the keyboard.

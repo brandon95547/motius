@@ -64,7 +64,7 @@ describe('migration 7, goals_and_seen_badges', () => {
 
   it('adds the weekly goal, empty, and the seen badges table', async () => {
     const db = migrated()
-    expect(db.pragma('user_version', { simple: true })).toBe(8)
+    expect(db.pragma('user_version', { simple: true })).toBe(9)
     expect(db.prepare('SELECT weekly_goal AS goal FROM users').get()).toEqual({ goal: null })
     const columns = db.prepare('PRAGMA table_info(seen_badges)').all() as { name: string }[]
     expect(columns.map((each) => each.name)).toEqual(['user_id', 'badge_id', 'seen_at'])
@@ -79,6 +79,23 @@ describe('migration 7, goals_and_seen_badges', () => {
     ).run()
     db.prepare('DELETE FROM users').run()
     expect(db.prepare('SELECT COUNT(*) AS n FROM seen_badges').get()).toEqual({ n: 0 })
+    db.close()
+  })
+})
+
+describe('migration 9, voice_words_opus', () => {
+  it('keeps the words typed for a recording under its Opus name', async () => {
+    const db = new Database(':memory:')
+    for (const migration of MIGRATIONS.filter((each) => each.version <= 8)) db.exec(migration.up)
+    db.pragma('user_version = 8')
+    db.prepare(
+      `INSERT INTO voice_words (file, words, updated_at, updated_by)
+       VALUES ('guide/take-notice-of-the-hand.mp3', 'Take notice.', 'now', 'admin')`,
+    ).run()
+    migrate(db)
+    expect(db.prepare('SELECT file, words FROM voice_words').all()).toEqual([
+      { file: 'guide/take-notice-of-the-hand.webm', words: 'Take notice.' },
+    ])
     db.close()
   })
 })
