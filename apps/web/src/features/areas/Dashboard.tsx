@@ -104,7 +104,7 @@ function Cards<P extends Category | Section>({
             <li key={place.id} className="flex" data-place={place.id}>
               <PlaceCard
                 place={place}
-                number={index + 1}
+                {...(!isOptional(place) && { number: index + 1 })}
                 beckon={place.id === nextUp}
                 onOpen={() => onOpen(place)}
               />
@@ -115,6 +115,12 @@ function Cards<P extends Category | Section>({
     </main>
   )
 }
+
+/**
+ * A category off the course's path, Training Camp or Playing by Ear: its card
+ * has no number, as it has no place in the course's order (the user, 2026-12-16).
+ */
+const isOptional = (place: Category | Section) => 'optional' in place && place.optional === true
 
 /** How long the next section's card beckons: its light's two laps round the edge. */
 const BECKON_MS = 3000
@@ -153,8 +159,8 @@ function PlaceCard({
   onOpen,
 }: {
   place: Category | Section
-  /** Where it comes on its page, counting from one. */
-  number: number
+  /** Where it comes on its page, counting from one; none for an optional category. */
+  number?: number
   /** The place to go on to, its section before it just finished. */
   beckon: boolean
   onOpen: () => void
@@ -165,7 +171,8 @@ function PlaceCard({
   return (
     <ActionCard
       accent={place.accent}
-      number={number}
+      {...(number !== undefined && { number })}
+      optional={isOptional(place)}
       icon={<Icon size={28} />}
       name={place.label}
       {...(place.description ? { description: place.description } : {})}

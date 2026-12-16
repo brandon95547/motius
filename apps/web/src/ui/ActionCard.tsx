@@ -16,6 +16,7 @@ export function ActionCard({
   go = <ArrowRight size={18} />,
   title,
   beckon = false,
+  optional = false,
   onClick,
 }: {
   /** One of the places' accents (`data-accent`): the icon's color and the hover edge. */
@@ -32,6 +33,8 @@ export function ActionCard({
   title?: string
   /** For a few seconds, a light runs round its edge: the place to go on to. */
   beckon?: boolean
+  /** A place off the course's path: a shade lighter than the others. */
+  optional?: boolean
   onClick: () => void
 }) {
   return (
@@ -39,6 +42,7 @@ export function ActionCard({
       type="button"
       className={beckon ? 'area-card area-card--beckon' : 'area-card'}
       data-accent={accent}
+      data-optional={optional || undefined}
       // Its light runs for everyone, Reduce Motion or not (`action-card.css`).
       data-not-motion={beckon || undefined}
       title={title}

@@ -10,6 +10,7 @@ import {
   type CategoryId,
   type Section,
 } from '@/lib/outline/outline'
+import { movedTo } from '@/lib/outline/moved'
 import { AVAILABLE_TOPICS, useLearningStore, type LearningTopic } from './learning-store'
 import { bestOf, scoredRuns, useHistoryStore } from './history-store'
 import { panelActions, usePanelStore } from './panel-store'
@@ -75,18 +76,15 @@ type Place = AreaPlace | IndexPlace | AdminPlace
 /** The admin's page's address. */
 export const ADMIN_ADDRESS = '#/admin'
 
-/** Addresses that lead somewhere else now: the old Practice page is Training. */
-const MOVED: Readonly<Record<string, CategoryId>> = { practice: 'training-camp' }
-
 /**
- * The address a moved one leads to, written over it in the address bar (so
- * Back does not lead to it again); any other address as it is.
+ * The address a moved one leads to (`movedTo`), written over it in the address
+ * bar (so Back does not lead to it again); any other address as it is.
  */
 function redirected(hash: string): string {
-  const [name, ...rest] = hash.replace(/^#\/?/, '').split('/')
-  const to = MOVED[name ?? '']
-  if (!to) return hash
-  const next = `#/${[to, ...rest].join('/')}`
+  const address = hash.replace(/^#\/?/, '')
+  const to = movedTo(address)
+  if (to === address) return hash
+  const next = `#/${to}`
   globalThis.history?.replaceState(globalThis.history.state, '', next)
   return next
 }

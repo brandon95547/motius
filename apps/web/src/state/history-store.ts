@@ -2,6 +2,8 @@ import * as React from 'react'
 import { create } from 'zustand'
 import { type NewRun, type ResetScope, type Run, type RunKind, MAX_RUNS } from '@motius/shared'
 import { api } from '@/lib/api'
+import { findCategory } from '@/lib/outline/outline'
+import { movedTo } from '@/lib/outline/moved'
 import { useAccountStore } from './account-store'
 
 /**
@@ -22,6 +24,17 @@ import { useAccountStore } from './account-store'
 export type { RunKind }
 /** A finished run (the contract's `Run`): what it was, and how it went. */
 export type RunRecord = Run
+
+/**
+ * A run of something that has moved since, at its new place: its key, the way
+ * to open it and the category it is in, so it counts where it is now.
+ */
+function atItsPlace(run: RunRecord): RunRecord {
+  const key = movedTo(run.key)
+  if (key === run.key) return run
+  const place = findCategory(key.split('/')[0])?.label ?? run.place
+  return { ...run, key, opens: `#/${key}`, place }
+}
 
 interface HistoryState {
   /** Oldest first: every run, the history. */
@@ -106,7 +119,10 @@ export const useHistoryStore = create<HistoryState>((set) => ({
       // Still waiting here: shown too, so nothing played disappears.
       const pending = waiting().map((run) => ({ ...run, id: `waiting-${run.at}-${run.key}` }))
       set({
-        runs: [...items, ...pending].sort((a, b) => a.at - b.at).slice(-MAX_RUNS),
+        runs: [...items, ...pending]
+          .map(atItsPlace)
+          .sort((a, b) => a.at - b.at)
+          .slice(-MAX_RUNS),
         lessonsResetAt,
       })
     } catch (error) {

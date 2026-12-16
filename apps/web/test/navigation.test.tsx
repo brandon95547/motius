@@ -141,6 +141,20 @@ describe('the pages between the dashboard and the areas', () => {
     })
   })
 
+  it('opens Hearing Direction’s lessons in Playing by Ear at the addresses they had in Intervals', async () => {
+    renderHook(() => usePageSync())
+    globalThis.location.hash =
+      '#/scales-intervals-and-keys/intervals/hearing-direction/pitch-recognition'
+    await waitFor(() =>
+      expect(globalThis.location.hash).toBe('#/playing-by-ear/hearing-direction/pitch-recognition'),
+    )
+    expect(usePageStore.getState()).toMatchObject({
+      page: 'lesson',
+      category: 'playing-by-ear',
+      path: ['hearing-direction', 'pitch-recognition'],
+    })
+  })
+
   it('opens a place that is not built by its address, as the page that says so', async () => {
     renderHook(() => usePageSync())
     // The places the bar along the bottom leads to that have nothing in them yet.
@@ -181,14 +195,13 @@ describe('the pages between the dashboard and the areas', () => {
 })
 
 describe('the run meter', () => {
-  it('reports its progress as a progress bar, one segment per note', () => {
+  it('reports its progress as one smooth progress bar, with no lines between the notes', () => {
     const { container } = render(<RunMeter done={6} total={15} label="the scale" />)
     const bar = screen.getByRole('progressbar', { name: 'Progress through the scale' })
     expect(bar.getAttribute('aria-valuenow')).toBe('6')
     expect(bar.getAttribute('aria-valuemax')).toBe('15')
     expect(bar.style.getPropertyValue('--fill')).toBe('40%')
-    const segments = container.querySelector<HTMLElement>('.run-meter__segments')
-    expect(segments?.style.getPropertyValue('--segments')).toBe('15')
+    expect(container.querySelector('[class*=segments]')).toBeNull()
     expect(container.textContent).toContain('6/15')
   })
 
@@ -197,10 +210,5 @@ describe('the run meter', () => {
     expect(screen.queryByLabelText(/mistake/)).toBeNull()
     rerender(<RunMeter done={2} total={15} mistakes={1} label="the scale" />)
     expect(screen.getByLabelText('1 mistake').getAttribute('title')).toBe('1 mistake')
-  })
-
-  it('drops the segments on a run too long for them to read', () => {
-    const { container } = render(<RunMeter done={10} total={240} label="the song" />)
-    expect(container.querySelector('.run-meter__segments')).toBeNull()
   })
 })

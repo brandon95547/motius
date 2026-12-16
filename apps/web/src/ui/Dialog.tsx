@@ -95,8 +95,9 @@ export function Dialog({
   /**
    * A dialog the player can turn off for next time — an introduction, a
    * reminder, a tip: its box, at the footer's start, with the actions at its end.
+   * Worded the same on every dialog: "Show next time" (the user, 2026-12-14).
    */
-  showNext?: { label?: string; checked: boolean; onChange: (checked: boolean) => void }
+  showNext?: { checked: boolean; onChange: (checked: boolean) => void }
   /** At the footer's start, after any Show next time: a way to more help, such as the finger numbers. */
   start?: React.ReactNode
   /** Beside the title, before the close button: where the player is, in a run of dialogs. */
@@ -202,7 +203,7 @@ export function Dialog({
               <div className="mr-auto flex flex-wrap items-center gap-x-4 gap-y-2">
                 {showNext && (
                   <Checkbox
-                    label={showNext.label ?? 'Show next time'}
+                    label="Show next time"
                     checked={showNext.checked}
                     onChange={showNext.onChange}
                   />

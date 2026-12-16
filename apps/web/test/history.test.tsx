@@ -79,6 +79,24 @@ const waitingKey = 'motius.runs-waiting:player@example.com'
 const waitingHere = () => JSON.parse(globalThis.localStorage.getItem(waitingKey) ?? '[]')
 
 describe('the history', () => {
+  it('counts a run of a lesson that has moved at its new place', async () => {
+    server = [
+      run({
+        kind: 'lesson',
+        key: 'scales-intervals-and-keys/intervals/hearing-direction/pitch-recognition',
+        title: 'Pitch recognition',
+        place: 'Scales, Intervals & Keys',
+        opens: '#/scales-intervals-and-keys/intervals/hearing-direction/pitch-recognition',
+      }),
+    ]
+    await act(() => useHistoryStore.getState().load())
+    expect(useHistoryStore.getState().runs[0]).toMatchObject({
+      key: 'playing-by-ear/hearing-direction/pitch-recognition',
+      opens: '#/playing-by-ear/hearing-direction/pitch-recognition',
+      place: 'Playing by Ear',
+    })
+  })
+
   it('shows a run at once and keeps it with the account', async () => {
     const { id: _id, ...finished } = run()
     useHistoryStore.getState().add(finished)

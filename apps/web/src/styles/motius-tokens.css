@@ -105,12 +105,12 @@
      (--ds-info) is kept for what it means — the playhead, which is information
      about where you are. Everything on the stage that needs a dark surface to
      carry small text (pills, the run meter, the keys' felt) uses the bar's. */
-  --c-bar: #131416;
+  --c-bar: #1f2022;
   /* A surface a notch above the bars: the dashboard's cards, and the sheets
      that slide in from either side. */
   --c-bar-raised: color-mix(in srgb, var(--c-bar), white 5%);
   --c-bar-fg: #ffffff;
-  /* 8.5:1 on the bar. */
+  /* 9.4:1 on the bar. */
   --c-bar-fg-muted: rgb(255 255 255 / 0.74);
   --c-bar-hover: rgb(255 255 255 / 0.08);
   --c-bar-pressed: rgb(255 255 255 / 0.16);
@@ -267,6 +267,8 @@
   --c-dash-shade: 8 8 10; /* channels: the room's darkening */
   --c-dash-card: var(--c-bar-raised); /* the cards sit a notch above the bars */
   --c-dash-card-edge: rgb(255 255 255 / 0.13);
+  /* A card off the course's path, a notch above the others. */
+  --c-dash-card-optional: color-mix(in srgb, var(--c-dash-card), white 5%);
   /* Badges: earned, a shield in the lessons' violet with dark ink; still to
      earn, a faint shield with a lock. */
   --c-badge-earned: var(--c-lessons);

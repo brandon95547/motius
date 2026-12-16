@@ -51,6 +51,11 @@
     transform 200ms var(--ease-standard),
     box-shadow 200ms var(--ease-standard);
 }
+/* A place off the course's path, Training Camp and Playing by Ear: a shade
+   lighter, set apart from the course's numbered cards (the user, 2026-12-16). */
+.area-card[data-optional] {
+  background-color: var(--c-dash-card-optional);
+}
 /* The card that opens a place. Its number and its icon across the top; its
    name the full width under them; then the line about it, where it has one,
    with the arrow in the corner beside it. Whatever height a taller neighbor

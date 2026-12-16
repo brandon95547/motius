@@ -14,6 +14,7 @@ import {
   Contrast,
   Disc3,
   Drum,
+  Ear,
   Dumbbell,
   Ellipsis,
   Eye,
@@ -66,7 +67,7 @@ import {
 import { MetronomeIcon } from '@/ui/MetronomeIcon'
 import { outlined, type Category } from './outline-types'
 
-/** The outline itself: the ten categories and the places on the bar along the bottom. What each is, is in `outline-types.ts`. */
+/** The outline itself: the eleven categories and the places on the bar along the bottom. What each is, is in `outline-types.ts`. */
 
 /** Songs: an area, and a place in the bar along the bottom. */
 const SONGS = {
@@ -90,12 +91,40 @@ const TRAINING_CAMP: Category = {
   icon: Gamepad2,
   description: 'Games and drills that test what you have learned.',
   accent: 'exercises',
+  optional: true,
   sections: outlined({ icon: Gamepad2, accent: 'pink' }, [
     {
       label: 'Intervals',
       icon: Ruler,
       // Renamed from Interval Shatter (the user, 2026-12-03), at the address it had.
       under: [{ label: 'Interval Rush', id: 'interval-shatter', game: 'interval-rush' }],
+    },
+  ]),
+}
+
+/**
+ * The eleventh category, beside Training Camp (the user, 2026-12-16): playing
+ * by ear, off the course's path. It began Intervals, but a beginner who cannot
+ * play yet gains little from echoing notes, and fine players often cannot; so
+ * it is here for whoever wants it. Its lessons moved from Intervals keep their
+ * names, and their old addresses lead here (`moved.ts`).
+ */
+const PLAYING_BY_EAR: Category = {
+  id: 'playing-by-ear',
+  label: 'Playing by Ear',
+  icon: Ear,
+  description: 'Hear notes and short tunes, then find them on the keys.',
+  accent: 'songs',
+  optional: true,
+  sections: outlined({ icon: Ear, accent: 'songs' }, [
+    {
+      label: 'Hearing Direction',
+      icon: ArrowLeftRight,
+      description: 'Higher or lower, then the note you hear.',
+      under: [
+        { label: 'High or low?', id: 'high-and-low-pitch-recognition', exercise: 'high-or-low' },
+        { label: 'Pitch recognition', exercise: 'pitch-recognition' },
+      ],
     },
   ]),
 }
@@ -295,17 +324,6 @@ export const CATEGORIES: readonly Category[] = [
         // Played after the lessons, below them in the list (the user, 2026-12-03).
         games: ['interval-rush'],
         under: [
-          {
-            label: 'Hearing direction',
-            under: [
-              {
-                label: 'High or low?',
-                id: 'high-and-low-pitch-recognition',
-                exercise: 'high-or-low',
-              },
-              { label: 'Pitch recognition', exercise: 'pitch-recognition' },
-            ],
-          },
           {
             label: 'Half and whole steps',
             under: [
@@ -1350,6 +1368,7 @@ export const CATEGORIES: readonly Category[] = [
     ]),
   },
   TRAINING_CAMP,
+  PLAYING_BY_EAR,
 ]
 
 /**

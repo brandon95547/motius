@@ -3,7 +3,7 @@ import type { Run } from '@motius/shared'
 import { badgesOf, challengeFor, nextBadge } from '@/lib/achievements/badges'
 import { anyWeekReached, streakOf, weekCount } from '@/lib/achievements/habits'
 import { journeyOf, titleOf } from '@/lib/achievements/journey'
-import { writtenLessons } from '@/lib/outline/outline'
+import { CATEGORIES, writtenLessons } from '@/lib/outline/outline'
 
 /** Noon on a day of November 2026: the 16th is a Monday. */
 const on = (date: number, hour = 12) => new Date(2026, 10, date, hour).getTime()
@@ -91,6 +91,23 @@ describe('the course journey and the titles', () => {
     const all = journeyOf(foundations.map((each) => lesson(each.key)))
     expect(all[0]!.state).toBe('complete')
     expect(titleOf(all)).toMatchObject({ title: 'Foundation Pianist', level: 3 })
+  })
+
+  it('makes an Advanced Pianist of the course’s nine categories, without the optional two', () => {
+    const stages = (optionalDone: boolean) =>
+      CATEGORIES.map((category) => {
+        const done = !category.optional || optionalDone
+        return {
+          category,
+          written: 1,
+          done: done ? 1 : 0,
+          state: done ? 'complete' : 'not-started',
+        } as const
+      })
+    expect(CATEGORIES.filter((category) => !category.optional)).toHaveLength(9)
+    expect(titleOf(stages(false))).toMatchObject({ title: 'Advanced Pianist', next: null })
+    // Training Camp and Playing by Ear finished as well change nothing.
+    expect(titleOf(stages(true)).title).toBe('Advanced Pianist')
   })
 })
 

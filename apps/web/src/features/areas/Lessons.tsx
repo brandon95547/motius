@@ -222,7 +222,7 @@ function Best({ record }: { record: Played | null }) {
  * before the student starts — short. The app's own dialog, in the middle of
  * the screen. It goes when it is closed or a run starts — from it or from the
  * bar — and stays gone for that lesson: from then on the staff and the keys
- * are the player's. "Show lesson instructions next time", ticked unless the player unticks it,
+ * are the player's. "Show next time", ticked unless the player unticks it,
  * brings it back on the next visit; unticked, that lesson opens straight on
  * the stage from then on, on this device. "About this lesson" on the bar opens
  * it again whenever it is wanted, its box as the player left it. A lesson not
@@ -286,7 +286,6 @@ export function LessonIntro() {
         eyebrow={chapterOf(lesson) || here.section.label}
         title={lesson.lesson.label}
         showNext={{
-          label: 'Show lesson instructions next time',
           checked: showNext,
           onChange: setShowNext,
         }}

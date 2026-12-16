@@ -46,6 +46,9 @@ export function journeyOf(scored: readonly Pick<Run, 'kind' | 'key'>[]): Journey
   return stages
 }
 
+/** The categories the titles ask for: all but the optional ones (Training Camp, Playing by Ear). */
+const COURSE = CATEGORIES.filter((category) => !category.optional)
+
 /** The titles, in order, and what each asks. */
 const TITLES: readonly { title: string; needs: string; reached: (j: Progress) => boolean }[] = [
   { title: 'Beginner', needs: '', reached: () => true },
@@ -72,7 +75,7 @@ const TITLES: readonly { title: string; needs: string; reached: (j: Progress) =>
   {
     title: 'Advanced Pianist',
     needs: 'Finish all nine categories.',
-    reached: (j) => j.complete.size >= CATEGORIES.length,
+    reached: (j) => j.complete.size >= COURSE.length,
   },
 ]
 
@@ -92,8 +95,11 @@ export interface Title {
 export function titleOf(journey: readonly JourneyStage[]): Title {
   const progress: Progress = {
     lessonsDone: journey.reduce((sum, stage) => sum + stage.done, 0),
+    // Only the course's categories count: an optional one is for whoever wants it.
     complete: new Set(
-      journey.filter((stage) => stage.state === 'complete').map((stage) => stage.category.id),
+      journey
+        .filter((stage) => stage.state === 'complete' && !stage.category.optional)
+        .map((stage) => stage.category.id),
     ),
   }
   let level = 0

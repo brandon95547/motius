@@ -2,7 +2,7 @@ import type { LessonExerciseId } from '@motius/shared'
 import type { LearningTopic } from '@/state/learning-store'
 
 /**
- * Where everything in the app is: ten categories, and what is in each.
+ * Where everything in the app is: eleven categories, and what is in each.
  *
  * The nine are the mock's (new dashboard.png, 2026-10-12), in its order and
  * its words, and they took the place of the four there were — Songs, Lessons,
@@ -62,6 +62,7 @@ export type CategoryId =
   | 'musical-structure-and-styles'
   | 'practice-and-repertoire'
   | 'training-camp'
+  | 'playing-by-ear'
   // On no card: the bar along the bottom leads to these.
   | 'lessons'
   | 'songs'
@@ -116,6 +117,11 @@ export interface Category extends Place {
   readonly description: string
   /** None for a place that is itself an area — Songs — or that is not built. */
   readonly sections: readonly Section[]
+  /**
+   * Off the course's path, for whoever wants it: no title on the Journey page
+   * asks for it (Training Camp and Playing by Ear, the user, 2026-12-16).
+   */
+  readonly optional?: boolean
 }
 
 /** A name as it is written in an address: `Fingers & Hand Positions` is `fingers-and-hand-positions`. */
