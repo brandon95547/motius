@@ -111,7 +111,8 @@ const CHALLENGES: readonly Challenge[] = [
   },
   {
     tags: ['Sharps', 'Flats'],
-    text: 'Now in other octaves. A black key has the same two names in every octave.',
+    // Reworded for clarity (the user, 2026-12-16).
+    text: 'The black keys repeat in every octave, and so do their names. Now name them in other octaves.',
     shows: [],
     asks: [
       ['G♯', 3, 'sharp'],

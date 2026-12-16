@@ -290,6 +290,12 @@ export interface Exercise {
    */
   readonly stepsAre?: string
   /**
+   * The guide's "take notice of the hand" stays unsaid, though the lesson has
+   * challenges: theirs are the finger crossings alone, and its cues say where
+   * the hands go.
+   */
+  readonly guideQuiet?: true
+  /**
    * Practice waits for each step, as Learn does, instead of moving on at the
    * tempo: a lesson of questions, each answered when it has been heard.
    */

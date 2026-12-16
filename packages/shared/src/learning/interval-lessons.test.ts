@@ -45,8 +45,8 @@ describe('High or low?', () => {
     expect(lesson.waits).toBe(true)
     expect(lesson.stepsAre).toBe('questions')
     expect(INTERVAL_ABOUT['high-or-low'].objective).toContain('Choose Higher or Lower')
-    expect(INTERVAL_ABOUT['high-or-low'].narration).toBe('high-or-low.mp3')
-    expect(INTERVAL_ABOUT['pitch-recognition'].narration).toBe('pitch-recognition.mp3')
+    expect(INTERVAL_ABOUT['high-or-low'].narration).toBe('high-or-low.webm')
+    expect(INTERVAL_ABOUT['pitch-recognition'].narration).toBe('pitch-recognition.webm')
   })
 
   it('is answered with any key of the side, and a key of the other side is a mistake', () => {
@@ -202,7 +202,7 @@ describe('Half steps', () => {
   it('says its walk in C, each with its recording', () => {
     for (const id of ['half-steps', 'half-steps-lower', 'half-steps-higher'] as const) {
       expect(INTERVAL_ABOUT[id].objective).toMatch(/C up to (the next C|middle C)/)
-      expect(INTERVAL_ABOUT[id].narration).toBe(`${id}.mp3`)
+      expect(INTERVAL_ABOUT[id].narration).toBe(`${id}.webm`)
     }
   })
 })
@@ -314,7 +314,7 @@ describe('Counting intervals', () => {
       choices.every(
         (choice) =>
           choice.reminder ===
-          'The interval is the number of white keys it spans, counting both notes. C to E is C, D, E: a 3rd. Unison: both notes are the same key. Octave: the same note repeated higher or lower on the keyboard.',
+          'The interval is the number of white keys it spans, counting both notes. C to E is C, D, E: a 3rd. A unison is two notes on the same key. An octave is the same note, higher or lower on the keyboard.',
       ),
     ).toBe(true)
   })
@@ -455,7 +455,7 @@ describe('Measuring distance in whole steps', () => {
     const places = bold.map((phrase) => objective.indexOf(phrase))
     expect(places[0]).toBeGreaterThanOrEqual(0)
     expect(places).toEqual([...places].sort((a, b) => a - b))
-    expect(narration).toBe('whole-step-distance.mp3')
+    expect(narration).toBe('whole-step-distance.webm')
   })
 
   it('says beside each question what a half and a whole step are, as lesson 9 does', () => {

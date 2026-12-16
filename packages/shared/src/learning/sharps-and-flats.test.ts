@@ -50,7 +50,8 @@ describe('Sharps and flats', () => {
   })
 
   it('draws each key moved from the white key beside it', () => {
-    const intro = INTERVAL_ABOUT['sharps-and-flats'].drawings!
+    // The Two names challenge: the black key between F and G, by both its names.
+    const intro = challenges[2]![1].drawings!
     expect(intro.map((drawing) => drawing.label)).toEqual([
       'F♯: F raised a half step',
       'G♭: G lowered a half step',
@@ -64,6 +65,15 @@ describe('Sharps and flats', () => {
     // F and G named on both: the same key between them.
     expect(intro[0]!.named).toEqual([1, 2])
     expect(intro[1]!.named).toEqual([1, 2])
+  })
+
+  it('introduces the two names in words, and F♯ and G♭ drawn as one key', () => {
+    const about = INTERVAL_ABOUT['sharps-and-flats']
+    expect(about.objective).toMatch(/So every black key has two names\.$/)
+    expect(about.drawings!.map((drawing) => drawing.label)).toEqual([
+      'F♯: F raised a half step',
+      'G♭: G lowered a half step',
+    ])
   })
 
   it('leaves out keys off the keyboard', () => {

@@ -7,7 +7,7 @@ import { useChallenges, useGuideWhereHandsMove } from '@/state/challenges'
 import { useLearningStore } from '@/state/learning-store'
 
 /**
- * Melodic intervals: as the hand moves to new keys partway through a
+ * Major scale formula: as the hand moves to new keys partway through a
  * challenge, the guide says so, with its waveform moving and nothing to press.
  */
 const played: string[] = []
@@ -51,7 +51,7 @@ beforeEach(() => {
   )
   useChallenges.setState({ begun: null, asked: null })
   act(() => {
-    learning().setLesson('melodic-intervals')
+    learning().setLesson('major-scale-formula')
     learning().setTopic('lesson')
     learning().setMode('learn')
     learning().start()
@@ -69,31 +69,60 @@ afterEach(() => {
 describe('the guide', () => {
   it('says to move the hand once a run, at its first new keys within a challenge', () => {
     renderHook(() => useGuideWhereHandsMove())
-    reach(1)
+    reach(13)
     expect(played).toEqual([])
-    reach(2)
-    expect(played).toEqual([recordingUrl('guide/take-notice-of-the-hand.mp3')])
+    reach(14)
+    expect(played).toEqual([recordingUrl('guide/take-notice-of-the-hand.webm')])
     // The next challenge begins, and later its hand moves again: not said again.
-    reach(4)
-    reach(6)
-    reach(10)
+    reach(16)
+    reach(18)
+    reach(22)
     expect(played).toHaveLength(1)
+  })
+
+  it('says nothing in a lesson with no challenges, opened after one that has them', async () => {
+    renderHook(() => useGuideWhereHandsMove())
+    act(() => {
+      learning().reset()
+      learning().setLesson('finding-c-and-f')
+      learning().start()
+    })
+    // Every C up the keyboard: the hand moves to each.
+    reach(4)
+    expect(learning().session).toMatchObject({ status: 'running', stepIndex: 4 })
+    // Its recording may be kept from before, so what is said counts, not what is fetched.
+    await act(() => new Promise((done) => setTimeout(done, 20)))
+    expect(useGuideVoice.getState().speaking).toBeNull()
+  })
+
+  it('says nothing in Melodic intervals, whose two keys have no fingering to watch', async () => {
+    renderHook(() => useGuideWhereHandsMove())
+    act(() => {
+      learning().reset()
+      learning().setLesson('melodic-intervals')
+      learning().start()
+    })
+    // Past the first challenge, where the hand moves to the next pair.
+    reach(1)
+    reach(2)
+    await act(() => new Promise((done) => setTimeout(done, 20)))
+    expect(useGuideVoice.getState().speaking).toBeNull()
   })
 
   it('says it again in the next run', async () => {
     renderHook(() => useGuideWhereHandsMove())
-    reach(2)
+    reach(14)
     await waitFor(() =>
-      expect(useGuideVoice.getState().speaking).toBe('take-notice-of-the-hand.mp3'),
+      expect(useGuideVoice.getState().speaking).toBe('take-notice-of-the-hand.webm'),
     )
     act(() => hushGuide())
     act(() => {
       learning().reset()
       learning().start()
     })
-    reach(2)
+    reach(14)
     await waitFor(() =>
-      expect(useGuideVoice.getState().speaking).toBe('take-notice-of-the-hand.mp3'),
+      expect(useGuideVoice.getState().speaking).toBe('take-notice-of-the-hand.webm'),
     )
   })
 
@@ -101,7 +130,7 @@ describe('the guide', () => {
     renderHook(() => useGuideWhereHandsMove())
     render(<GuideMeter />)
     expect(screen.queryByRole('status', { name: 'The guide is speaking' })).toBeNull()
-    reach(2)
+    reach(14)
     const meter = await screen.findByRole('status', { name: 'The guide is speaking' })
     expect(meter.querySelector('button')).toBeNull()
     expect(meter.textContent).toBe('')
@@ -112,9 +141,9 @@ describe('the guide', () => {
 
   it('goes quiet when the run stops', async () => {
     renderHook(() => useGuideWhereHandsMove())
-    reach(2)
+    reach(14)
     await waitFor(() =>
-      expect(useGuideVoice.getState().speaking).toBe('take-notice-of-the-hand.mp3'),
+      expect(useGuideVoice.getState().speaking).toBe('take-notice-of-the-hand.webm'),
     )
     act(() => learning().reset())
     expect(useGuideVoice.getState().speaking).toBeNull()

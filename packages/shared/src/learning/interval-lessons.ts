@@ -19,10 +19,12 @@ import { melodicIntervals } from './melodic-intervals.js'
  * Intervals' lessons, in their own module, loaded the first time one of them
  * opens (`lesson-exercise.ts`).
  *
- * The unit starts by ear, as Faber's primer does (Theory book p. 7: the
- * teacher plays, the child says higher or lower) and as Hargrave would have
- * it: an interval is heard before it is named. Which way is higher on the keys
- * is Piano Foundations' to teach (Left and right); here it is heard.
+ * High or low and Pitch recognition are heard, as Faber's primer does (Theory
+ * book p. 7: the teacher plays, the child says higher or lower). They are
+ * Playing by Ear's on the app's outline now, off the course's path (the user,
+ * 2026-12-16), and stay here with the lessons they were written beside.
+ * Which way is higher on the keys is Piano Foundations' to teach (Left and
+ * right); there it is heard.
  */
 
 /** The second note of each question, from middle C: wide gaps first, then nearer, up and down mixed. */
@@ -332,7 +334,7 @@ export const INTERVAL_ABOUT = {
   'high-or-low': {
     objective:
       'Listen to two notes. Is the second one higher or lower than the first? Choose Higher or Lower.',
-    narration: 'high-or-low.mp3',
+    narration: 'high-or-low.webm',
     how: [
       { text: 'Each question plays middle C, then a second note.' },
       { text: 'Press the speaker to hear them again, as often as you like.' },
@@ -340,7 +342,7 @@ export const INTERVAL_ABOUT = {
   },
   'pitch-recognition': {
     objective: 'Listen to middle C, then find the next note on the keyboard.',
-    narration: 'pitch-recognition.mp3',
+    narration: 'pitch-recognition.webm',
     how: [
       { text: 'Right hand in C position: thumb on middle C, fingers over D, E, F and G.' },
       { text: 'Every note is one of those five keys.' },
@@ -355,7 +357,7 @@ export const INTERVAL_ABOUT = {
   'half-steps': {
     objective:
       'A half step is the very next key, black or white. Walk from middle C up to the next C one key at a time, then back down.',
-    narration: 'half-steps.mp3',
+    narration: 'half-steps.webm',
     how: [
       {
         who: 'Right hand',
@@ -368,7 +370,7 @@ export const INTERVAL_ABOUT = {
   'half-steps-lower': {
     objective:
       'The same half steps, one octave lower, with your left hand. Walk from C up to middle C one key at a time, then back down.',
-    narration: 'half-steps-lower.mp3',
+    narration: 'half-steps-lower.webm',
     how: [
       {
         who: 'Left hand',
@@ -380,7 +382,7 @@ export const INTERVAL_ABOUT = {
   'half-steps-higher': {
     objective:
       'The same half steps, one octave higher, with your right hand. Walk from C up to the next C one key at a time, then back down.',
-    narration: 'half-steps-higher.mp3',
+    narration: 'half-steps-higher.webm',
     how: [
       {
         who: 'Right hand',
@@ -392,7 +394,7 @@ export const INTERVAL_ABOUT = {
   'whole-steps': {
     objective:
       'A whole step means skipping one piano key, whether black or white. Start at A and move up to G in whole steps, then back down.',
-    narration: 'whole-steps.mp3',
+    narration: 'whole-steps.webm',
     how: [
       {
         who: 'Right hand',
@@ -405,7 +407,7 @@ export const INTERVAL_ABOUT = {
   'whole-steps-lower': {
     objective:
       'The same whole steps, one octave lower, with your left hand. Start at A and move up to G in whole steps, then back down.',
-    narration: 'whole-steps-lower.mp3',
+    narration: 'whole-steps-lower.webm',
     how: [
       {
         who: 'Left hand',
@@ -417,7 +419,7 @@ export const INTERVAL_ABOUT = {
   'whole-steps-higher': {
     objective:
       'The same whole steps, one octave higher, with your right hand. Start at A and move up to G in whole steps, then back down.',
-    narration: 'whole-steps-higher.mp3',
+    narration: 'whole-steps-higher.webm',
     how: [
       {
         who: 'Right hand',
@@ -441,10 +443,11 @@ export const INTERVAL_ABOUT = {
     remember: 'The number counts white keys. The half steps tell major from minor.',
   },
   'sharps-and-flats': {
-    // The user's words, as recorded (2026-12-11).
+    // The user's words, as recorded (2026-12-16), ending at "two names". The
+    // drawings show it: F♯ and G♭, one black key (the user, 2026-12-16).
     objective:
-      "A sharp raises a key a half step, to the very next key on the right. A flat lowers a key a half step, to the very next key on the left. So every black key has two names: the black key between F and G is F♯ and G♭, depending on which scale you're playing in.",
-    narration: 'sharps-and-flats.mp3',
+      'A sharp raises a key a half step, to the very next key on the right. A flat lowers a key a half step, to the very next key on the left. So every black key has two names.',
+    narration: 'sharps-and-flats.webm',
     drawings: SHARPS_INTRODUCED,
     how: [{ text: 'One key is marked. Choose its name.' }, { text: 'There is nothing to play.' }],
   },
@@ -469,7 +472,7 @@ export const INTERVAL_ABOUT = {
     // The user's approved words (2026-11-29).
     objective:
       'A half step is the very next key, black or white. To measure the distance between two keys, count the half steps from the first key to the second: C to E is four half steps.',
-    narration: 'half-step-distance.mp3',
+    narration: 'half-step-distance.webm',
     how: [
       { text: 'Two keys are marked. Choose how many half steps apart they are.' },
       { text: 'There is nothing to play.' },
@@ -481,17 +484,17 @@ export const INTERVAL_ABOUT = {
     objective:
       'A whole step equals two half steps. Move two keys at a time, counting both black and white keys. From C to E is two whole steps. From C to F is two whole steps plus one half step.',
     bold: ['whole step', 'C to E', 'C to F'],
-    narration: 'whole-step-distance.mp3',
+    narration: 'whole-step-distance.webm',
     how: [
       { text: 'Two keys are marked. Choose how many whole steps apart they are.' },
       { text: 'There is nothing to play.' },
     ],
-    remember: 'Count every second key. A key left over is half a step.',
+    // No reminder: the objective already says a whole step is two half steps (the user, 2026-12-16).
   },
   'counting-intervals': {
     objective:
       'An interval describes the distance between two notes. For example, C to E is a third because it spans three note letters: C, D, and E.',
-    narration: 'counting-intervals.mp3',
+    narration: 'counting-intervals.webm',
     keyChart: INTERVAL_KEY,
     how: [
       { text: 'Two keys are marked. Choose the interval between them.' },
@@ -503,7 +506,7 @@ export const INTERVAL_ABOUT = {
   'melodic-intervals': {
     objective:
       'A melodic interval is two notes played one after the other. Count the letters from the first note to the second, counting both: C to E is a 3rd, and C up to the next C is an octave.',
-    narration: 'melodic-intervals.mp3',
+    narration: 'melodic-intervals.webm',
     how: INTERVAL_HOW,
     remember: 'Always count the first note as one.',
   },

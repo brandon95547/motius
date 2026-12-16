@@ -120,7 +120,9 @@ export function closeChallenge() {
 /**
  * The guide says to move the hand the first time a run reaches new keys
  * partway through a challenge, and not again that run (the user, 2026-11-29).
- * A challenge's first step has its dialog to say so. Quiet once the run stops, or the lesson closes.
+ * A challenge's first step has its dialog to say so, and a lesson with no
+ * challenges is never spoken in, though this stays mounted once a lesson that
+ * has them was opened (the user, 2026-12-12). Quiet once the run stops, or the lesson closes.
  */
 export function useGuideWhereHandsMove() {
   React.useEffect(() => {
@@ -134,6 +136,7 @@ export function useGuideWhereHandsMove() {
       }
       if (session.stepIndex === before.session.stepIndex) return
       if (exercise?.steps[session.stepIndex]?.challenge) return
+      if (exercise?.guideQuiet || reachedChallengeStep() === null) return
       if (saidIn === session.startedAt || !handMovesAt(exercise, session.stepIndex)) return
       saidIn = session.startedAt
       void sayGuide(GUIDE_HAND_MOVES)

@@ -249,9 +249,10 @@ function groupsOf(kind: BlackKeyGroup, range: NoteRange): number[][] {
 
 /**
  * The pattern the groups make: two, then three, over and over, two white keys
- * side by side between each. Every group on the keyboard in order, up and back
- * down, each hand on its own side: the left hand every group below middle C,
- * the right hand every group from it up, as in the two lessons before.
+ * side by side between each. Every group on the keyboard in order, low to high,
+ * each hand on its own side: the left hand every group below middle C, the
+ * right hand every group from it up, as in the two lessons before. It ends on
+ * the top group: coming back down was more than it needed (the user, 2026-12-14).
  *
  * Fingering guide (`~/sites/piano knowledge`): Verbalis, *Natural Fingering*,
  * stage 1 "black keys first", step 2 (pp. 203–204) — after each kind of group
@@ -266,27 +267,20 @@ function groupsOf(kind: BlackKeyGroup, range: NoteRange): number[][] {
 function keyboardPatterns(range: NoteRange): Exercise {
   const kindOf = (group: readonly number[]) => (group.length === 2 ? TWO : THREE)
   const groups = [...groupsOf(TWO, range), ...groupsOf(THREE, range)].sort((a, b) => a[0]! - b[0]!)
-  // Up, then back down from the group before the top: the turn is not played twice.
-  const order = [...groups, ...groups.slice(0, -1).reverse()]
-  const turn = groups.length
 
-  const steps: ExerciseStep[] = order.map((group, index) => {
+  const steps: ExerciseStep[] = groups.map((group, index) => {
     const hand = handFor(group)
     const kind = kindOf(group)
     const fingers = kind.fingers[hand]
-    const cue =
-      index === 0
-        ? 'Going up: left hand below middle C, right hand from middle C up'
-        : index === turn
-          ? 'Now back down, the same way'
-          : undefined
     return {
       id: `pattern-${index}-${group[0]}`,
       notes: group,
       fingers: fingers.map((finger) => ({ finger, hand })),
       label: kind.names.join(' + '),
       noteLabels: kind.names,
-      ...(cue && { cue }),
+      ...(index === 0 && {
+        cue: 'Going up: left hand below middle C, right hand from middle C up',
+      }),
     }
   })
   const pitchClasses = [...TWO.pitchClasses, ...THREE.pitchClasses]
@@ -296,7 +290,7 @@ function keyboardPatterns(range: NoteRange): Exercise {
     id: 'lesson:keyboard-patterns',
     kind: 'exercise',
     title: 'Black-key pattern',
-    subtitle: 'Twos and threes · each hand on its side, up and back down',
+    subtitle: 'Twos and threes · each hand on its side, going up',
     steps,
     pitchClasses,
     rootPitchClass: null,
@@ -372,7 +366,7 @@ const alphabetStart = (hand: Hand, letters: readonly string[]) =>
   hand === 'right'
     ? {
         text: 'Your right hand starts here with your thumb. The green bars represent your right hand.',
-        narration: 'right-hand-starts.mp3',
+        narration: 'right-hand-starts.webm',
       }
     : { text: `With your left hand, play the notes ${listed(letters)}.` }
 
@@ -863,7 +857,7 @@ export const KEYBOARD_LAYOUT_LESSONS = {
 export const KEYBOARD_LAYOUT_ABOUT = {
   'two-black-key-groups': {
     objective: 'Find the groups of two black keys. They repeat all the way across the keyboard.',
-    narration: 'two-black-key-groups.mp3',
+    narration: 'two-black-key-groups.webm',
     how: [
       { text: 'Start with the pair that is lit up, and press both keys at once.' },
       { text: 'Then find the next pair. Each one turns green once you play it.' },
@@ -873,7 +867,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
   },
   'three-black-key-groups': {
     objective: 'Find the groups of three black keys and play each group together.',
-    narration: 'three-black-key-groups-2.mp3',
+    narration: 'three-black-key-groups-2.webm',
     how: [
       {
         who: 'Left hand',
@@ -889,7 +883,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
   },
   'keyboard-patterns': {
     objective: 'Play the black keys pattern up the keyboard.',
-    narration: 'keyboard-patterns-2.mp3',
+    narration: 'keyboard-patterns-2.webm',
     how: [
       {
         who: 'Left hand',
@@ -906,7 +900,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
   'black-key-song': {
     objective:
       'Play your first song, Hot Cross Buns, on the three black keys: first with your right hand, then with your left.',
-    narration: 'black-key-song.mp3',
+    narration: 'black-key-song.webm',
     how: [
       { text: 'Right hand on the three black keys above middle C: fingers 4, 3, 2 going down.' },
       { text: 'Then the left hand on the three black keys below middle C.' },
@@ -917,7 +911,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
   'notes-a-through-g': {
     objective:
       'The piano uses seven repeating note names: A, B, C, D, E, F, and G. As you move along the keyboard, the notes follow this pattern. Once you reach G, the sequence starts again at A.',
-    narration: 'notes-a-through-g.mp3',
+    narration: 'notes-a-through-g.webm',
     how: [
       {
         text: 'Find A: the white key between the top two of a group of three black keys.',
@@ -937,7 +931,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
   'repeating-note-names': {
     objective:
       'The piano uses seven repeating note names: A, B, C, D, E, F, and G. As you move along the keyboard, the notes follow this pattern. Once you reach G, the sequence starts again at A.',
-    narration: 'repeating-note-names.mp3',
+    narration: 'repeating-note-names.webm',
     how: [
       {
         who: 'Left hand',
@@ -953,7 +947,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
   },
   'finding-c-and-f': {
     objective: 'Find every C and every F on the keyboard.',
-    narration: 'finding-c-and-f.mp3',
+    narration: 'finding-c-and-f.webm',
     how: [
       {
         text: 'Play every C from the bottom of the keyboard to the top, then every F the same way.',
@@ -970,7 +964,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
   },
   'finding-middle-c': {
     objective: 'Find Middle C, then practice returning to it from every other C on the keyboard.',
-    narration: 'finding-middle-c-2.mp3',
+    narration: 'finding-middle-c-2.webm',
     how: [
       { text: 'Start on middle C, marked C4.' },
       {
@@ -984,7 +978,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
   },
   'locating-notes': {
     objective: 'Find every white key from its group of black keys.',
-    narration: 'locating-notes.mp3',
+    narration: 'locating-notes.webm',
     how: [
       {
         text: 'Find every D from the bottom of the keyboard to the top, then every G, then every E, A and B, saying each name.',
@@ -998,7 +992,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
   },
   'moving-left-and-right': {
     objective: 'Hear the keys go higher to the right and lower to the left.',
-    narration: 'moving-left-and-right.mp3',
+    narration: 'moving-left-and-right.webm',
     how: [
       {
         who: 'Right hand',
@@ -1015,7 +1009,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
   'recognizing-octaves': {
     objective:
       'Explore octaves by playing from one C to the next. Each octave repeats the same notes, just at a higher or lower pitch.',
-    narration: 'recognizing-octaves.mp3',
+    narration: 'recognizing-octaves.webm',
     how: [
       {
         who: 'Right hand',

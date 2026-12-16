@@ -38,11 +38,10 @@ const aOf = (name: string) => (name === 'octave' ? `an ${name}` : `a ${name}`)
 const titled = (name: string) => (/^\d/.test(name) ? name : name[0]!.toUpperCase() + name.slice(1))
 
 /*
- * Under each challenge, as the user approved it (2026-11-29): the hand moves to
- * a new spot for every pair. The challenge where the left hand takes over says
- * that instead.
+ * Under the challenge where the left hand takes over. The others have no line
+ * under them: an interval is two keys, with no fingering to watch (the user,
+ * 2026-12-16).
  */
-const HAND_MOVES = 'Your hand moves for each pair. Watch the finger numbers.'
 const LEFT_STARTS =
   'Your left hand starts here, and moves for each pair. The blue bars represent your left hand.'
 
@@ -197,7 +196,7 @@ export function intervalChallenges(
             title: 'Interval challenge',
             tags: [...new Set(these.map((each) => titled(each.name)))],
             text: challengeText(these, hand, play, met),
-            reminder: hand === 'left' && lastHand !== 'left' ? LEFT_STARTS : HAND_MOVES,
+            ...(hand === 'left' && lastHand !== 'left' && { reminder: LEFT_STARTS }),
             drawings: these.map((each) => each.drawn),
             ...(about.narrations?.[challenges] && { narration: about.narrations[challenges] }),
           },
@@ -215,6 +214,8 @@ export function intervalChallenges(
     kind: 'exercise',
     title: about.title,
     subtitle: about.subtitle,
+    // No "take notice of the hand": an interval has no fingering to watch (the user, 2026-12-16).
+    guideQuiet: true,
     steps,
     pitchClasses,
     rootPitchClass: null,

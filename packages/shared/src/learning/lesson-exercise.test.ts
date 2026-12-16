@@ -110,17 +110,16 @@ describe('three-black-key groups', () => {
 
 /**
  * Black-key pattern: the guide's next step (Verbalis stage 1,
- * step 2) — every group on the keyboard in order, two then three, up and back
- * down, each hand on its own side of middle C: the left with 4-3 and 4-3-2,
- * the right with 3-4 and 2-3-4.
+ * step 2) — every group on the keyboard in order, two then three, going up,
+ * each hand on its own side of middle C: the left with 4-3 and 4-3-2, the
+ * right with 3-4 and 2-3-4.
  */
 describe('recognizing keyboard patterns', () => {
   const exercise = buildLessonExercise('keyboard-patterns')
   const firsts = exercise.steps.map((step) => step.notes[0])
 
-  it('goes through every group in order, up the keyboard and back down, the top played once', () => {
-    const up = [37, 42, 49, 54, 61, 66, 73, 78, 85, 90]
-    expect(firsts).toEqual([...up, ...up.slice(0, -1).reverse()])
+  it('goes through every group in order, up the keyboard, and ends on the top one', () => {
+    expect(firsts).toEqual([37, 42, 49, 54, 61, 66, 73, 78, 85, 90])
     for (const step of exercise.steps) expect(step.notes.every(isBlackKey)).toBe(true)
   })
 
@@ -136,10 +135,9 @@ describe('recognizing keyboard patterns', () => {
       expect(exercise.steps[index]!.notes.length).not.toBe(exercise.steps[index - 1]!.notes.length)
   })
 
-  it('says how to begin, and where to turn', () => {
+  it('says how to begin', () => {
     expect(exercise.steps[0]!.cue).toMatch(/^Going up: left hand below middle C/)
-    expect(exercise.steps[10]!.cue).toBe('Now back down, the same way')
-    expect(exercise.steps.filter((step) => step.cue)).toHaveLength(2)
+    expect(exercise.steps.filter((step) => step.cue)).toHaveLength(1)
   })
 
   it('counts a group of the wrong kind as a mistake', () => {
