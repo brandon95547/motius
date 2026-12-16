@@ -71,6 +71,13 @@
   --key-wash: rgb(var(--c-wash-black) / 0.35);
 }
 
+/* A key sounding drops its wash: the wash is drawn over the key's own color,
+   so on a washed key (the landmark a question is heard from, middle C) the
+   light of a note played would sit under it, unseen (the user, 2026-12-16). */
+.piano-key[data-active='true'] {
+  background-image: none;
+}
+
 /* In a lesson, the key to play now is in the lessons' violet, whatever the
    theme's colour for it elsewhere. */
 .workspace[data-lesson='true'] {
