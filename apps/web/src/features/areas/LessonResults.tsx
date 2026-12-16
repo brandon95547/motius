@@ -16,6 +16,7 @@ import { lazyExport, OnDemand } from '@/ui/OnDemand'
 import { SegmentBar } from '@/ui/SegmentBar'
 import { bestOf, percent, useScoredRuns } from '@/state/history-store'
 import { useLearningStore } from '@/state/learning-store'
+import { HOME } from '@/lib/outline/outline'
 import { pageActions } from '@/state/page-store'
 import { resultsActions, useResultsStore } from './results-store'
 import { go, keyOf, useHere, useSectionPlayed, type Here } from './lesson-here'
@@ -25,7 +26,8 @@ import { go, keyOf, useHere, useSectionPlayed, type Here } from './lesson-here'
  * which lesson it was and how far through the section the player is in lit
  * blocks, the run's score as a ring colored by how good it is, what it was made of and the best so far, the badge to aim for, and
  * two ways on — to try again, or the next lesson; after the last, back to the
- * unit the section is in, which is where the next section starts. The lesson
+ * unit the section is in, which is where the next section starts, or, after a
+ * unit's last section, back to Home, to pick the next unit. The lesson
  * before is an arrow in the introduction.
  * Closed, it stays closed until the next run ends, or the lesson's
  * introduction opens it again (See results).
@@ -47,6 +49,7 @@ export function LessonComplete() {
   const lesson = here?.lessons[here.index]
   if (!here || !lesson || !exercise) return null
   const after = here.lessons[here.index + 1]
+  const nextSection = sectionAfter(here)
   // This run is in it already: it is kept the moment it ends.
   const record = bestOf(runs, keyOf(here, lesson))
   const missed = session.missedSteps.length
@@ -75,17 +78,23 @@ export function LessonComplete() {
               >
                 Next lesson
               </Button>
-            ) : (
+            ) : nextSection ? (
               <Button
                 startIcon={<LibraryBig size={18} />}
                 onClick={() => {
                   // Its unit's page points on to the section after this one,
                   // whatever was played before: that is where to go next.
-                  resultsActions.pointTo(sectionAfter(here)?.id ?? null)
+                  resultsActions.pointTo(nextSection.id)
                   pageActions.openCategory(here.category)
                 }}
               >
                 Back to {here.category.label}
+              </Button>
+            ) : (
+              // The unit's last section: nothing in it comes next, so Home,
+              // where the player picks the next unit (the user, 2026-12-15).
+              <Button startIcon={<HOME.icon size={18} />} onClick={pageActions.openDashboard}>
+                Back to {HOME.label}
               </Button>
             )}
           </>
