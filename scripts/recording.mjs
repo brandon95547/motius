@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Puts a new take among the recordings: Opus in WebM, mono, 24 kbps, at the
- * loudness it was mastered to (docs/adr/0018-recordings-in-opus.md).
+ * loudness it was mastered to (docs/adr/0018-recordings-in-opus.md). A take
+ * that is already mono Opus is moved into WebM as it is, so it loses nothing.
  *
  * Opus trims the very top of the voice, which the loudness meter weighs, so a
  * plain encode comes out a few tenths of a decibel quieter than its source.
@@ -47,7 +48,38 @@ function encode(gain, limit) {
   if (run.status !== 0) throw new Error(`ffmpeg failed: ${run.stderr}`)
 }
 
+/** The take's codec and channels, as ffprobe reads them. */
+function streamOf(file) {
+  const run = spawnSync(
+    'ffprobe',
+    [
+      '-v',
+      'error',
+      '-select_streams',
+      'a:0',
+      '-show_entries',
+      'stream=codec_name,channels',
+      '-of',
+      'csv=p=0',
+      file,
+    ],
+    { encoding: 'utf8' },
+  )
+  const [codec, channels] = run.stdout.trim().split(',')
+  return { codec, channels: Number(channels) }
+}
+
 const was = measure(source)
+const stream = streamOf(source)
+if (stream.codec === 'opus' && stream.channels === 1) {
+  const run = spawnSync('ffmpeg', [
+    ...['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', source],
+    ...['-map_metadata', '-1', '-c:a', 'copy', target],
+  ])
+  if (run.status !== 0) throw new Error(`ffmpeg failed: ${run.stderr}`)
+  console.log(`${place}.webm: moved as it is, ${was.loudness} LUFS, peak ${was.peak} dBTP`)
+  process.exit(0)
+}
 const limit = (10 ** ((was.peak - 0.5) / 20)).toFixed(4)
 let gain = 0
 for (let pass = 0; pass < 3; pass++) {

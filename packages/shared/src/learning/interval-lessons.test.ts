@@ -199,6 +199,16 @@ describe('Half steps', () => {
     expect(lesson.steps.at(-1)!.fingers[0]!.cue).toBeUndefined()
   })
 
+  it('reads Harmonic intervals, Major, minor and perfect intervals and the major scale lessons aloud from their recordings', () => {
+    for (const id of [
+      'harmonic-intervals',
+      'interval-qualities',
+      'c-major-scale',
+      'major-scale-formula',
+    ] as const)
+      expect(INTERVAL_ABOUT[id].narration).toBe(`${id}.webm`)
+  })
+
   it('says its walk in C, each with its recording', () => {
     for (const id of ['half-steps', 'half-steps-lower', 'half-steps-higher'] as const) {
       expect(INTERVAL_ABOUT[id].objective).toMatch(/C up to (the next C|middle C)/)
@@ -535,14 +545,12 @@ describe('Major, minor and perfect intervals', () => {
     expect(asked[21]!.options).not.toContain('Major 7th')
   })
 
-  it('names each rule on its cards, the introduction drawing the first', () => {
+  it('names each rule on its cards, the first challenge drawing the 3rds the introduction names', () => {
     const about = INTERVAL_ABOUT['interval-qualities']
     expect(about.objective).toContain('three white keys make a 3rd')
-    expect(about.drawings.map((drawing) => drawing.label)).toEqual(labels(0))
+    // Drawn once, in the first challenge, not in the introduction too (the user, 2026-12-16).
+    expect('drawings' in about).toBe(false)
     expect(labels(0)).toEqual(['Major 3rd: 4 half steps', 'Minor 3rd: 3 half steps'])
-    // The keys its words name: C to E, and D to F.
-    expect(about.drawings[1]!.keys[about.drawings[1]!.played[0]!]).toBe('D')
-    expect(about.drawings[1]!.keys[about.drawings[1]!.played[1]!]).toBe('F')
     expect(labels(1)).toEqual(['Major 2nd: a whole step', 'Minor 2nd: a half step'])
     // Perfect: two 4ths and two 5ths, each one size whatever key it starts on.
     expect(labels(2)).toEqual([

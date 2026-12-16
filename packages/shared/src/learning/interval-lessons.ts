@@ -9,7 +9,7 @@ import { augmentedDiminished, INTRODUCED as AUGMENTED_INTRODUCED } from './augme
 import { sharpsAndFlats, INTRODUCED as SHARPS_INTRODUCED } from './sharps-and-flats.js'
 import { MAJOR_SCALE_ABOUT, MAJOR_SCALE_LESSONS } from './major-scale-lessons.js'
 import { sameKeyNewName, INTRODUCED as RENAMED_INTRODUCED } from './same-key-new-name.js'
-import { INTRODUCED, intervalQualities } from './interval-qualities.js'
+import { intervalQualities } from './interval-qualities.js'
 import { MIDDLE_C } from './lesson-keys.js'
 import { FINGERS_REMINDER } from './lesson-reminders.js'
 import { harmonicIntervals } from './harmonic-intervals.js'
@@ -430,10 +430,12 @@ export const INTERVAL_ABOUT = {
   },
   'interval-qualities': {
     // The user's chosen words (2026-11-30, Option B; major and minor said
-    // in half steps, Option A, 2026-12-06).
+    // in half steps, Option A, 2026-12-06). No drawings: the first
+    // challenge draws the 3rds (the user, 2026-12-16).
     objective:
       'The white keys give an interval its number: three white keys make a 3rd. The half steps tell major from minor: major has one half step more. C to E is 4 half steps, a major 3rd; D to F is 3, a minor 3rd.',
-    drawings: INTRODUCED,
+    // The user's recording (2026-12-16).
+    narration: 'interval-qualities.webm',
     how: [
       {
         text: 'Two keys are marked. Count the letters to name the interval, then count the half steps to find its size.',
@@ -513,6 +515,8 @@ export const INTERVAL_ABOUT = {
   'harmonic-intervals': {
     objective:
       'A harmonic interval is two notes played at the same time. Count it the same way: C and E together are a 3rd.',
+    // The user's recording (2026-12-16).
+    narration: 'harmonic-intervals.webm',
     how: INTERVAL_HOW,
     remember: 'Press both keys at exactly the same time.',
   },

@@ -246,9 +246,10 @@ export const MAJOR_SCALE_LESSONS = {
 
 export const MAJOR_SCALE_ABOUT: Readonly<Record<keyof typeof MAJOR_SCALE_LESSONS, LessonAbout>> = {
   'c-major-scale': {
-    // Claude's draft (2026-12-09), until the user has seen it.
+    // Claude's draft (2026-12-09), as the user recorded it (2026-12-16).
     objective:
       'A scale is a row of keys played in order, from one key up to the same letter an octave higher. The C major scale starts on C and uses only the white keys: C, D, E, F, G, A, B, C. The key a scale starts on is its root, and gives the scale its name.',
+    narration: 'c-major-scale.webm',
     drawings: [keysDrawing(octaveNotes(0, MAJOR, MIDDLE_C), 'right', 'C major: C to C', 0)],
     how: [
       { who: 'Right hand', text: 'From middle C, thumb first, up the scale and back down.' },
@@ -260,6 +261,8 @@ export const MAJOR_SCALE_ABOUT: Readonly<Record<keyof typeof MAJOR_SCALE_LESSONS
     // 2026-12-09).
     objective:
       "A major scale can start on any key. Every major scale follows the same pattern of whole and half steps, shown below on C. You'll play it from four keys: C, G, D and F.",
+    // The user's recording (2026-12-16).
+    narration: 'major-scale-formula.webm',
     drawings: [
       keysDrawing(
         octaveNotes(0, MAJOR, MIDDLE_C),

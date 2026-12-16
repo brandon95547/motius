@@ -301,17 +301,6 @@ const drawn = ([from, to]: Pair, around = 1) => {
   return { ...drawing, marked: { at, label } }
 }
 
-/**
- * What the introduction draws: a major and a minor 3rd, the same number of
- * white keys. C to E and D to F, the two its words name.
- */
-export const INTRODUCED = (
-  [
-    [key('C', 4), key('E', 4)],
-    [key('D', 4), key('F', 4)],
-  ] as const
-).map((pair) => drawn(pair))
-
 /** A challenge's dialog: its words, and each pair it shows drawn with its size. */
 function dialogOf(challenge: Challenge): StepChallenge {
   return {
