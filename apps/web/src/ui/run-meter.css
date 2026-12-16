@@ -1,7 +1,7 @@
 /* ---- The run meter -------------------------------------------------------
    A game's progress bar: a recessed track in the bar's colour, a glossy fill
-   that springs a little past each step and settles, one segment per note, and
-   a flash at the leading edge as each one lands. On the bar's colour for the same
+   that springs a little past each step and settles, and a flash at the leading
+   edge as each one lands. On the bar's colour for the same
    reason as the pills — the lavender carries no small text. */
 .run-meter {
   display: flex;
@@ -37,17 +37,6 @@
   border-radius: inherit;
   background: linear-gradient(90deg, var(--ds-accent), var(--c-bar-on));
   box-shadow: var(--shadow-meter-fill);
-}
-/* The segment gaps, cut through fill and track alike, so an empty bar already
-   shows how many notes there are to play. */
-.run-meter__segments {
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    90deg,
-    transparent 0 calc(100% / var(--segments) - 2px),
-    var(--c-bar) calc(100% / var(--segments) - 2px) calc(100% / var(--segments))
-  );
 }
 .run-meter__spark,
 .run-meter__hit {

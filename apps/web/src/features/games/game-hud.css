@@ -102,6 +102,17 @@
     width: 9rem;
   }
 }
+/* The gaps between its points, cut through fill and track alike, so what is
+   lost still shows how much there was. */
+.game-hud__segments {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(100% / var(--segments) - 2px),
+    var(--c-bar) calc(100% / var(--segments) - 2px) calc(100% / var(--segments))
+  );
+}
 .game-hud__health .run-meter__fill {
   background-color: var(--health);
   background-image: none;

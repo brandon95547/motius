@@ -62,7 +62,7 @@ export function GameHud({ health, wave, score }: GameHudProps) {
         >
           <span className="run-meter__fill" />
           <span
-            className="run-meter__segments"
+            className="game-hud__segments"
             style={{ '--segments': health.of } as React.CSSProperties}
           />
           {health.left < health.of && <span key={health.left} className="run-meter__hit" />}

@@ -1,17 +1,14 @@
 import { X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
-/** Past this many steps the segments are thinner than the gaps between them. */
-const MAX_SEGMENTS = 40
-
 /**
  * How far through a run you are, drawn the way a game draws it.
  *
  * It was "7 / 15" in a pill — accurate, and something to read rather than to
  * see. A bar fills, which the eye takes in from the edge of the view while the
- * hands are busy; each note is a segment of it, so a short scale visibly
- * counts up note by note; and each step lands with a flash at the leading
- * edge, so getting one right feels like it.
+ * hands are busy, and each step lands with a flash at the leading edge, so
+ * getting one right feels like it. One smooth bar, with no line between the
+ * notes: the count beside it says how many (the user, 2026-12-14).
  *
  * A wrong note flashes the bar red and adds to the tally after it. The
  * keyboard already shows which key was wrong; this is the score keeping count.
@@ -34,7 +31,6 @@ export function RunMeter({
   className?: string
 }) {
   const fraction = total > 0 ? Math.min(1, done / total) : 0
-  const segments = total > 0 && total <= MAX_SEGMENTS ? total : 0
   const mistakeText = `${mistakes} ${mistakes === 1 ? 'mistake' : 'mistakes'}`
 
   return (
@@ -51,12 +47,6 @@ export function RunMeter({
         style={{ '--fill': `${fraction * 100}%` } as React.CSSProperties}
       >
         <span className="run-meter__fill" />
-        {segments > 0 && (
-          <span
-            className="run-meter__segments"
-            style={{ '--segments': segments } as React.CSSProperties}
-          />
-        )}
         {/* Keyed on the count, so each one remounts and plays its animation
             once: a flash at the front for a step, a red wash for a miss. */}
         {done > 0 && <span key={`step-${done}`} className="run-meter__spark" />}
