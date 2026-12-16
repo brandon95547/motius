@@ -4,7 +4,6 @@ import rightAnswer from '@/assets/sounds/right-answer.m4a'
 import miss from '@/assets/sounds/miss.m4a'
 import streak from '@/assets/sounds/streak.m4a'
 import goldBadge from '@/assets/sounds/gold-badge.m4a'
-import success from '@/assets/sounds/success-2.mp3'
 import { clickContext, wakeClickContext } from './click'
 
 /**
@@ -38,9 +37,6 @@ interface Effect {
 export const EFFECTS_LUFS = -20
 
 const EFFECTS = {
-  // success-2.mp3 opens on 0.13 s of silence: started on its first sound
-  // rather than an eighth of a second after the last note.
-  success: { url: success, lufs: -25.2, offset: 0.12 },
   // A badge earned: "Success/Finish UI Sound Effect" by nomagician on Pixabay
   // (#467873, Pixabay Content License), as AAC at 96 kbps, its 0.2 s of
   // leading silence and silent tail cut off in the file (the user, 2026-12-09).
@@ -59,7 +55,8 @@ const EFFECTS = {
   // by Universfield on Pixabay (#199275, Pixabay Content License), as AAC at
   // 96 kbps (the user, 2026-12-02). It opens on 0.057 s of silence.
   miss: { url: miss, lufs: -16.6, offset: 0.05 },
-  // 3, 6 and 10 in a row in a Training Camp game: "Success videogame sfx" by
+  // A lesson finished (the user, 2026-12-14), and 3, 6 and 10 in a row in a
+  // Training Camp game: "Success videogame sfx" by
   // mrstokes302 on Pixabay (#423626, Pixabay Content License), as AAC at
   // 96 kbps (the user, 2026-12-03). It opens on 0.237 s of silence.
   streak: { url: streak, lufs: -16.6, offset: 0.23 },

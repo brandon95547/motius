@@ -77,7 +77,7 @@ describe('earning a badge', () => {
     const { useGoalsStore } = await import('@/state/goals-store')
     await end([])
     expect(effects.play).toHaveBeenCalledTimes(1)
-    expect(effects.play).toHaveBeenCalledWith('success')
+    expect(effects.play).toHaveBeenCalledWith('streak')
     expect(useGoalsStore.getState().seenBadges.size).toBe(0)
   })
 })

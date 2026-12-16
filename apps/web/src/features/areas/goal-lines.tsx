@@ -18,8 +18,8 @@ const notGame = (status: BadgeStatus) => !status.badge.game
 
 /**
  * The sound a finished lesson ends on: the gold badge's, when the run earned a
- * gold one; the badge's, when it earned another; and otherwise the lesson's own
- * success — only ever one. Mounted with the lesson, so it is ready the moment
+ * gold one; the badge's, when it earned another; and otherwise the streak's,
+ * as in a Training Camp game — only ever one. Mounted with the lesson, so it is ready the moment
  * the run ends; the run is in the history by then, so a badge it earned is
  * already counted.
  */
@@ -31,7 +31,7 @@ export function LessonFanfare() {
     if (status === 'complete' && previous.current === 'running')
       playSoundEffect(fanfareFor(unseen.filter(notGame)))
     if (status === 'running') {
-      stopSoundEffect('success')
+      stopSoundEffect('streak')
       stopSoundEffect('badge')
       stopSoundEffect('goldBadge')
     }
@@ -42,7 +42,7 @@ export function LessonFanfare() {
 
 function fanfareFor(earned: readonly BadgeStatus[]): SoundEffect {
   if (earned.some((status) => status.badge.gold)) return 'goldBadge'
-  return earned.length > 0 ? 'badge' : 'success'
+  return earned.length > 0 ? 'badge' : 'streak'
 }
 
 /**

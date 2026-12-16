@@ -5,7 +5,7 @@ import { FakeAudioContext } from './fake-audio-context'
  * Sound effects are decoded before they are needed and played from memory.
  *
  * The point of the preload is that playing a cue does no I/O at all: the
- * success sound lands on the last note of a run, and a fetch at that moment is
+ * streak sound lands on the last note of a run, and a fetch at that moment is
  * a gap anyone hears. So the fetch and the decode are pinned to the preload,
  * and the play to a buffer source started on the spot.
  */
@@ -30,9 +30,9 @@ describe('sound effects', () => {
   it('fetches and decodes every effect once, up front', async () => {
     await preloadSoundEffects()
     await preloadSoundEffects()
-    // One fetch and one decode for each effect — the success, the badge, the gold badge, a challenge, a right answer and a game's miss — however often asked.
-    expect(fetchMock).toHaveBeenCalledTimes(7)
-    expect(audio.decodeAudioData).toHaveBeenCalledTimes(7)
+    // One fetch and one decode for each effect — the streak, the badge, the gold badge, a challenge, a right answer and a game's miss — however often asked.
+    expect(fetchMock).toHaveBeenCalledTimes(6)
+    expect(audio.decodeAudioData).toHaveBeenCalledTimes(6)
   })
 
   it('plays from the decoded buffer, with no fetch at the moment it plays', async () => {
@@ -40,7 +40,7 @@ describe('sound effects', () => {
     fetchMock.mockClear()
     const before = audio.bufferSources.length
 
-    playSoundEffect('success')
+    playSoundEffect('streak')
 
     expect(fetchMock).not.toHaveBeenCalled()
     expect(audio.bufferSources.length).toBe(before + 1)
@@ -49,13 +49,13 @@ describe('sound effects', () => {
 
   it('starts again rather than doubling when played over itself, and fades when stopped', async () => {
     await preloadSoundEffects()
-    playSoundEffect('success')
+    playSoundEffect('streak')
     const first = audio.bufferSources.at(-1)!
-    playSoundEffect('success')
+    playSoundEffect('streak')
     expect(first.stopped).not.toBeNull()
 
     const second = audio.bufferSources.at(-1)!
-    stopSoundEffect('success')
+    stopSoundEffect('streak')
     expect(second.stopped).toBeGreaterThan(audio.currentTime)
   })
 })
