@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { LEAD_IN_BEATS, type ExerciseTimeline } from '@motius/shared'
 import { fallingClock } from '@/state/falling-store'
-import { MAX_CARRY_MS, useSongStore } from '@/state/song-store'
+import { playheadAt, useSongStore } from '@/state/song-store'
 
 /**
  * Where a song's falling notes are, frame by frame: the beat at the keys,
@@ -31,26 +31,18 @@ export function useSongFallingClock(
     if (!timeline || beatPx <= 0) return
     const starts = timeline.stepStarts
     let beat = useSongStore.getState().positionMs / beatMs
-    let lastPosition = Number.NaN
-    let tickedAt = 0
     let frameAt = performance.now()
     let frame = 0
 
-    const draw = () => {
-      const now = performance.now()
+    const draw = (now: number) => {
       const elapsed = now - frameAt
       frameAt = now
       const song = useSongStore.getState()
-      if (song.positionMs !== lastPosition) {
-        lastPosition = song.positionMs
-        tickedAt = now
-      }
       if (song.mode === 'learn' && song.learning) {
         const target = starts[Math.min(song.stepIndex, starts.length - 1)] ?? 0
         beat = Math.min(target, beat + (elapsed * song.tempoScale) / beatMs)
       } else if (song.playing) {
-        const carried = Math.min(now - tickedAt, MAX_CARRY_MS) * song.tempoScale
-        beat = (song.positionMs + carried) / beatMs
+        beat = playheadAt(now) / beatMs
       } else if (song.mode === 'practice' && song.positionMs === 0) {
         // Waiting to begin, its lead-in above, so Start does not jump.
         beat = -LEAD_IN_BEATS
@@ -62,7 +54,7 @@ export function useSongFallingClock(
       if (track) track.style.transform = `translateY(${beat * beatPx}px)`
       frame = requestAnimationFrame(draw)
     }
-    draw()
+    draw(performance.now())
     return () => cancelAnimationFrame(frame)
   }, [trackRef, timeline, beatPx, beatMs])
 }

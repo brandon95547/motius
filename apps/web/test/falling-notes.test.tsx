@@ -14,6 +14,7 @@ import { useKeyboardStore } from '@/state/keyboard-store'
 import { useHandsReminder } from '@/state/hands-reminder'
 import { useLearningStore } from '@/state/learning-store'
 import { useViewStore } from '@/state/view-store'
+import { heldClock, heldFrames } from './held-frames'
 import { sizeEverything } from './layout-size'
 
 /**
@@ -97,6 +98,28 @@ afterEach(() => {
 })
 
 describe('falling notes', () => {
+  it('falls in Practice by each frame’s own time, however late the frame is reached', () => {
+    const frames = heldFrames()
+    render(<FallingNotes />)
+    frames.at(1000)
+    act(() => {
+      learning().setMode('practice')
+      learning().start()
+    })
+    const from = fallingClock.now
+    const beatMs = 60_000 / learning().targetBpm
+    for (const [time, late] of [
+      [1100, 1],
+      [1116, 12],
+      [1132, 0],
+      [1148, 7],
+    ] as const) {
+      frames.at(time + late)
+      act(() => frames.draw(time))
+      expect(fallingClock.now).toBeCloseTo(from + (time - 1000) / beatMs, 6)
+    }
+  })
+
   it('draws every note in its key’s column, as wide as the key, with its hand and label', () => {
     render(<FallingNotes />)
     const keys = buildLayout(useViewStore.getState().window).blackKeys
@@ -258,7 +281,7 @@ describe('falling notes', () => {
   it('judges each step in Practice against its beat, and moves on from one that went by', async () => {
     act(() => learning().setMode('practice'))
     const beatMs = 60_000 / learning().targetBpm
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(0)
+    const clock = heldClock()
     render(<FallingNotes />)
     act(() => learning().start())
     await frame()
@@ -290,7 +313,7 @@ describe('falling notes', () => {
     })
     await waitFor(() => expect(learning().exercise?.id).toBe('lesson:high-or-low'))
     const beatMs = 60_000 / learning().targetBpm
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(0)
+    const clock = heldClock()
     render(<FallingNotes />)
     act(() => learning().start())
     await frame()
@@ -361,7 +384,7 @@ describe('falling notes', () => {
   it('goes on from exactly where it was paused, not from the top', async () => {
     act(() => learning().setMode('practice'))
     const beatMs = 60_000 / learning().targetBpm
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(0)
+    const clock = heldClock()
     const stop = vi.fn()
     withBar(
       <button type="button" onClick={stop}>
@@ -427,7 +450,7 @@ describe('falling notes', () => {
   it('starts again from the top on Again after a run, and after Stop and Start', async () => {
     act(() => learning().setMode('practice'))
     const beatMs = 60_000 / learning().targetBpm
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(0)
+    const clock = heldClock()
     render(<FallingNotes />)
     act(() => learning().start())
     await frame()

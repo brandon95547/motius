@@ -141,7 +141,7 @@ const IDLE = { stepIndex: 0, learning: false, practice: PRACTICE_START, practice
 export const SONG_SPEED = { min: 0.25, max: 2 } as const
 
 /** Never carried on further than this past the playhead's last tick, should ticks stop. */
-export const MAX_CARRY_MS = 250
+const MAX_CARRY_MS = 250
 
 /**
  * The speed a song opens at, as a share of the tempo it is written at: all of
@@ -387,4 +387,25 @@ export function useCurrentSong(): Song | null {
       state.builtIn.find((song) => song.id === state.currentId) ??
       null,
   )
+}
+
+/** When the playhead last moved, or the song last started or stopped. */
+let movedAt = performance.now()
+useSongStore.subscribe((state, before) => {
+  if (state.positionMs !== before.positionMs || state.playing !== before.playing)
+    movedAt = performance.now()
+})
+
+/**
+ * Where the song is at a moment, in song milliseconds: the playhead, carried on
+ * from when it last moved at the tempo it plays at. What is drawn every frame
+ * passes the frame's own time, which may be just before the last move.
+ *
+ * Counted from when the playhead moved, never from when a frame noticed: that
+ * is up to a frame later, by a different amount each time, and the falling
+ * bars shook as they came down (the user, 2026-12-14).
+ */
+export function playheadAt(time = performance.now()): number {
+  const { positionMs, playing, tempoScale } = useSongStore.getState()
+  return playing ? positionMs + Math.min(time - movedAt, MAX_CARRY_MS) * tempoScale : positionMs
 }

@@ -6,7 +6,7 @@ import {
   type SongNote,
   type SongStep,
 } from '@motius/shared'
-import { MAX_CARRY_MS, useSongStore, useCurrentSong } from '@/state/song-store'
+import { playheadAt, useSongStore, useCurrentSong } from '@/state/song-store'
 import { barMarksOf, useMeasuredScore } from './score'
 import { FlowView } from './FlowView'
 import { SheetView } from './SheetView'
@@ -118,17 +118,10 @@ export const SongScore = React.memo(function SongScore() {
    * falling notes are. Learn waits for each note, so the staff glides to each
    * in turn instead.
    */
-  const clock = React.useRef({ position: Number.NaN, tickedAt: 0 })
   const progress = React.useCallback(() => {
     const state = useSongStore.getState()
     if (!song || state.mode === 'learn') return null
-    const now = performance.now()
-    if (state.positionMs !== clock.current.position)
-      clock.current = { position: state.positionMs, tickedAt: now }
-    const carried = state.playing
-      ? Math.min(now - clock.current.tickedAt, MAX_CARRY_MS) * state.tempoScale
-      : 0
-    const ms = scoreMsAt(song, state.positionMs + carried)
+    const ms = scoreMsAt(song, playheadAt())
     const step = stepAt(steps, ms)
     if (step < 0) return null
     const from = steps[step]!.startMs

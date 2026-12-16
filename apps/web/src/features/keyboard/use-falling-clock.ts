@@ -63,7 +63,8 @@ export function useFallingClock(
   // Counts the runs started, so one begun over a run still going is seen.
   const runs = useLearningStore((state) => state.runs)
   const demoing = useLearningStore((state) => state.demoStepIndex !== null)
-  // Practice's clock: the beat it was at, and when.
+  // Practice's clock: the beat it was at, and when, on the clock frames are
+  // timed by (`performance.now`).
   const origin = React.useRef({ beat: 0, ms: 0 })
   const moving = React.useRef(false)
   const counted = React.useRef(0)
@@ -90,7 +91,7 @@ export function useFallingClock(
   /** Go on from a beat: Practice's clock restarts there. */
   const runFrom = React.useCallback(
     (beat: number) => {
-      origin.current = { beat, ms: Date.now() }
+      origin.current = { beat, ms: performance.now() }
       place(beat)
       if (useLearningStore.getState().mode === 'practice') learningActions.syncPulse()
     },
@@ -171,7 +172,10 @@ export function useFallingClock(
       } else if (!paused && !moving.current && learning.session.status === 'running') {
         // A lesson of questions waits for each answer, in Practice as in Learn.
         if (learning.mode === 'practice' && !learning.exercise?.waits) {
-          now = origin.current.beat + Math.max(0, Date.now() - origin.current.ms) / beatMs
+          // By the frame's own time, not the time this happens to run: a frame
+          // reached late would draw the bars ahead of where the eye expects
+          // them, and the fall shook (the user, 2026-12-14).
+          now = origin.current.beat + Math.max(0, time - origin.current.ms) / beatMs
           // Gone by: the next step is due, and a margin more, and this one is
           // still unplayed. Every step that has, at once: a frame that comes
           // late (a busy page, a tab in the background) must not leave the run
@@ -231,7 +235,7 @@ export function useFallingClock(
         useLearningStore.getState().seekStep(step)
         useFallingStore.getState().clearPlayed()
         counted.current = step
-        origin.current = { beat: fallingClock.now, ms: Date.now() }
+        origin.current = { beat: fallingClock.now, ms: performance.now() }
       },
       togglePause: () => {
         if (useLearningStore.getState().session.status !== 'running') return

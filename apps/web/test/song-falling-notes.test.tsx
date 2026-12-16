@@ -1,5 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildSong, type SongNote } from '@motius/shared'
 import { SongFallingNotes } from '@/features/keyboard/SongFallingNotes'
 import { fallingClock } from '@/state/falling-store'
@@ -7,6 +7,7 @@ import { useKeyboardStore } from '@/state/keyboard-store'
 import { useLearningStore } from '@/state/learning-store'
 import { useSongStore } from '@/state/song-store'
 import { useViewStore } from '@/state/view-store'
+import { heldFrames } from './held-frames'
 import { sizeEverything } from './layout-size'
 
 /**
@@ -69,7 +70,10 @@ beforeEach(() => {
   useLearningStore.getState().setTopic('songs')
   useLearningStore.getState().setKeyLabels('fingers')
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 describe('SongFallingNotes', () => {
   it('draws every note of the part played, on its beat, with its hand and finger', () => {
@@ -89,6 +93,24 @@ describe('SongFallingNotes', () => {
     await frame()
     expect(fallingClock.now).toBe(2)
     expect(track().style.transform).toBe('translateY(200px)')
+  })
+
+  it('falls evenly while it plays, however the playhead’s ticks land between frames', () => {
+    const frames = heldFrames()
+    open({ mode: 'practice', positionMs: 0 })
+    frames.at(1000)
+    act(() => useSongStore.setState({ playing: true }))
+    // A tick every 25 ms, a frame every 16: each is drawn where the song is at
+    // the frame, not at the last tick to be noticed.
+    const drawn: number[] = []
+    for (let ms = 1; ms <= 200; ms++) {
+      frames.at(1000 + ms)
+      if (ms % 25 === 0) act(() => useSongStore.getState().setPlayhead(ms))
+      if (ms % 16 !== 0) continue
+      frames.draw(1000 + ms)
+      drawn.push(Math.round(fallingClock.now * 1000))
+    }
+    expect(drawn).toEqual(drawn.map((_, index) => (index + 1) * 16))
   })
 
   it('in Learn, marks the step asked for and the steps played', () => {

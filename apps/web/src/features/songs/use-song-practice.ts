@@ -8,7 +8,7 @@ import {
   type Song,
 } from '@motius/shared'
 import { useKeyboardStore } from '@/state/keyboard-store'
-import { MAX_CARRY_MS, useSongStore } from '@/state/song-store'
+import { playheadAt, useSongStore } from '@/state/song-store'
 
 /**
  * Practising a song: while it plays on at the tempo, every key the player puts
@@ -36,17 +36,10 @@ export function useSongPractice(song: Song | null) {
   React.useEffect(() => {
     if (!playing || steps.length === 0) return
     let position = useSongStore.getState().positionMs
-    let tickedAt = performance.now()
-    /** Where the music is now: the last tick, carried on at the tempo. */
-    const now = () => {
-      const { tempoScale } = useSongStore.getState()
-      return position + Math.min(performance.now() - tickedAt, MAX_CARRY_MS) * tempoScale
-    }
 
     const stopSong = useSongStore.subscribe((state) => {
       if (state.positionMs === position) return
       position = state.positionMs
-      tickedAt = performance.now()
       const next = practiceAt(state.practice, steps, position, state.tempoScale)
       if (next !== state.practice) state.setPractice(next)
     })
@@ -60,7 +53,7 @@ export function useSongPractice(song: Song | null) {
       const song = useSongStore.getState()
       let practice = song.practice
       for (const note of struck)
-        practice = practiceNoteOn(practice, steps, note, now(), song.tempoScale)
+        practice = practiceNoteOn(practice, steps, note, playheadAt(), song.tempoScale)
       if (practice !== song.practice) song.setPractice(practice)
     })
 
