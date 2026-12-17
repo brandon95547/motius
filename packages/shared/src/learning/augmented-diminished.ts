@@ -66,7 +66,8 @@ const CHALLENGES: readonly Challenge[] = [
   },
   {
     tags: ['Augmented 5th', 'Augmented unison'],
-    text: 'Name the following intervals. Not every note comes from the key. A note can be raised on its way up: in C major, G raised to G♯ on its way to A. A sharp raises a note without changing its letter, so C to G♯ is still a 5th: an augmented 5th. C to C♯ is an augmented unison.',
+    // The user's words (2026-12-16), written as the app writes them: 5th, G♯, half step.
+    text: 'Name each interval, including augmented and diminished. First count the letter names to get the interval number, then check the quality. A sharp or flat sign means move one half step higher or lower from that note. That can make an interval augmented or diminished. For example, C to G♯ is an augmented 5th. C to C♯ is an augmented unison.',
     // The 5ths alone: a unison's one key beside them left every card too small to read.
     shows: [p('C', 4, 'G', 4), p('C', 4, 'G♯', 4)],
     answers: answersOf('Perfect unison', 'Augmented unison', 'Perfect 5th', 'Augmented 5th'),
@@ -134,7 +135,7 @@ export function augmentedDiminished(range: NoteRange): Exercise {
     {
       id: 'lesson:augmented-diminished',
       title: 'Augmented and diminished intervals',
-      subtitle: 'A half step larger or smaller',
+      subtitle: 'A half step to the right or left',
       facts: [{ label: 'Intervals', value: 'Augmented unison to augmented 5th' }],
     },
     CHALLENGES,

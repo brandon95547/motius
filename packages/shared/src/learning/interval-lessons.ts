@@ -454,12 +454,13 @@ export const INTERVAL_ABOUT = {
     how: [{ text: 'One key is marked. Choose its name.' }, { text: 'There is nothing to play.' }],
   },
   'augmented-diminished': {
-    // Claude's draft, Option A (2026-12-07), kept simple, one name a key (the
-    // user, 2026-12-09): the user changes the words once they have seen it.
-    // No Remember line: it repeated the objective, and pushed the dialog into
-    // scrolling (the user).
+    // Right and left, as Sharps and flats says it, in the user's words
+    // (2026-12-16). No Remember line: it repeated the objective, and pushed
+    // the dialog into scrolling (the user).
     objective:
-      'Augmented means a half step larger, and diminished a half step smaller. The letters stay the same, so the number stays the same: C to G is a perfect 5th, and C to G♯ is an augmented 5th.',
+      'Augmented means the very next key, black or white, to the right. Diminished means the very next key, black or white, to the left. The letters stay the same, so the number stays the same: C to G is a perfect 5th, and C to G♯ is an augmented 5th.',
+    // The user's recording (2026-12-16).
+    narration: 'augmented-diminished.webm',
     drawings: AUGMENTED_INTRODUCED,
     how: QUALITY_HOW,
   },

@@ -199,10 +199,11 @@ describe('Half steps', () => {
     expect(lesson.steps.at(-1)!.fingers[0]!.cue).toBeUndefined()
   })
 
-  it('reads Harmonic intervals, Major, minor and perfect intervals and the major scale lessons aloud from their recordings', () => {
+  it('reads Harmonic intervals, the quality lessons and the major scale lessons aloud from their recordings', () => {
     for (const id of [
       'harmonic-intervals',
       'interval-qualities',
+      'augmented-diminished',
       'c-major-scale',
       'major-scale-formula',
     ] as const)
