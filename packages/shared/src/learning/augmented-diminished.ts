@@ -66,8 +66,8 @@ const CHALLENGES: readonly Challenge[] = [
   },
   {
     tags: ['Augmented 5th', 'Augmented unison'],
-    // The user's words (2026-12-16), written as the app writes them: 5th, G♯, half step.
-    text: 'Name each interval, including augmented and diminished. First count the letter names to get the interval number, then check the quality. A sharp or flat sign means move one half step higher or lower from that note. That can make an interval augmented or diminished. For example, C to G♯ is an augmented 5th. C to C♯ is an augmented unison.',
+    // Made simpler, the user's pick, Option 3 (2026-12-17).
+    text: 'Name each interval. A sharp makes an interval augmented. C to G♯ is an augmented 5th, and C to C♯ is an augmented unison.',
     // The 5ths alone: a unison's one key beside them left every card too small to read.
     shows: [p('C', 4, 'G', 4), p('C', 4, 'G♯', 4)],
     answers: answersOf('Perfect unison', 'Augmented unison', 'Perfect 5th', 'Augmented 5th'),
