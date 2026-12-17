@@ -170,6 +170,11 @@
      darkest ink there is, read as it falls. */
   --c-fall-ink: #000000;
   --c-fall-edge: rgb(0 0 0 / 0.18);
+  /* A lit key's name on a drawn card: white on a dark badge of the hand's color,
+     as clear on the lit green or blue as on a lit black key. */
+  --c-key-badge-right: color-mix(in srgb, var(--c-fall-right) 30%, #0a0e0b);
+  --c-key-badge-left: color-mix(in srgb, var(--c-fall-left) 30%, #0a0c12);
+  --c-key-badge-ink: #ffffff;
   --c-fall-rule: rgb(0 0 0 / 0.1); /* a lane line at each C */
   --c-fall-lane: rgb(0 0 0 / 0.045); /* a lane line at every other white key */
   --c-fall-flash: rgb(255 255 255 / 0.85);

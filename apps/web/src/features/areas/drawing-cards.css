@@ -6,21 +6,26 @@
   grid-template-columns: 1fr;
   /* Each card's label, then its keys: a row of cards shares both lines. */
   grid-auto-rows: auto auto;
-  gap: 0.75rem;
-  /* Room over the keys, the same on every card: more for a key's name or an arrow. */
-  --keys-over: 0.25rem;
+  /* Up under the words, 16px from them, whatever room is left below. */
+  align-content: start;
+  /* The UI Bible's gap between related parts. */
+  gap: 1rem;
+  /* Room over the keys, for a key's name or an arrow: none where a row has
+     neither, so a label is always the same 6px from its drawing (the UI
+     Bible's label-to-what-it-names, the user, 2026-12-16). */
+  --keys-over: 0rem;
 }
 .drawing-cards[data-over='true'] {
-  --keys-over: 2.25rem;
+  /* As tall as the arrow or the name, so that too is 6px under its label. */
+  --keys-over: 1.25rem;
 }
 .drawing-card {
   display: grid;
   min-height: 0;
   grid-row: span 2;
   grid-template-rows: subgrid;
-  row-gap: 0.625rem;
+  row-gap: 0.375rem;
   justify-items: center;
-  padding: 0.75rem;
 }
 /* A label that wraps less than its neighbors sits on the keys. */
 .drawing-card__label {
@@ -28,6 +33,7 @@
   align-self: end;
   align-items: center;
   gap: 0.5rem;
+  text-align: center;
   font-size: var(--text-h4);
   font-weight: 700;
 }
@@ -68,9 +74,6 @@
 .drawing-cards[data-count='3'] {
   grid-template-columns: 1fr 1fr;
 }
-.drawing-cards[data-count='3'] .drawing-card {
-  padding-inline: 0.25rem;
-}
 .drawing-cards[data-count='3'] .drawing-card:last-child {
   grid-column: span 2;
 }
@@ -90,9 +93,6 @@
    never less than its label. */
 .drawing-cards[data-count='4'] {
   grid-template-columns: 1fr 1fr;
-}
-.drawing-cards[data-count='4'] .drawing-card {
-  padding-inline: 0.25rem;
 }
 @media (min-width: 40rem) {
   .drawing-cards[data-count='4'] {

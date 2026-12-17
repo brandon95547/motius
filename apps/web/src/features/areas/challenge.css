@@ -6,7 +6,8 @@
   flex: 1;
   min-height: 0;
   flex-direction: column;
-  gap: 0.875rem;
+  /* The UI Bible's gap between related parts, as an introduction's (16px). */
+  gap: 1rem;
   padding: 1.25rem 1.5rem;
 }
 .challenge__head {

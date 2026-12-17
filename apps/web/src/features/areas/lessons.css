@@ -86,14 +86,21 @@
   color: var(--ds-fg-secondary);
 }
 /* A lesson's introduction: where it is in the section, what it asks and how,
-   and one thing to remember. */
+   and one thing to remember. It fills the dialog's body, as a challenge does,
+   so its drawings take what room is left and the dialog never scrolls for
+   them; a key chart, which cannot shrink, scrolls here where it must. */
 .lesson-intro {
   display: flex;
+  flex: 1;
+  min-height: 0;
   flex-direction: column;
-  gap: 14px;
+  /* The UI Bible's gap between related parts, as a challenge's (16px). */
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  overflow-y: auto;
 }
 .lesson-intro .lesson-progress {
-  padding-bottom: 14px;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--ds-border-subtle);
 }
 .lesson-intro__part {
@@ -150,7 +157,7 @@
   box-shadow: none;
 }
 .lesson-progress {
-  padding-bottom: 14px;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--ds-border-subtle);
 }
 .lesson-intro__part {

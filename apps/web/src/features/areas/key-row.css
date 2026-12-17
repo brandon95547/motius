@@ -81,3 +81,27 @@
 .key-row__moved polygon {
   fill: var(--ds-accent);
 }
+
+/* A lit key's name, raised on a card: white on a dark badge of the hand's
+   color. A lit black key stays black, outlined and glowing in the hand's
+   color, its name white on it. */
+.key-row__badge {
+  fill: var(--c-key-badge-right);
+}
+.key-row[data-hand='left'] .key-row__badge {
+  fill: var(--c-key-badge-left);
+}
+.key-row[data-raised='true'] .key-row__letter[data-lit='true'],
+.key-row[data-raised='true'] .key-row__letter--black {
+  fill: var(--c-key-badge-ink);
+}
+.key-row[data-raised='true'] .key-row__black[data-lit='true'] {
+  fill: var(--c-key-black-face);
+  stroke: var(--c-fall-right);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 6px var(--c-fall-right));
+}
+.key-row[data-raised='true'][data-hand='left'] .key-row__black[data-lit='true'] {
+  stroke: var(--c-fall-left);
+  filter: drop-shadow(0 0 6px var(--c-fall-left));
+}

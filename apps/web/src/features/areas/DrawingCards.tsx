@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { ChallengeDrawing } from '@motius/shared'
-import { Card } from '@/ui/Surface'
 import { CrossingDrawing } from './CrossingDrawing'
 import { KEY, KeyRow } from './KeyRow'
 
@@ -20,7 +19,8 @@ import { KEY, KeyRow } from './KeyRow'
 export function DrawingCards({ drawings }: { drawings: readonly ChallengeDrawing[] }) {
   if (drawings.length === 0) return null
   // Room over the keys for the name of a key to measure from, or the arrow of a
-  // key moved, and either side for a name wider than its key at the end of the row.
+  // key moved, which are part of the drawing; and either side for a name wider
+  // than its key at the end of the row.
   const over = drawings.some((each) => each.marked || each.moved)
   const side = drawings.some((each) => each.marked) ? 16 : 4
   // Each card's share of a row, by the keys it draws, so an octave's eight keys
@@ -73,7 +73,8 @@ function DrawingCard({ drawing, side }: { drawing: ChallengeDrawing; side: numbe
     )
   const Arrow = way === 'up' ? ArrowUp : ArrowDown
   return (
-    <Card padding="none" className="drawing-card">
+    // On the dialog itself, no box behind it: the lit keys and their names carry it (the user, 2026-12-16).
+    <div className="drawing-card">
       <p className="drawing-card__label">
         {way && <Arrow size={22} strokeWidth={2.5} aria-hidden />}
         <Label text={label} />
@@ -108,7 +109,7 @@ function DrawingCard({ drawing, side }: { drawing: ChallengeDrawing; side: numbe
           />
         </svg>
       )}
-    </Card>
+    </div>
   )
 }
 

@@ -92,10 +92,22 @@ export function KeyRow({
                 {marked.label}
               </text>
             )}
+            {/* A lit key's name on a badge, on a card drawn raised. */}
+            {raised && on && (
+              <rect
+                className="key-row__badge"
+                x={index * KEY + KEY / 2 - 16}
+                y={bottom - 12 - lip - 13}
+                width={32}
+                height={26}
+                rx={8}
+              />
+            )}
             {(letters === 'all' || on || mark || counted.includes(index)) && (
               <text
                 className="key-row__letter"
                 data-counted={!mark && counted.includes(index)}
+                data-lit={on}
                 x={index * KEY + KEY / 2}
                 y={bottom - 12 - lip}
                 fontSize={letters === 'all' ? 13 : 20}

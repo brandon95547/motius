@@ -285,6 +285,8 @@ export function LessonIntro() {
         onClose={close}
         eyebrow={chapterOf(lesson) || here.section.label}
         title={lesson.lesson.label}
+        // Laid out by the introduction itself, its drawings fitting what room is left.
+        flush
         showNext={{
           checked: showNext,
           onChange: setShowNext,
