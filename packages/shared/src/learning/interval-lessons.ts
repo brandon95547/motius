@@ -477,9 +477,10 @@ export const INTERVAL_ABOUT = {
     how: QUALITY_HOW,
   },
   'same-key-new-name': {
-    // Claude's draft (2026-12-09): the key changes, and the black key's name with it.
+    // The user's words, as recorded (2026-12-18).
     objective:
-      "In the last lesson, the black key between F and G was F♯, because we were playing in G major. Now we're playing in D-flat major, which uses G♭ in place of G, so the same key is called G♭. C to F♯ was an augmented 4th. C to G♭ is a diminished 5th.",
+      'In G major, the black key between F and G is called F♯. In D-flat major, the same key is called G♭. This lesson will help you understand that the interval from C to F♯ is an augmented 4th, and from C to G♭ is a diminished 5th, even though they are the same piano key.',
+    narration: 'same-key-new-name.webm',
     drawings: RENAMED_INTRODUCED,
     how: QUALITY_HOW,
   },

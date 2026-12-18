@@ -25,9 +25,9 @@ describe('Same key, new name', () => {
     expect(challenges.map(([at]) => asked[at]!.options.length)).toEqual([4, 4, 4, 6])
   })
 
-  it("starts from the last lesson's F♯, the same key called G♭ in D-flat major", () => {
+  it("starts from G major's F♯, the same key called G♭ in D-flat major", () => {
     const intro = INTERVAL_ABOUT['same-key-new-name']
-    expect(intro.objective).toContain('In the last lesson, the black key between F and G was F♯')
+    expect(intro.objective).toContain('In G major, the black key between F and G is called F♯')
     expect(intro.objective).toContain('D-flat major')
     expect(intro.drawings.map((drawing) => drawing.blacks)).toEqual([
       [{ after: 4, name: 'F♯' }],
