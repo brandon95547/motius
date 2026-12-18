@@ -122,6 +122,23 @@ describe('crossingNotes', () => {
     expect(crossed([note(0, 63, 3), note(1, 65, 1)])).toEqual(['right 1 65'])
   })
 
+  it('marks a crossing in an arpeggio, and not a jump of the whole hand', () => {
+    const line = (hand: 'left' | 'right', ...keys: [pitch: number, finger: number][]) =>
+      keys.map(([note, finger], step) => ({ step, note, start: step, beats: 1, hand, finger }))
+    // G to C, thumb under, and the widest, G♭ to C; and back down, 3 over.
+    expect(crossed(line('right', [67, 3], [72, 1]))).toEqual(['right 1 72'])
+    expect(crossed(line('right', [66, 3], [72, 1]))).toEqual(['right 1 72'])
+    expect(crossed(line('right', [72, 1], [67, 3]))).toEqual(['right 3 67'])
+    expect(crossed(line('left', [48, 1], [53, 3]))).toEqual(['left 3 53'])
+    // E up to the next C: too far to tuck under, so the hand moves.
+    expect(crossed(line('right', [64, 3], [72, 1]))).toEqual([])
+  })
+
+  it('marks the two crossings in Octaves, and not its line played an octave higher', () => {
+    const { notes } = timelineOf(buildLessonExercise('recognizing-octaves'))
+    expect(crossed(notes).sort()).toEqual(['left 3 62', 'right 1 65'])
+  })
+
   it('marks none after a rest, where the hand is free to move', () => {
     // Each pair of 2nds stands alone: from one to the next is not a crossing.
     const range = { low: 36, high: 96 }

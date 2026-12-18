@@ -135,7 +135,7 @@ const CHALLENGES: readonly Challenge[] = [
   },
   {
     tags: ['Perfect', 'Major', 'Minor'],
-    text: 'Name the following intervals. The octave is perfect too: the same letter again, 6 whole steps.',
+    text: 'Name the following intervals. An octave is the same letter again, 6 whole steps.',
     shows: [
       [key('F', 4), key('A', 4)],
       [key('E', 4), key('G', 4)],

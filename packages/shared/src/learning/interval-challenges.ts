@@ -42,8 +42,7 @@ const titled = (name: string) => (/^\d/.test(name) ? name : name[0]!.toUpperCase
  * under them: an interval is two keys, with no fingering to watch (the user,
  * 2026-12-16).
  */
-const LEFT_STARTS =
-  'Your left hand starts here, and moves for each pair. The blue bars represent your left hand.'
+const LEFT_STARTS = 'Your left hand plays the blue keys, and it moves for each pair.'
 
 interface Pair {
   readonly from: number
@@ -56,46 +55,25 @@ interface Pair {
 }
 
 /**
- * A pair in words, as the user worded it (2026-11-28): met for the first time,
- * "the interval of a 3rd, going up from C to E"; again, "a 3rd interval going
- * up, from D to F"; second in a challenge, "a 3rd going down, from A to F". Two
- * keys together are "C and E together", or "on F and A" said second again.
+ * A pair in words, one pattern for each way of playing (2026-12-17, in place
+ * of the user's first wording of 2026-11-28): one after the other, "a 3rd
+ * going up, C to E"; together, "a 3rd, C and E together"; the same key twice,
+ * "a unison, C twice".
  */
-function said(pair: Pair, play: IntervalPlay, form: 'new' | 'again' | 'then'): string {
-  const { from, to, name, way } = pair
-  const keys = `${nameOf(from)} to ${nameOf(to)}`
-  const named =
-    form === 'new'
-      ? `the interval of ${aOf(name)}`
-      : form === 'again'
-        ? `${aOf(name)} interval`
-        : aOf(name)
-  if (play === 'harmonic')
-    return form === 'then'
-      ? `${named} on ${nameOf(from)} and ${nameOf(to)}`
-      : `${named}, ${nameOf(from)} and ${nameOf(to)} together`
-  if (!way) return `${named}, on ${nameOf(from)} twice`
-  return form === 'new'
-    ? `${named}, going ${way} from ${keys}`
-    : `${named} going ${way}, from ${keys}`
+function said({ from, to, name, way }: Pair, play: IntervalPlay): string {
+  if (play === 'harmonic') return `${aOf(name)}, ${nameOf(from)} and ${nameOf(to)} together`
+  if (!way) return `${aOf(name)}, ${nameOf(from)} twice`
+  return `${aOf(name)} going ${way}, ${nameOf(from)} to ${nameOf(to)}`
 }
 
 /**
  * A challenge in words: each pair named as an interval, which way it goes, and
  * its keys. The left hand's say which hand.
  */
-function challengeText(
-  pairs: readonly Pair[],
-  hand: Hand,
-  play: IntervalPlay,
-  met: ReadonlySet<string>,
-): string {
+function challengeText(pairs: readonly Pair[], hand: Hand, play: IntervalPlay): string {
   const [one, two] = pairs as [Pair, Pair | undefined]
-  const opening = said(one, play, met.has(one.name) ? 'again' : 'new')
-  const start = `${hand === 'left' ? 'With your left hand, play' : 'Play'} ${opening}.`
-  if (!two) return start
-  const fresh = !met.has(two.name) && two.name !== one.name
-  return `${start} Then ${said(two, play, fresh ? 'new' : 'then')}.`
+  const start = `${hand === 'left' ? 'With your left hand, play' : 'Play'} ${said(one, play)}.`
+  return two ? `${start} Then ${said(two, play)}.` : start
 }
 
 /**
@@ -125,7 +103,6 @@ export function intervalChallenges(
 ): Exercise {
   let challenges = 0
   const steps: ExerciseStep[] = []
-  const met = new Set<string>()
   const fingersUsed: Record<Hand, Set<number>> = { left: new Set(), right: new Set() }
   // Each pair ends with its keys let go after a beat, and a beat's rest.
   const rest = { beats: 2, holds: [1] }
@@ -195,13 +172,12 @@ export function intervalChallenges(
           challenge: {
             title: 'Interval challenge',
             tags: [...new Set(these.map((each) => titled(each.name)))],
-            text: challengeText(these, hand, play, met),
+            text: challengeText(these, hand, play),
             ...(hand === 'left' && lastHand !== 'left' && { reminder: LEFT_STARTS }),
             drawings: these.map((each) => each.drawn),
             ...(about.narrations?.[challenges] && { narration: about.narrations[challenges] }),
           },
         }
-        for (const each of these) met.add(each.name)
         lastHand = hand
         challenges++
       }

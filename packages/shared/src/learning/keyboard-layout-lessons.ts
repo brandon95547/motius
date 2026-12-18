@@ -1,5 +1,5 @@
 import type { NoteRange } from '../domain/device-schemas.js'
-import { listed, walkChallenges } from './challenges.js'
+import { crossingChallenges, listed, walkChallenges } from './challenges.js'
 import { scaleFingering, type Hand } from '../music/fingering.js'
 import type { FingeringSystemId } from '../music/fingering-system.js'
 import type { Exercise, ExerciseStep } from './exercise.js'
@@ -358,16 +358,16 @@ const A_TO_G_REPEATED: AlphabetWalk = {
   octavesUp: 1,
 }
 
-/**
- * What the walk says where a hand starts: the right hand's thumb, as the user
- * recorded it, and the left hand's letters.
- */
+/** Where the right hand starts on its thumb, as the user recorded it. */
+const RIGHT_THUMB_STARTS = {
+  text: 'Your right hand starts here with your thumb. The green bars represent your right hand.',
+  narration: 'right-hand-starts.webm',
+}
+
+/** What the walk says where a hand starts: the right hand's thumb, and the left hand's letters. */
 const alphabetStart = (hand: Hand, letters: readonly string[]) =>
   hand === 'right'
-    ? {
-        text: 'Your right hand starts here with your thumb. The green bars represent your right hand.',
-        narration: 'right-hand-starts.webm',
-      }
+    ? RIGHT_THUMB_STARTS
     : { text: `With your left hand, play the notes ${listed(letters)}.` }
 
 function alphabetWalk(
@@ -657,6 +657,14 @@ function findingMiddleC(range: NoteRange): Exercise {
   }
 }
 
+/** What the walk says where each hand starts: the left's first key is B, so finger 2. */
+const leftAndRightStart = (hand: Hand) =>
+  hand === 'right'
+    ? RIGHT_THUMB_STARTS
+    : {
+        text: 'Your left hand starts here with finger 2. The blue bars represent your left hand.',
+      }
+
 /**
  * Which way is which: from middle C the right hand moves right, a white key at
  * a time, to G and back — each key higher — then the left hand moves left to
@@ -716,7 +724,8 @@ function movingLeftAndRight(range: NoteRange): Exercise {
     kind: 'exercise',
     title: 'Left and right',
     subtitle: 'Right is higher, left is lower · from middle C and back',
-    steps,
+    // Each hand's walk a challenge, so its dialog says where the hands change (the user, 2026-12-12).
+    steps: walkChallenges(steps, 'Note challenge', leftAndRightStart),
     pitchClasses,
     rootPitchClass: null,
     pitchNames: Object.fromEntries(pitchClasses.map((pc) => [pc, LETTER_OF[pc]!])),
@@ -800,8 +809,8 @@ function recognizingOctaves(range: NoteRange, system?: FingeringSystemId): Exerc
     },
   ]
 
-  const steps: ExerciseStep[] = parts.flatMap(({ hand, keys, fingers, cue }, part) =>
-    keys
+  const steps: ExerciseStep[] = parts.flatMap(({ hand, keys, fingers, cue }, part) => {
+    const walk: ExerciseStep[] = keys
       .map((note, at) => ({ note, finger: fingers[at]! }))
       .filter(({ note }) => note >= range.low && note <= range.high)
       .map(({ note, finger }, index) => {
@@ -814,8 +823,12 @@ function recognizingOctaves(range: NoteRange, system?: FingeringSystemId): Exerc
           noteLabels: [letter],
           ...(index === 0 && { cue }),
         }
-      }),
-  )
+      })
+    // A dialog at each crossing, as in "Notes A to G" (the user, 2026-12-12).
+    // Each part by itself: the line moved up an octave is a jump, not a thumb under.
+    const side = hand === 'left' ? 'Left hand' : 'Right hand'
+    return crossingChallenges(walk, 'Octave challenge', [side])
+  })
   const pitchClasses = [0, 2, 4, 5, 7, 9, 11]
 
   return {
@@ -830,6 +843,7 @@ function recognizingOctaves(range: NoteRange, system?: FingeringSystemId): Exerc
     notes: steps.flatMap((step) => step.notes),
     keyFifths: null,
     facts: [{ label: 'An octave', value: '8 names' }],
+    guideQuiet: true,
     fingerings: [
       { hand: 'right', fingers: parts[0]!.fingers, source: 'standard' },
       { hand: 'left', fingers: parts[1]!.fingers, source: 'standard' },

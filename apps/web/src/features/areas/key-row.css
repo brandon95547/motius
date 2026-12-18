@@ -75,7 +75,7 @@
 .key-row__moved path {
   fill: none;
   stroke: var(--ds-accent);
-  stroke-width: 2.5;
+  stroke-width: 3;
   stroke-linecap: round;
 }
 .key-row__moved polygon {

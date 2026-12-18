@@ -45,18 +45,16 @@ const moved = (name: string) =>
 
 /**
  * A card: the black key lit and named, an arrow to it from the white key it
- * moved from, and the white keys either side of it named, so F♯ and G♭ show
- * the same key between F and G (the user, 2026-12-08).
+ * moved from; every white key is named, so F♯ and G♭ show the same key
+ * between F and G (the user, 2026-12-08).
  */
 function drawn(name: string): ChallengeDrawing {
   const note = noteOf(name, 4)
   const from = key(letterOf(name), 4)
-  const drawing = spelledDrawing([{ note, name }], 'right', `${name}: ${moved(name)}`, 2, {
+  return spelledDrawing([{ note, name }], 'right', `${name}: ${moved(name)}`, 2, {
     from,
     to: note,
   })
-  const at = drawing.moved!.to
-  return { ...drawing, named: [Math.floor(at), Math.ceil(at)] }
 }
 
 /** What a question asks: a key's sharp, its flat, or its other name. */
@@ -69,12 +67,16 @@ interface Challenge {
   readonly shows: readonly string[]
   /** Each question: the name it asks for, its octave, and how it is asked. */
   readonly asks: readonly (readonly [name: string, octave: number, asked: Asked])[]
+  /** Its dialog read aloud, a file in the web app's `src/assets/narration/`. */
+  readonly narration?: string
 }
 
 const CHALLENGES: readonly Challenge[] = [
   {
     tags: ['Sharps'],
     text: 'A sharp raises a key a half step, to the very next key on the right. F♯ is the black key just right of F. C♯ is the black key just right of C.',
+    // The user's recording (2026-12-17).
+    narration: 'sharps-challenge-1.webm',
     shows: ['F♯', 'C♯'],
     asks: [
       ['F♯', 4, 'sharp'],
@@ -98,7 +100,7 @@ const CHALLENGES: readonly Challenge[] = [
   },
   {
     tags: ['Two names'],
-    text: 'So every black key has two names. The black key between F and G is F♯, F raised a half step. It is also G♭, G lowered a half step.',
+    text: 'Every black key has two names. The black key between F and G is F♯, F raised a half step. It is also G♭, G lowered a half step.',
     shows: ['F♯', 'G♭'],
     asks: [
       ['G♭', 4, 'other'],
@@ -131,6 +133,7 @@ const dialogOf = (challenge: Challenge): StepChallenge => ({
   tags: challenge.tags,
   text: challenge.text,
   drawings: challenge.shows.map(drawn),
+  ...(challenge.narration && { narration: challenge.narration }),
 })
 
 /** Why a wrong answer is wrong: where the key is, from the white key beside it. */

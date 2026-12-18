@@ -25,6 +25,15 @@ describe('Sharps and flats', () => {
     ])
   })
 
+  it("reads the first challenge aloud, the user's recording", () => {
+    expect(challenges.map(([, challenge]) => challenge.narration)).toEqual([
+      'sharps-challenge-1.webm',
+      undefined,
+      undefined,
+      undefined,
+    ])
+  })
+
   it('marks one black key, unnamed until it is answered', () => {
     const first = asked[0]!
     expect(lesson.steps[0]!.ask).toBe('Name this key as a sharp.')
@@ -62,9 +71,6 @@ describe('Sharps and flats', () => {
     expect(intro[0]!.blacks).toEqual([{ after: 1, name: 'F♯' }])
     expect(intro[0]!.moved).toEqual({ from: 1, to: 1.5 })
     expect(intro[1]!.moved).toEqual({ from: 2, to: 1.5 })
-    // F and G named on both: the same key between them.
-    expect(intro[0]!.named).toEqual([1, 2])
-    expect(intro[1]!.named).toEqual([1, 2])
   })
 
   it('introduces the two names in words, and F♯ and G♭ drawn as one key', () => {

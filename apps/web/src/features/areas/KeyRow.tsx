@@ -170,11 +170,11 @@ function MovedArrow({ from, to, y }: { from: number; to: number; y: number }) {
   const start = from * KEY + KEY / 2
   const end = to * KEY + KEY / 2
   // Higher the farther it goes, so its head still points down at the key.
-  const rise = Math.max(18, Math.abs(end - start) / 2)
+  const rise = Math.max(24, Math.abs(end - start) / 2)
   // A quadratic arc's end runs along the line from its control point.
   const control = { x: (start + end) / 2, y: y - rise }
   const angle = Math.atan2(y - control.y, end - control.x)
-  const head = 8
+  const head = 11
   const point = (turn: number) =>
     `${end - head * Math.cos(angle + turn)},${y - head * Math.sin(angle + turn)}`
   return (

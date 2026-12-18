@@ -548,7 +548,7 @@ describe('Major, minor and perfect intervals', () => {
 
   it('names each rule on its cards, the first challenge drawing the 3rds the introduction names', () => {
     const about = INTERVAL_ABOUT['interval-qualities']
-    expect(about.objective).toContain('three white keys make a 3rd')
+    expect(about.objective).toContain('C, D, E make a 3rd')
     // Drawn once, in the first challenge, not in the introduction too (the user, 2026-12-16).
     expect('drawings' in about).toBe(false)
     expect(labels(0)).toEqual(['Major 3rd: 4 half steps', 'Minor 3rd: 3 half steps'])
@@ -585,7 +585,7 @@ describe('Major, minor and perfect intervals', () => {
     expect(marks(5)).toEqual(['Octave C', 'Octave D'])
     expect(marks(0)).toEqual([null, null])
     expect(challenges[2]![1].text).toContain('the unison, the 4th, the 5th and the octave')
-    expect(challenges[3]![1].text).toContain('The octave is perfect too')
+    expect(challenges[3]![1].text).toContain('An octave is the same letter again')
     // The dialog bolds a key's letter: no sentence opens with the article A.
     for (const [, each] of challenges) expect(each.text).not.toMatch(/(^|\. )A /)
   })

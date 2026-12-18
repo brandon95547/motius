@@ -115,12 +115,20 @@ export function timingOf(playedAt: number, dueAt: number): Timing {
 }
 
 /**
+ * The farthest a hand crosses, in half steps: the widest gap between two notes
+ * of a triad's arpeggio, G♭ up to C in C diminished. A scale's are one to three.
+ */
+const CROSSING_REACH = 6
+
+/**
  * The notes a hand crosses to — the thumb tucked under the fingers, or a
  * finger over the thumb — in any music with fingers on it: a lesson, a scale,
  * a song. A hand crosses where its finger numbers run against the way the
  * music goes (the right hand's rise going up, the left hand's fall), from one
  * note it plays alone to the next. Chords and the other hand taking over are
- * not crossings. Fingering guide (`~/sites/piano knowledge`,
+ * not crossings, and neither is a key farther off than `CROSSING_REACH`: there
+ * the whole hand jumps, as to a line an octave higher (the user, 2026-12-12).
+ * Fingering guide (`~/sites/piano knowledge`,
  * `topics/fingering-rulebook.md` §2).
  */
 export function crossingNotes(notes: readonly TimedNote[]): ReadonlySet<TimedNote> {
@@ -141,9 +149,10 @@ export function crossingNotes(notes: readonly TimedNote[]): ReadonlySet<TimedNot
       // After a rest the hand is free to move to its next keys: nothing crosses.
       const follows = before !== null && before.start + before.beats >= start
       if (follows && before && now && now.note !== before.note && now.finger !== before.finger) {
-        const up = now.note > before.note
+        const interval = now.note - before.note
         const rising = now.finger! > before.finger!
-        if ((up === (hand === 'right')) !== rising) crossing.add(now)
+        const against = (interval > 0 === (hand === 'right')) !== rising
+        if (against && Math.abs(interval) <= CROSSING_REACH) crossing.add(now)
       }
       before = now
     }

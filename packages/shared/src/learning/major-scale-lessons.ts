@@ -9,7 +9,7 @@ import {
   walkChallenges,
   type StartWords,
 } from './challenges.js'
-import type { Exercise, ExerciseStep } from './exercise.js'
+import type { ChallengeDrawing, Exercise, ExerciseStep } from './exercise.js'
 import type { LessonAbout } from './lesson-exercise.js'
 import { MIDDLE_C } from './lesson-keys.js'
 
@@ -58,13 +58,13 @@ const HANDS: readonly { hand: Hand; root: number }[] = [
 ]
 
 /** What the scale says where a hand starts: its root, and the finger on it. */
-const scaleStart: StartWords = (hand) =>
+const scaleStart: StartWords = (hand, letters) =>
   hand === 'right'
     ? {
-        text: 'Play the C major scale with your right hand: C, D, E, F, G, A, B, C, then back down. Start with your thumb on middle C.',
+        text: `Play the C major scale with your right hand. Put your thumb on middle C, then play ${letters.join(', ')}.`,
       }
     : {
-        text: 'Now your left hand, an octave lower, starting with finger 5 on C. Up the scale, then back down.',
+        text: `Now your left hand, an octave lower. Put finger 5 on C, then play ${letters.join(', ')}.`,
       }
 
 /** The C major scale, each hand up its octave and back down. */
@@ -98,7 +98,7 @@ function cMajorScale(range: NoteRange, system?: FingeringSystemId): Exercise {
     kind: 'exercise',
     title: 'The C major scale',
     subtitle: 'C to C on the white keys · right hand, then left',
-    steps: walkChallenges(steps, 'Scale challenge', scaleStart),
+    steps: walkChallenges(steps, 'Scale challenge', scaleStart, { keys: true }),
     pitchClasses,
     rootPitchClass: 0,
     pitchNames: Object.fromEntries(pitchClasses.map((pc, at) => [pc, LETTERS[at]!])),
@@ -112,6 +112,23 @@ function cMajorScale(range: NoteRange, system?: FingeringSystemId): Exercise {
 
 /** The pattern every major scale follows, in whole (2) and half (1) steps. */
 const PATTERN = MAJOR.steps
+
+/**
+ * A scale drawn with each step named over its gap, W or H, so the pattern is
+ * read off the keys (2026-12-17).
+ */
+function withSteps(drawing: ChallengeDrawing): ChallengeDrawing {
+  const places = [
+    ...drawing.played,
+    ...(drawing.blacks ?? []).map((each) => each.after + 0.5),
+  ].sort((a, b) => a - b)
+  const steps = PATTERN.map((size, at) => ({
+    from: places[at]!,
+    to: places[at + 1]!,
+    label: size === 1 ? 'H' : 'W',
+  }))
+  return { ...drawing, steps }
+}
 
 /** A scale played up from its root, the right hand: what its challenge says, where it has one. */
 interface ScaleUp {
@@ -191,18 +208,20 @@ function scalesUp(
     })
     const first = cued[0]!
     if (challenge) {
-      const drawing = spelledDrawing(
-        notes.map((note, index) => ({ note, name: names[index]! })),
-        'right',
-        `${tonic} major: whole, whole, half, whole, whole, whole, half`,
-        0,
+      const drawing = withSteps(
+        spelledDrawing(
+          notes.map((note, index) => ({ note, name: names[index]! })),
+          'right',
+          `${tonic} major: whole, whole, half, whole, whole, whole, half`,
+          0,
+        ),
       )
       cued[0] = {
         ...first,
         challenge: { title: 'Scale challenge', ...challenge, drawings: [drawing] },
       }
     }
-    return crossingChallenges(cued, 'Scale challenge', [`${tonic} major`])
+    return crossingChallenges(cued, 'Scale challenge', [`${tonic} major`], { keys: true })
   })
 }
 
@@ -264,11 +283,13 @@ export const MAJOR_SCALE_ABOUT: Readonly<Record<keyof typeof MAJOR_SCALE_LESSONS
     // The user's recording (2026-12-16).
     narration: 'major-scale-formula.webm',
     drawings: [
-      keysDrawing(
-        octaveNotes(0, MAJOR, MIDDLE_C),
-        'right',
-        'Whole, whole, half, whole, whole, whole, half',
-        0,
+      withSteps(
+        keysDrawing(
+          octaveNotes(0, MAJOR, MIDDLE_C),
+          'right',
+          'Whole, whole, half, whole, whole, whole, half',
+          0,
+        ),
       ),
     ],
     how: [

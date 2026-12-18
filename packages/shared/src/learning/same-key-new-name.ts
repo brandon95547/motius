@@ -27,7 +27,8 @@ import {
 const CHALLENGES: readonly Challenge[] = [
   {
     tags: ['D-flat major', 'Diminished 5th', 'Augmented 4th'],
-    text: "Name the following intervals. We're playing in D-flat major. It uses G♭ in place of G. C to G is a perfect 5th. Lowered to G♭, it is a diminished 5th. G♭ to C is an augmented 4th.",
+    // Fewer words, as Augmented and diminished's G major challenge (2026-12-17).
+    text: "Name the following intervals. We're playing in D-flat major, which uses G♭ in place of G. C to G♭ is a diminished 5th, and G♭ to C is an augmented 4th.",
     shows: [p('C', 4, 'G', 4), p('C', 4, 'G♭', 4), p('G♭', 4, 'C', 5)],
     answers: FOURTH_AND_FIFTH,
     pairs: inKey(
@@ -44,7 +45,8 @@ const CHALLENGES: readonly Challenge[] = [
   },
   {
     tags: ['Diminished 5th'],
-    text: 'Name the following intervals. Not every note comes from the key. A note can be lowered on its way down: in C major, A lowered to A♭ on its way to G. A flat lowers a note without changing its letter, so D to A♭ is still a 5th, a half step short: a diminished 5th.',
+    // Made simpler, the user's pick (2026-12-17).
+    text: 'Name the following intervals. D to A is a perfect 5th. Lowering the A to A♭ makes it a diminished 5th.',
     shows: [p('D', 4, 'A', 4), p('D', 4, 'A♭', 4)],
     answers: FOURTH_AND_FIFTH,
     pairs: unkeyed(
@@ -74,7 +76,7 @@ const CHALLENGES: readonly Challenge[] = [
   },
   {
     tags: ['Diminished', 'Augmented', 'Perfect', 'Minor'],
-    text: 'Now all of them, mixed. Where a question names its key, that key gives the names. Count the letters to name the interval, then the half steps to find its quality.',
+    text: "Now all of them, mixed. When a question names a key, like D-flat major, use that key's flats. Count the letters for the number, then the half steps for the quality.",
     shows: [],
     answers: answersOf(
       'Perfect 4th',

@@ -171,6 +171,31 @@ export type StartWords = (
 ) => { readonly text: string; readonly narration?: string }
 
 /**
+ * A crossing drawn: the hand as it crosses. A scale's also draws beside it
+ * every key it then plays, lit and named, so its cards show the keys its
+ * words name (2026-12-17).
+ */
+function crossingDrawings(
+  crossing: StepCrossing,
+  steps: readonly ExerciseStep[],
+  label: string,
+  keys: boolean,
+): ChallengeDrawing[] {
+  const hand = { hand: crossing.hand, keys: [], played: [], crossing }
+  if (!keys) return [{ label, ...hand }]
+  const how = crossing.kind === 'thumb-under' ? 'Thumb under' : `Finger ${crossing.finger} over`
+  return [
+    { label: how, ...hand },
+    spelledDrawing(
+      steps.map((step) => ({ note: step.notes[0]!, name: step.label })),
+      crossing.hand,
+      label,
+      0,
+    ),
+  ]
+}
+
+/**
  * A walk in challenges: one starts where a hand does, and where it crosses,
  * the crossing drawn and said; the steps up to the next are its notes. The
  * keyboard's alphabet walks and the scales are played so.
@@ -179,6 +204,7 @@ export function walkChallenges(
   steps: readonly ExerciseStep[],
   title: string,
   startWords: StartWords,
+  { keys = false }: { keys?: boolean } = {},
 ): ExerciseStep[] {
   const handOf = (step: ExerciseStep) => step.fingers[0]!.hand
   const starts: { at: number; crossing: StepCrossing | null }[] = []
@@ -197,15 +223,17 @@ export function walkChallenges(
       const side = hand === 'left' ? 'Left hand' : 'Right hand'
       const letters = these.map((step) => step.label)
       const label = `Play ${letters.join(', ')}`
-      const drawing = crossing
-        ? { label, hand, keys: [], played: [], crossing }
-        : keysDrawing(
-            these.map((step) => step.notes[0]!),
-            hand,
-            label,
-          )
+      const drawings = crossing
+        ? crossingDrawings(crossing, these, label, keys)
+        : [
+            keysDrawing(
+              these.map((step) => step.notes[0]!),
+              hand,
+              label,
+            ),
+          ]
       const words = crossing ? crossingWords(crossing) : startWords(hand, letters)
-      return [at, { title, tags: [side], drawings: [drawing], ...words }]
+      return [at, { title, tags: [side], drawings, ...words }]
     }),
   )
   return steps.map((step, at) => {
@@ -223,6 +251,7 @@ export function crossingChallenges(
   steps: readonly ExerciseStep[],
   title: string,
   tags: readonly string[],
+  { keys = false }: { keys?: boolean } = {},
 ): ExerciseStep[] {
   const crossings = steps.map((_, at) => crossingInWalk(steps, at))
   const at = crossings.flatMap((crossing, index) => (crossing ? [index] : []))
@@ -237,15 +266,12 @@ export function crossingChallenges(
       challenge: {
         title,
         tags: [...tags, kind],
-        drawings: [
-          {
-            label: `Play ${letters.join(', ')}`,
-            hand: crossing.hand,
-            keys: [],
-            played: [],
-            crossing,
-          },
-        ],
+        drawings: crossingDrawings(
+          crossing,
+          steps.slice(index, next),
+          `Play ${letters.join(', ')}`,
+          keys,
+        ),
         ...CROSSING_SAID[crossing.kind],
       },
     }

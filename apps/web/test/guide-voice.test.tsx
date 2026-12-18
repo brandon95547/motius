@@ -95,6 +95,20 @@ describe('the guide', () => {
     expect(useGuideVoice.getState().speaking).toBeNull()
   })
 
+  it('says nothing in Octaves, whose challenges are its finger crossings', async () => {
+    renderHook(() => useGuideWhereHandsMove())
+    act(() => {
+      learning().reset()
+      learning().setLesson('recognizing-octaves')
+      learning().start()
+    })
+    // Past the first crossing, to where the left hand takes over.
+    reach(7)
+    reach(8)
+    await act(() => new Promise((done) => setTimeout(done, 20)))
+    expect(useGuideVoice.getState().speaking).toBeNull()
+  })
+
   it('says nothing in Melodic intervals, whose two keys have no fingering to watch', async () => {
     renderHook(() => useGuideWhereHandsMove())
     act(() => {

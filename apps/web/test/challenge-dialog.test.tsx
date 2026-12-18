@@ -39,7 +39,7 @@ describe('a lesson in challenges', () => {
     render(<ChallengeDialog />)
     act(() => learning().start())
     expect(screen.getByRole('dialog', { name: 'Challenge 1 of 9' }).textContent).toContain(
-      'Play the interval of a unison, on C twice. Then the interval of a 2nd, going up from D to E.',
+      'Play a unison, C twice. Then a 2nd going up, D to E.',
     )
     expect(challengeWaiting()).toBe(true)
 
@@ -60,7 +60,7 @@ describe('a lesson in challenges', () => {
     expect(playSoundEffect).toHaveBeenCalledTimes(1)
     expect(playSoundEffect).toHaveBeenLastCalledWith('challenge')
     expect(screen.getByRole('dialog', { name: 'Challenge 2 of 9' }).textContent).toContain(
-      'from G to F',
+      'going down, G to F',
     )
   })
 

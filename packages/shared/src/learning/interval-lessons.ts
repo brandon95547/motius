@@ -12,6 +12,12 @@ import { sameKeyNewName, INTRODUCED as RENAMED_INTRODUCED } from './same-key-new
 import { intervalQualities } from './interval-qualities.js'
 import { MIDDLE_C } from './lesson-keys.js'
 import { FINGERS_REMINDER } from './lesson-reminders.js'
+import {
+  HALF_STEP_DISTANCES,
+  halfStepsDrawn,
+  WHOLE_STEP_DISTANCES,
+  wholeStepsDrawn,
+} from './step-drawings.js'
 import { harmonicIntervals } from './harmonic-intervals.js'
 import { melodicIntervals } from './melodic-intervals.js'
 
@@ -358,6 +364,7 @@ export const INTERVAL_ABOUT = {
     objective:
       'A half step is the very next key, black or white. Walk from middle C up to the next C one key at a time, then back down.',
     narration: 'half-steps.webm',
+    drawings: halfStepsDrawn('right'),
     how: [
       {
         who: 'Right hand',
@@ -371,6 +378,7 @@ export const INTERVAL_ABOUT = {
     objective:
       'The same half steps, one octave lower, with your left hand. Walk from C up to middle C one key at a time, then back down.',
     narration: 'half-steps-lower.webm',
+    drawings: halfStepsDrawn('left', -12),
     how: [
       {
         who: 'Left hand',
@@ -383,6 +391,7 @@ export const INTERVAL_ABOUT = {
     objective:
       'The same half steps, one octave higher, with your right hand. Walk from C up to the next C one key at a time, then back down.',
     narration: 'half-steps-higher.webm',
+    drawings: halfStepsDrawn('right', 12),
     how: [
       {
         who: 'Right hand',
@@ -393,8 +402,9 @@ export const INTERVAL_ABOUT = {
   },
   'whole-steps': {
     objective:
-      'A whole step means skipping one piano key, whether black or white. Start at A and move up to G in whole steps, then back down.',
+      'A whole step is two half steps. Skip the very next key, black or white, and play the one after it. Start at A and move up to G in whole steps, then back down.',
     narration: 'whole-steps.webm',
+    drawings: wholeStepsDrawn('right'),
     how: [
       {
         who: 'Right hand',
@@ -408,6 +418,7 @@ export const INTERVAL_ABOUT = {
     objective:
       'The same whole steps, one octave lower, with your left hand. Start at A and move up to G in whole steps, then back down.',
     narration: 'whole-steps-lower.webm',
+    drawings: wholeStepsDrawn('left', -12),
     how: [
       {
         who: 'Left hand',
@@ -420,6 +431,7 @@ export const INTERVAL_ABOUT = {
     objective:
       'The same whole steps, one octave higher, with your right hand. Start at A and move up to G in whole steps, then back down.',
     narration: 'whole-steps-higher.webm',
+    drawings: wholeStepsDrawn('right', 12),
     how: [
       {
         who: 'Right hand',
@@ -433,7 +445,7 @@ export const INTERVAL_ABOUT = {
     // in half steps, Option A, 2026-12-06). No drawings: the first
     // challenge draws the 3rds (the user, 2026-12-16).
     objective:
-      'The white keys give an interval its number: three white keys make a 3rd. The half steps tell major from minor: major has one half step more. C to E is 4 half steps, a major 3rd; D to F is 3, a minor 3rd.',
+      'The letters give an interval its number: C, D, E make a 3rd. The half steps tell major from minor: major has one half step more. C to E is 4 half steps, a major 3rd; D to F is 3, a minor 3rd.',
     // The user's recording (2026-12-16).
     narration: 'interval-qualities.webm',
     how: [
@@ -442,7 +454,7 @@ export const INTERVAL_ABOUT = {
       },
       { text: 'There is nothing to play.' },
     ],
-    remember: 'The number counts white keys. The half steps tell major from minor.',
+    remember: 'The number counts letters. The half steps tell major from minor.',
   },
   'sharps-and-flats': {
     // The user's words, as recorded (2026-12-16), ending at "two names". The
@@ -476,6 +488,7 @@ export const INTERVAL_ABOUT = {
     objective:
       'A half step is the very next key, black or white. To measure the distance between two keys, count the half steps without counting your starting key: C to E is four half steps.',
     narration: 'half-step-distance.webm',
+    drawings: HALF_STEP_DISTANCES,
     how: [
       { text: 'Two keys are marked. Choose how many half steps apart they are.' },
       { text: 'There is nothing to play.' },
@@ -485,9 +498,10 @@ export const INTERVAL_ABOUT = {
   'whole-step-distance': {
     // The user's words, as recorded (2026-12-11).
     objective:
-      'A whole step equals two half steps. Move two keys at a time, counting both black and white keys. From C to E is two whole steps. From C to F is two whole steps plus one half step.',
+      'A whole step is two half steps, so count two keys at a time, black or white. C to E is 2 whole steps. C to F is 2½, two whole steps and a half step.',
     bold: ['whole step', 'C to E', 'C to F'],
     narration: 'whole-step-distance.webm',
+    drawings: WHOLE_STEP_DISTANCES,
     how: [
       { text: 'Two keys are marked. Choose how many whole steps apart they are.' },
       { text: 'There is nothing to play.' },
@@ -496,7 +510,7 @@ export const INTERVAL_ABOUT = {
   },
   'counting-intervals': {
     objective:
-      'An interval describes the distance between two notes. For example, C to E is a third because it spans three note letters: C, D, and E.',
+      'An interval describes the distance between two notes. For example, C to E is a 3rd because it spans three note letters: C, D, and E.',
     narration: 'counting-intervals.webm',
     keyChart: INTERVAL_KEY,
     how: [

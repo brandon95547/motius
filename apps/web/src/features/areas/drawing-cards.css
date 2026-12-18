@@ -103,3 +103,15 @@
   text-align: center;
   text-wrap: balance;
 }
+
+/* A scale's step over its gap, W or H; the half steps in the accent,
+   where the pattern turns. */
+.drawing-card__step {
+  fill: var(--ds-fg-secondary);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.drawing-card__step[data-half='true'] {
+  fill: var(--ds-accent-text);
+}

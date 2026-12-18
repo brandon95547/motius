@@ -38,16 +38,21 @@ const QUALITIES = [
 
 type Quality = (typeof QUALITIES)[number]
 
-/** `Augmented 5th`, as an answer is written. */
-const titled = ([quality, name]: Quality) =>
-  `${quality[0]!.toUpperCase()}${quality.slice(1)} ${name}`
-
-/** `an augmented 5th`, `a perfect 5th`. */
-const said = ([quality, name]: Quality) =>
-  `${quality === 'augmented' ? 'an' : 'a'} ${quality} ${name}`
-
 /** A size as it starts a line: `4 whole steps`, `The same key`. */
 const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`
+
+/**
+ * `augmented 5th`, `perfect 5th`; the same key twice is a unison, as it is
+ * taught, never a perfect unison (the user, 2026-12-17).
+ */
+const words = ([quality, name]: Quality) =>
+  quality === 'perfect' && name === 'unison' ? name : `${quality} ${name}`
+
+/** `Augmented 5th`, as an answer is written. */
+const titled = (each: Quality) => capital(words(each))
+
+/** `an augmented 5th`, `a perfect 5th`, `a unison`. */
+const said = (each: Quality) => `${each[0] === 'augmented' ? 'an' : 'a'} ${words(each)}`
 
 export const answersOf = (...titles: string[]) =>
   QUALITIES.map(titled).filter((t) => titles.includes(t))
@@ -118,6 +123,8 @@ export interface Challenge {
   readonly shows: readonly Pair[]
   readonly answers: readonly string[]
   readonly pairs: readonly Asked[]
+  /** Its dialog read aloud, a file in the web app's `src/assets/narration/`. */
+  readonly narration?: string
 }
 
 export const p = (from: string, fromOctave: number, to: string, toOctave: number): Pair => [
@@ -156,14 +163,22 @@ export const FOURTH_AND_FIFTH = answersOf(
 
 /**
  * Two keys drawn on a card, named with their size: `Augmented 5th: 4 whole
- * steps`. A top key with a sharp or flat is drawn moved there from its plain
- * key, an arrow from G to G♯, so the card shows which key moved (the user,
- * 2026-12-07).
+ * steps`. A top key with a sharp or flat that makes it augmented or
+ * diminished is drawn moved there from its plain key, an arrow from G to G♯,
+ * so the card shows which key moved (the user, 2026-12-07). A perfect one,
+ * F to B♭, has no arrow: nothing moved to make it (2026-12-17).
  */
 export const drawn = (pair: Pair, around = 1) => {
   const quality = qualityOf(pair)
   const top = pair[1]
-  const plain = top.name.endsWith('♯') ? top.note - 1 : top.name.endsWith('♭') ? top.note + 1 : null
+  const altered = quality[0] === 'augmented' || quality[0] === 'diminished'
+  const plain = !altered
+    ? null
+    : top.name.endsWith('♯')
+      ? top.note - 1
+      : top.name.endsWith('♭')
+        ? top.note + 1
+        : null
   return spelledDrawing(
     pair,
     'right',
@@ -180,6 +195,7 @@ function dialogOf(challenge: Challenge): StepChallenge {
     tags: challenge.tags,
     text: challenge.text,
     drawings: challenge.shows.map((pair) => drawn(pair, challenge.shows.length > 2 ? 0 : 1)),
+    ...(challenge.narration && { narration: challenge.narration }),
   }
 }
 

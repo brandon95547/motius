@@ -40,19 +40,13 @@ describe('Melodic intervals', () => {
     expect(hands.slice(12).every((hand) => hand === 'left')).toBe(true)
   })
 
-  it('says each interval as one the first time, and which hand on the left', () => {
+  it('says each interval one way, which way it goes and its keys, and which hand on the left', () => {
     const [first, second, , , , sixth, seventh] = challengesOf(melodic)
-    expect(first!.text).toBe(
-      'Play the interval of a unison, on C twice. Then the interval of a 2nd, going up from D to E.',
-    )
-    expect(second!.text).toBe(
-      'Play a 2nd interval going down, from G to F. Then the interval of a 3rd, going up from C to E.',
-    )
-    expect(sixth!.text).toBe(
-      'Play the interval of a 7th, going up from C to B. Then the interval of an octave, going down from C to C.',
-    )
+    expect(first!.text).toBe('Play a unison, C twice. Then a 2nd going up, D to E.')
+    expect(second!.text).toBe('Play a 2nd going down, G to F. Then a 3rd going up, C to E.')
+    expect(sixth!.text).toBe('Play a 7th going up, C to B. Then an octave going down, C to C.')
     expect(seventh!.text).toBe(
-      'With your left hand, play a 3rd interval going up, from C to E. Then a 5th going down, from G to C.',
+      'With your left hand, play a 3rd going up, C to E. Then a 5th going down, G to C.',
     )
   })
 
@@ -118,14 +112,10 @@ describe('Harmonic intervals', () => {
 
   it('says the keys together, and draws them without a way to go', () => {
     const [first, second, , , , , seventh] = challengesOf(harmonic)
-    expect(first!.text).toBe(
-      'Play the interval of a 2nd, D and E together. Then the interval of a 3rd, C and E together.',
-    )
-    expect(second!.text).toBe(
-      'Play a 3rd interval, F and A together. Then the interval of a 4th, C and F together.',
-    )
+    expect(first!.text).toBe('Play a 2nd, D and E together. Then a 3rd, C and E together.')
+    expect(second!.text).toBe('Play a 3rd, F and A together. Then a 4th, C and F together.')
     expect(seventh!.text).toBe(
-      'With your left hand, play a 3rd interval, C and E together. Then a 5th on C and G.',
+      'With your left hand, play a 3rd, C and E together. Then a 5th, C and G together.',
     )
     expect(first!.drawings.map((drawing) => [drawing.label, drawing.way])).toEqual([
       ['Harmonic 2nd', undefined],

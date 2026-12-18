@@ -72,12 +72,15 @@ export interface ChallengeDrawing {
    * it follows.
    */
   readonly moved?: { readonly from: number; readonly to: number }
-  /** White keys named faintly, by their place in `keys`: F and G either side of F♯. */
-  readonly named?: readonly number[]
   /** A crossing, drawn with its hand in place of the keys. */
   readonly crossing?: StepCrossing
   /** A white key to measure from, by its place in `keys`, named over it: the `5th`. */
   readonly marked?: { readonly at: number; readonly label: string }
+  /**
+   * The step between each two keys played, named over the gap between them:
+   * `W` or `H`. Each end is a place along `keys`, as for `moved`.
+   */
+  readonly steps?: readonly { readonly from: number; readonly to: number; readonly label: string }[]
 }
 
 /** A challenge, on the step it starts on: what to do, said and drawn. */

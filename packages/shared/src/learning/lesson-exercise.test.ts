@@ -366,6 +366,23 @@ describe('moving left and right', () => {
       ],
     )
   })
+
+  it('says where each hand starts in a dialog of its own, the left on finger 2', () => {
+    const starts = exercise.steps.flatMap((step, at) => (step.challenge ? [at] : []))
+    expect(starts).toEqual([0, 9])
+    const [right, left] = starts.map((at) => exercise.steps[at]!)
+    expect(right!.challenge).toMatchObject({
+      tags: ['Right hand'],
+      text: 'Your right hand starts here with your thumb. The green bars represent your right hand.',
+      narration: 'right-hand-starts.webm',
+    })
+    expect(left!.fingers).toEqual([{ finger: 2, hand: 'left' }])
+    expect(left!.challenge).toMatchObject({
+      tags: ['Left hand'],
+      text: 'Your left hand starts here with finger 2. The blue bars represent your left hand.',
+    })
+    expect(left!.challenge!.narration).toBeUndefined()
+  })
 })
 
 /**
@@ -406,6 +423,22 @@ describe('recognizing octaves', () => {
       60, 53, 60, 72, 48,
     ])
     expect(exercise.steps[0]!.cue).toMatch(/Eight keys, C to C: an octave$/)
+  })
+
+  it('explains each finger crossing in a dialog, and not the jump an octave up', () => {
+    const starts = exercise.steps.flatMap((step, at) => (step.challenge ? [at] : []))
+    expect(starts).toEqual([3, 13])
+    const [under, over] = starts.map((at) => exercise.steps[at]!.challenge!)
+    expect(under).toMatchObject({
+      tags: ['Right hand', 'Thumb under'],
+      narration: 'thumb-under.webm',
+      drawings: [{ label: 'Play F, G, A, B, C', crossing: { kind: 'thumb-under' } }],
+    })
+    expect(over).toMatchObject({
+      tags: ['Left hand', 'Finger over'],
+      narration: 'finger-over.webm',
+      drawings: [{ label: 'Play D, E, F', crossing: { kind: 'finger-over' } }],
+    })
   })
 })
 

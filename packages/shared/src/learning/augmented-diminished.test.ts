@@ -29,6 +29,16 @@ describe('Augmented and diminished intervals', () => {
     expect(asked[16]!.options).toContain('Augmented 5th')
   })
 
+  it("reads the first challenge aloud, the user's recording", () => {
+    expect(challenges.map(([, each]) => each.narration)).toEqual([
+      'augmented-4th-and-diminished-5th.webm',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ])
+  })
+
   it('names every black key as a sharp, so no key has two names in it', () => {
     for (const choice of asked)
       for (const name of Object.values(choice.names!)) expect(name).not.toContain('♭')
@@ -78,16 +88,14 @@ describe('Augmented and diminished intervals', () => {
     expect(rightOf(asked.indexOf(about('B', 'F')))).toBe('Diminished 5th')
     // A unison is one key.
     expect(about('E', 'E').keys).toEqual([64])
-    expect(about('E', 'E').says).toBe('The same key: a perfect unison.')
+    expect(about('E', 'E').says).toBe('The same key: a unison.')
   })
 
   it('says why a wrong answer is wrong: the letters, or its size in half or whole steps', () => {
     const sharp = about('C', 'G♯')
     const wrong = (answer: string) => sharp.wrong![sharp.options.indexOf(answer)]
     expect(wrong('Perfect 5th')).toBe('C to G♯ is 4 whole steps, so this is an augmented 5th.')
-    expect(wrong('Perfect unison')).toBe(
-      'Count the letters again. C, D, E, F, G♯: five letters, a 5th.',
-    )
+    expect(wrong('Unison')).toBe('Count the letters again. C, D, E, F, G♯: five letters, a 5th.')
     const unison = about('C', 'C♯')
     expect(unison.wrong![unison.options.indexOf('Perfect 5th')]).toBe(
       'Count the letters again. C and C♯: one letter, a unison.',

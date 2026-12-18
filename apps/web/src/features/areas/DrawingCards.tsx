@@ -21,7 +21,7 @@ export function DrawingCards({ drawings }: { drawings: readonly ChallengeDrawing
   // Room over the keys for the name of a key to measure from, or the arrow of a
   // key moved, which are part of the drawing; and either side for a name wider
   // than its key at the end of the row.
-  const over = drawings.some((each) => each.marked || each.moved)
+  const over = drawings.some((each) => each.marked || each.moved || each.steps)
   const side = drawings.some((each) => each.marked) ? 16 : 4
   // Each card's share of a row, by the keys it draws, so an octave's eight keys
   // come out near the size of a 3rd's three.
@@ -53,24 +53,13 @@ function DrawingCard({ drawing, side }: { drawing: ChallengeDrawing; side: numbe
     crossing,
     marked,
     moved,
-    named = [],
+    steps = [],
     blacks = [],
   } = drawing
   const letters = played.map((index) => keys[index]!)
-  // The keys an interval skips, named faintly: C to E counts C, D, E. A black
-  // key lit stands half way past the white key it follows.
-  const ends = [...played, ...blacks.map((each) => each.after + 0.5)]
-  // And the white key a key moved from, named as faintly: G, under G to G♯;
-  // and any the card names, F and G either side of F♯.
-  const skipped = keys
-    .map((_, index) => index)
-    .filter(
-      (index) =>
-        !played.includes(index) &&
-        ((index > Math.min(...ends) && index < Math.max(...ends)) ||
-          index === moved?.from ||
-          named.includes(index)),
-    )
+  // Every white key not lit is named faintly, so no white key on a card is
+  // left without its letter (the user, 2026-12-17).
+  const unlit = keys.map((_, index) => index).filter((index) => !played.includes(index))
   const Arrow = way === 'up' ? ArrowUp : ArrowDown
   return (
     // On the dialog itself, no box behind it: the lit keys and their names carry it (the user, 2026-12-16).
@@ -98,7 +87,7 @@ function DrawingCard({ drawing, side }: { drawing: ChallengeDrawing; side: numbe
             top={0}
             bottom={110}
             lit={played}
-            counted={skipped}
+            counted={unlit}
             marked={marked}
             hand={hand}
             blacks
@@ -107,6 +96,19 @@ function DrawingCard({ drawing, side }: { drawing: ChallengeDrawing; side: numbe
             letters="lit"
             raised
           />
+          {/* Each step named over its gap, W or H: a scale's pattern on its keys. */}
+          {steps.map((step) => (
+            <text
+              key={step.from}
+              className="drawing-card__step"
+              data-half={step.label === 'H'}
+              x={((step.from + step.to) / 2) * KEY + KEY / 2}
+              y={-8}
+              fontSize={16}
+            >
+              {step.label}
+            </text>
+          ))}
         </svg>
       )}
     </div>

@@ -32,7 +32,10 @@ import {
 const CHALLENGES: readonly Challenge[] = [
   {
     tags: ['C major', 'Augmented 4th', 'Diminished 5th'],
-    text: "Name the following intervals. We're playing in C major, which uses only the white keys. F to B is a 4th, F G A B, but it is 3 whole steps, a half step more than a perfect 4th: an augmented 4th. B to F is a perfect 5th minus a half step: a diminished 5th.",
+    text: "Name the following intervals. We're playing in C major, which uses only the white keys. F to B is a 4th, F G A B, but it is 3 whole steps, a half step more than a perfect 4th: an augmented 4th. B to F is a diminished 5th, a half step less than the perfect 5th, B to F♯.",
+    narration: 'augmented-4th-and-diminished-5th.webm',
+    // White keys alone, as C major is: a perfect 4th and 5th from the same
+    // key would need a black one (F to B♭, B to F♯), 2026-12-17.
     shows: [p('C', 4, 'F', 4), p('F', 4, 'B', 4), p('C', 4, 'G', 4), p('B', 3, 'F', 4)],
     answers: FOURTH_AND_FIFTH,
     pairs: inKey(
@@ -49,7 +52,8 @@ const CHALLENGES: readonly Challenge[] = [
   },
   {
     tags: ['G major', 'Augmented 4th', 'Diminished 5th'],
-    text: "Now we're playing in G major. It uses F♯ in place of F. C to F is a perfect 4th. Raised to F♯, it is an augmented 4th. F♯ to C is a diminished 5th.",
+    // Fewer words, Claude's pick, the user's go-ahead (2026-12-17).
+    text: "Now we're playing in G major, which uses F♯ in place of F. C to F♯ is an augmented 4th, and F♯ to C is a diminished 5th.",
     shows: [p('C', 4, 'F', 4), p('C', 4, 'F♯', 4), p('F♯', 4, 'C', 5)],
     answers: FOURTH_AND_FIFTH,
     pairs: inKey(
@@ -70,7 +74,7 @@ const CHALLENGES: readonly Challenge[] = [
     text: 'Name each interval. A sharp makes an interval augmented. C to G♯ is an augmented 5th, and C to C♯ is an augmented unison.',
     // The 5ths alone: a unison's one key beside them left every card too small to read.
     shows: [p('C', 4, 'G', 4), p('C', 4, 'G♯', 4)],
-    answers: answersOf('Perfect unison', 'Augmented unison', 'Perfect 5th', 'Augmented 5th'),
+    answers: answersOf('Unison', 'Augmented unison', 'Perfect 5th', 'Augmented 5th'),
     pairs: unkeyed(
       p('C', 4, 'G♯', 4),
       p('C', 4, 'C♯', 4),
@@ -86,7 +90,7 @@ const CHALLENGES: readonly Challenge[] = [
     tags: ['Augmented 2nd'],
     text: 'Name the following intervals. Major intervals can be augmented too. Raise the top key a half step: C to D is a major 2nd, and C to D♯ is an augmented 2nd.',
     shows: [p('C', 4, 'D', 4), p('C', 4, 'D♯', 4)],
-    answers: answersOf('Perfect unison', 'Augmented unison', 'Major 2nd', 'Augmented 2nd'),
+    answers: answersOf('Unison', 'Augmented unison', 'Major 2nd', 'Augmented 2nd'),
     pairs: unkeyed(
       p('C', 4, 'D♯', 4),
       p('D', 4, 'E', 4),
@@ -99,10 +103,10 @@ const CHALLENGES: readonly Challenge[] = [
   },
   {
     tags: ['Augmented', 'Diminished', 'Perfect', 'Major'],
-    text: 'Now all of them, mixed. Where a question names its key, that key gives the names. Count the letters to name the interval, then the half steps to find its quality.',
+    text: "Now all of them, mixed. When a question names a key, like G major, use that key's sharps. Count the letters for the number, then the half steps for the quality.",
     shows: [],
     answers: answersOf(
-      'Perfect unison',
+      'Unison',
       'Augmented unison',
       'Major 2nd',
       'Augmented 2nd',
