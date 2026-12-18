@@ -89,6 +89,8 @@ const CHALLENGES: readonly Challenge[] = [
   {
     tags: ['Flats'],
     text: 'B♭ is the black key just left of B. G♭ is the black key just left of G.',
+    // The user's recording (2026-12-17).
+    narration: 'sharps-challenge-2.webm',
     shows: ['B♭', 'G♭'],
     asks: [
       ['B♭', 4, 'flat'],
@@ -101,6 +103,8 @@ const CHALLENGES: readonly Challenge[] = [
   {
     tags: ['Two names'],
     text: 'The black key between F and G is F♯, F raised a half step. It is also G♭, G lowered a half step.',
+    // The user's recording (2026-12-17).
+    narration: 'sharps-challenge-3.webm',
     shows: ['F♯', 'G♭'],
     asks: [
       ['G♭', 4, 'other'],

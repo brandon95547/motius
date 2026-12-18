@@ -25,11 +25,11 @@ describe('Sharps and flats', () => {
     ])
   })
 
-  it("reads the first challenge aloud, the user's recording", () => {
+  it("reads the first three challenges aloud, the user's recordings", () => {
     expect(challenges.map(([, challenge]) => challenge.narration)).toEqual([
       'sharps-challenge-1.webm',
-      undefined,
-      undefined,
+      'sharps-challenge-2.webm',
+      'sharps-challenge-3.webm',
       undefined,
     ])
   })
