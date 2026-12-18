@@ -1034,7 +1034,7 @@ describe('Piano Foundations', () => {
     expect(useLearningStore.getState()).toMatchObject({ lesson: 'moving-left-and-right' })
   })
 
-  it('has Octaves written: eight names, and a line an octave away', async () => {
+  it('has Octaves written: eight keys, and a line an octave away', async () => {
     globalThis.localStorage.removeItem('motius.lesson-intros-hidden')
     await open('#/piano-foundations/keyboard-layout/keyboard-navigation/recognizing-octaves')
     const dialog = screen.getByRole('dialog', { name: 'Octaves' })

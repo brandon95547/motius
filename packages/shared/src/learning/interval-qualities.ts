@@ -186,7 +186,7 @@ const CHALLENGES: readonly Challenge[] = [
   },
   {
     tags: ['Major', 'Minor', 'Perfect'],
-    text: 'Now all of them, mixed. Count the white keys to name the interval, then use its rule to find its size.',
+    text: 'Now all of them, mixed. Count the letters to name the interval, counting your starting key as 1. Then use its rule to find its size.',
     shows: [],
     answers: QUALITIES.map(titled),
     pairs: [

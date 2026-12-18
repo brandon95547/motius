@@ -772,13 +772,13 @@ function recognizingOctaves(range: NoteRange, system?: FingeringSystemId): Exerc
       hand: 'right',
       keys: whites(MIDDLE_C, MIDDLE_C + 12),
       fingers: runFingers(whites(MIDDLE_C, MIDDLE_C + 12), 'right', system),
-      cue: 'Right hand: middle C, then up the white keys to the next C. Eight names, C to C: an octave',
+      cue: 'Right hand: middle C, then up the white keys to the next C. Eight keys, C to C: an octave',
     },
     {
       hand: 'left',
       keys: whites(MIDDLE_C - 7, MIDDLE_C + 5),
       fingers: runFingers(whites(MIDDLE_C - 7, MIDDLE_C + 5), 'left', system),
-      cue: 'Left hand: F to F the same way, eight names up to the next F',
+      cue: 'Left hand: F to F the same way, eight keys up to the next F',
     },
     {
       hand: 'right',
@@ -1013,7 +1013,7 @@ export const KEYBOARD_LAYOUT_ABOUT = {
     how: [
       {
         who: 'Right hand',
-        text: 'Count the white keys from middle C up to the next C: eight names.',
+        text: 'Count the white keys from middle C up to the next C, counting middle C as 1: eight keys.',
       },
       { who: 'Left hand', text: 'Count F to F the same way.' },
       {

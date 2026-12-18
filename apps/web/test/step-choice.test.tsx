@@ -109,7 +109,7 @@ describe('a question with answers to choose from', () => {
     act(() => learning().start())
     expect(screen.queryByRole('complementary')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Sizes' })).toBeNull()
-    expect(screen.getByText(/counting both notes/).textContent).toContain(
+    expect(screen.getByText(/counting your starting key as 1/).textContent).toContain(
       'C to E is C, D, E: a 3rd.',
     )
   })

@@ -369,7 +369,7 @@ describe('moving left and right', () => {
 })
 
 /**
- * Octaves: counted C to C and F to F, eight names each, then a
+ * Octaves: counted C to C and F to F, eight keys each, then a
  * line at middle C, an octave higher and an octave lower (Dummies pp. 76, 79;
  * Cazaubon; Alfred p. 334). The keys show C and F major for the octaves and
  * the C position for the line.
@@ -378,7 +378,7 @@ describe('recognizing octaves', () => {
   const exercise = buildLessonExercise('recognizing-octaves')
   const keys = exercise.steps.map((step) => step.notes[0])
 
-  it('counts eight names from middle C to the next C, and from F to F', () => {
+  it('counts eight keys from middle C to the next C, and from F to F', () => {
     expect(keys.slice(0, 8)).toEqual([60, 62, 64, 65, 67, 69, 71, 72])
     expect(keys.slice(8, 16)).toEqual([53, 55, 57, 59, 60, 62, 64, 65])
     expect(
@@ -405,7 +405,7 @@ describe('recognizing octaves', () => {
     expect(exercise.steps.filter((step) => step.cue).map((step) => step.notes[0])).toEqual([
       60, 53, 60, 72, 48,
     ])
-    expect(exercise.steps[0]!.cue).toMatch(/Eight names, C to C: an octave$/)
+    expect(exercise.steps[0]!.cue).toMatch(/Eight keys, C to C: an octave$/)
   })
 })
 

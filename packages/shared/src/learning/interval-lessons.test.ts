@@ -325,7 +325,7 @@ describe('Counting intervals', () => {
       choices.every(
         (choice) =>
           choice.reminder ===
-          'The interval is the number of white keys it spans, counting both notes. C to E is C, D, E: a 3rd. A unison is two notes on the same key. An octave is the same note, higher or lower on the keyboard.',
+          'The interval is the number of white keys it spans, counting your starting key as 1. C to E is C, D, E: a 3rd. A unison is two notes on the same key. An octave is the same note, higher or lower on the keyboard.',
       ),
     ).toBe(true)
   })

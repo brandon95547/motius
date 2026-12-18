@@ -315,7 +315,7 @@ export const INTERVAL_LESSONS = {
 /** How a lesson that asks qualities from two named keys is answered. */
 const QUALITY_HOW: LessonAbout['how'] = [
   {
-    text: 'Two keys are marked with their names. Count the letters to name the interval, then count the half steps to find its quality.',
+    text: 'Two keys are marked with their names. Count the letters to name the interval, counting your starting key as 1. Then count the half steps, without counting your starting key.',
   },
   { text: 'There is nothing to play.' },
 ]
@@ -438,7 +438,7 @@ export const INTERVAL_ABOUT = {
     narration: 'interval-qualities.webm',
     how: [
       {
-        text: 'Two keys are marked. Count the letters to name the interval, then count the half steps to find its size.',
+        text: 'Two keys are marked. Count the letters to name the interval, counting your starting key as 1. Then count the half steps, without counting your starting key.',
       },
       { text: 'There is nothing to play.' },
     ],
@@ -474,7 +474,7 @@ export const INTERVAL_ABOUT = {
   'half-step-distance': {
     // The user's approved words (2026-11-29).
     objective:
-      'A half step is the very next key, black or white. To measure the distance between two keys, count the half steps from the first key to the second: C to E is four half steps.',
+      'A half step is the very next key, black or white. To measure the distance between two keys, count the half steps without counting your starting key: C to E is four half steps.',
     narration: 'half-step-distance.webm',
     how: [
       { text: 'Two keys are marked. Choose how many half steps apart they are.' },
@@ -504,14 +504,14 @@ export const INTERVAL_ABOUT = {
       { text: 'One marked key is the same note twice: a unison.' },
       { text: 'There is nothing to play.' },
     ],
-    remember: 'Always count the first note as one.',
+    remember: 'Always count your starting key as 1.',
   },
   'melodic-intervals': {
     objective:
-      'A melodic interval is two notes played one after the other. Count the letters from the first note to the second, counting both: C to E is a 3rd, and C up to the next C is an octave.',
+      'A melodic interval is two notes played one after the other. Count the letters, counting your starting key as 1: C to E is a 3rd, and C up to the next C is an octave.',
     narration: 'melodic-intervals.webm',
     how: INTERVAL_HOW,
-    remember: 'Always count the first note as one.',
+    remember: 'Always count your starting key as 1.',
   },
   'harmonic-intervals': {
     objective:

@@ -122,7 +122,7 @@ F are one hunt in the code (`landmarkHunt`), given different letters.
 **Left and right** takes the right hand from middle C right to G and
 back, each key higher, then the left hand left to F and back, each key lower
 (Alfred p. 10: left is down and lower, right up and higher; Turner
-p. 14). **Octaves** counts eight names from middle C to the next C,
+p. 14). **Octaves** counts eight keys from middle C to the next C,
 then F to F in the left hand, and plays a short line (C-D-E) at middle C, an
 octave higher and an octave lower (Dummies pp. 76 and 79: an octave
 is eight letter names, counted inclusively; Cazaubon; Alfred p. 334, a line

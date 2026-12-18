@@ -58,7 +58,7 @@ export function halfStepDistance(range: NoteRange): Exercise {
     {
       id: 'lesson:half-step-distance',
       title: 'Measuring distance in half steps',
-      subtitle: 'Count every key after the first',
+      subtitle: "Don't count your starting key",
       facts: [{ label: 'Distances', value: '1 to 12 half steps' }],
       music: 'silent-waves.m4a',
     },

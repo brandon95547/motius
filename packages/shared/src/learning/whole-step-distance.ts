@@ -62,7 +62,7 @@ export function wholeStepDistance(range: NoteRange): Exercise {
     {
       id: 'lesson:whole-step-distance',
       title: 'Measuring distance in whole steps',
-      subtitle: 'Count every second key after the first',
+      subtitle: "Don't count your starting key. Count two keys at a time",
       facts: [{ label: 'Distances', value: '½ to 6 whole steps' }],
       music: 'silent-waves.m4a',
     },
