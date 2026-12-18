@@ -24,6 +24,7 @@ import {
   type CategoryId,
   type Section,
 } from '@/lib/outline/outline'
+import { useHandsReminder } from '@/state/hands-reminder'
 import { useLearningStore } from '@/state/learning-store'
 import { usePlayRequest } from '@/state/play-request'
 import { pageActions, usePageStore, usePageSync } from '@/state/page-store'
@@ -158,6 +159,8 @@ const category = (id: CategoryId) => findCategory(id)!
 
 beforeEach(() => {
   globalThis.location.hash = ''
+  // Start begins at once: the reminder before falling notes has its own test.
+  useHandsReminder.setState({ show: false, waiting: null })
   usePageStore.setState({ page: 'dashboard', category: null, path: [] })
   // A lesson's stage is what was last open, as it is when the app is first started.
   useLearningStore.getState().setTopic('lesson')

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PIANO_HIGHEST_NOTE, PIANO_LOWEST_NOTE } from '@motius/shared'
 import { AUTO_SPAN, useViewStore } from '@/state/view-store'
 
@@ -18,10 +18,18 @@ const view = () => useViewStore.getState()
 beforeEach(() => useViewStore.setState(initial, true))
 
 describe('the keyboard view', () => {
-  it('starts on Auto, following the player, with the staff up', () => {
+  it('starts on Auto, following the player, with the notes falling', () => {
     expect(view().spanId).toBe(AUTO_SPAN)
     expect(view().follow).toBe(true)
-    expect(view().stageView).toBe('staff')
+    expect(view().stageView).toBe('falling')
+  })
+
+  it('keeps the staff for someone who chose it', async () => {
+    localStorage.setItem('motius.stage-view', 'staff')
+    vi.resetModules()
+    const reloaded = await import('@/state/view-store')
+    expect(reloaded.useViewStore.getState().stageView).toBe('staff')
+    localStorage.clear()
   })
 
   it('moves the visible keys an octave at a time, keeping their number', () => {
@@ -49,12 +57,12 @@ describe('the keyboard view', () => {
   it('keeps what the drawer set after the drawer has gone', () => {
     view().setSpanId('61')
     view().setFollow(false)
-    view().setStageView('falling')
+    view().setStageView('staff')
     // Nothing here is component state: a fresh read sees the same answer.
     expect(useViewStore.getState()).toMatchObject({
       spanId: '61',
       follow: false,
-      stageView: 'falling',
+      stageView: 'staff',
     })
   })
 })

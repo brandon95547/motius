@@ -23,8 +23,10 @@ export const COLOR_THEMES = [
 export type ColorTheme = (typeof COLOR_THEMES)[number]['id']
 
 const STORAGE_KEY = 'motius.color-theme'
-/** The theme the app was first drawn in, and the one the tokens describe unaided. */
-const DEFAULT_THEME: ColorTheme = 'peaceful'
+/** What a newcomer sees, until they choose (the user, 2026-12-18; it was Peaceful). */
+const DEFAULT_THEME: ColorTheme = 'dark-concert'
+/** The theme the tokens describe unaided, so the page carries no mark for it. */
+const UNMARKED_THEME: ColorTheme = 'peaceful'
 
 export const isColorTheme = (value: unknown): value is ColorTheme =>
   COLOR_THEMES.some((theme) => theme.id === value)
@@ -38,11 +40,11 @@ function stored(): ColorTheme {
   }
 }
 
-/** Puts the theme on the page. The default needs no mark: it is what the tokens are. */
+/** Puts the theme on the page. Peaceful needs no mark: it is what the tokens are. */
 function wear(theme: ColorTheme) {
   const root = globalThis.document?.documentElement
   if (!root) return
-  if (theme === DEFAULT_THEME) delete root.dataset.colorTheme
+  if (theme === UNMARKED_THEME) delete root.dataset.colorTheme
   else root.dataset.colorTheme = theme
 }
 

@@ -5,9 +5,11 @@ import { buildSong, type SongNote } from '@motius/shared'
 import { AudioProvider } from '@/audio/AudioProvider'
 import { MidiProvider } from '@/midi/MidiProvider'
 import { PlayControls } from '@/components/PlayControls'
+import { useHandsReminder } from '@/state/hands-reminder'
 import { useLearningStore } from '@/state/learning-store'
 import { useSongStore } from '@/state/song-store'
 import { requestPlay } from '@/state/play-request'
+import { useViewStore } from '@/state/view-store'
 
 /**
  * The bar's one Play button, and what each mode makes of it: Listen plays the
@@ -33,6 +35,11 @@ const bar = () =>
     </AudioProvider>,
   )
 
+// Play plays at once: the reminder before falling notes has its own test.
+beforeEach(() => {
+  useHandsReminder.setState({ show: false, waiting: null })
+  useViewStore.setState({ stageView: 'falling' })
+})
 afterEach(() => {
   cleanup()
   act(() => {
@@ -84,6 +91,7 @@ describe('a lesson', () => {
   })
 
   it('leaves Space alone in a field, and never stops a run with it', () => {
+    useViewStore.setState({ stageView: 'staff' })
     act(() => learning().setMode('learn'))
     render(<input aria-label="Search" />)
     bar()

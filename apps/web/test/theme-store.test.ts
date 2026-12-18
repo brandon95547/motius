@@ -28,8 +28,20 @@ describe('the color theme', () => {
     ])
   })
 
-  it('starts on Peaceful, with nothing on the page to say so', () => {
-    expect(theme().theme).toBe('peaceful')
+  it('starts a newcomer on Dark Concert, and marks the page with it', async () => {
+    delete root.dataset.colorTheme
+    localStorage.clear()
+    vi.resetModules()
+    const fresh = await import('@/state/theme-store')
+    expect(fresh.useThemeStore.getState().theme).toBe('dark-concert')
+    expect(root.dataset.colorTheme).toBe('dark-concert')
+  })
+
+  it('keeps Peaceful for someone who chose it, with nothing on the page to say so', async () => {
+    localStorage.setItem('motius.color-theme', 'peaceful')
+    vi.resetModules()
+    const reloaded = await import('@/state/theme-store')
+    expect(reloaded.useThemeStore.getState().theme).toBe('peaceful')
     expect(root.dataset.colorTheme).toBeUndefined()
   })
 
@@ -78,10 +90,10 @@ describe('the color theme', () => {
     for (const option of COLOR_THEMES) expect(option.swatch).toBe(fills[option.id])
   })
 
-  it('falls back to Peaceful for a stored value it does not know', async () => {
+  it('falls back to Dark Concert for a stored value it does not know', async () => {
     localStorage.setItem('motius.color-theme', 'sepia')
     vi.resetModules()
     const reloaded = await import('@/state/theme-store')
-    expect(reloaded.useThemeStore.getState().theme).toBe('peaceful')
+    expect(reloaded.useThemeStore.getState().theme).toBe('dark-concert')
   })
 })

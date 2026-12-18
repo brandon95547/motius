@@ -34,6 +34,8 @@ export const AUTO_SPAN = 'auto'
 export { STAGE_VIEWS, type StageView }
 
 const STAGE_VIEW_KEY = 'motius.stage-view'
+/** What a newcomer sees, until they choose (the user, 2026-12-18; it was the staff). */
+const DEFAULT_STAGE_VIEW: StageView = 'falling'
 const HANDS_KEY = 'motius.hands'
 /** Where the hands were kept when only songs had them. Read once, so a choice made then holds. */
 const OLD_HANDS_KEY = 'motius.songs.hands'
@@ -52,10 +54,10 @@ function storedHands(): boolean {
 function storedStageView(): StageView {
   try {
     const value = globalThis.localStorage?.getItem(STAGE_VIEW_KEY)
-    return STAGE_VIEWS.find((view) => view === value) ?? 'staff'
+    return STAGE_VIEWS.find((view) => view === value) ?? DEFAULT_STAGE_VIEW
   } catch {
-    // Private browsing, or storage disabled: the staff, as the app first opens.
-    return 'staff'
+    // Private browsing, or storage disabled: as the app first opens.
+    return DEFAULT_STAGE_VIEW
   }
 }
 
