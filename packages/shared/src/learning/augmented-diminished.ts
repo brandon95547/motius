@@ -88,7 +88,8 @@ const CHALLENGES: readonly Challenge[] = [
   },
   {
     tags: ['Augmented 2nd'],
-    text: 'Name the following intervals. Major intervals can be augmented too. Raise the top key a half step: C to D is a major 2nd, and C to D♯ is an augmented 2nd.',
+    // The user's own wording (2026-12-18).
+    text: 'C to D is a whole step, called a major 2nd. If we raise D by a half step to D♯, we add another half step, making three half steps total. That interval is called an augmented 2nd.',
     shows: [p('C', 4, 'D', 4), p('C', 4, 'D♯', 4)],
     answers: answersOf('Unison', 'Augmented unison', 'Major 2nd', 'Augmented 2nd'),
     pairs: unkeyed(
