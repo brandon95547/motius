@@ -27,8 +27,9 @@ import {
 const CHALLENGES: readonly Challenge[] = [
   {
     tags: ['D-flat major', 'Diminished 5th', 'Augmented 4th'],
-    // Fewer words, as Augmented and diminished's G major challenge (2026-12-17).
-    text: "Name the following intervals. We're playing in D-flat major, which uses G♭ in place of G. C to G♭ is a diminished 5th, and G♭ to C is an augmented 4th.",
+    // The user's words, as recorded (2026-12-18).
+    text: 'In D-flat major, the distance from C to G♭ is the same as from G♭ to C, but the letter names change what we call the interval: five letter steps makes it a diminished 5th, and four letter steps makes it an augmented 4th.',
+    narration: 'same-key-challenge-1.webm',
     shows: [p('C', 4, 'G', 4), p('C', 4, 'G♭', 4), p('G♭', 4, 'C', 5)],
     answers: FOURTH_AND_FIFTH,
     pairs: inKey(

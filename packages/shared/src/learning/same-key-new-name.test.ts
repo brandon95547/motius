@@ -35,6 +35,15 @@ describe('Same key, new name', () => {
     ])
   })
 
+  it('reads its first challenge aloud', () => {
+    expect(challenges.map(([, each]) => each.narration)).toEqual([
+      'same-key-challenge-1.webm',
+      undefined,
+      undefined,
+      undefined,
+    ])
+  })
+
   it('names every black key in its challenges as a flat', () => {
     for (const choice of asked)
       for (const name of Object.values(choice.names!)) expect(name).not.toContain('♯')
