@@ -477,7 +477,7 @@ export const INTERVAL_ABOUT = {
     how: QUALITY_HOW,
   },
   'same-key-new-name': {
-    // The user's pick, Option B, which introduces the term (2026-12-18).
+    // The user's pick, Option B, which introduces the term, as recorded (2026-12-18).
     objective:
       'In G major, the black key between F and G is called F♯. In D-flat major, the same key is called G♭. Two names for the same piano key are called enharmonic. C to F♯ is an augmented 4th, and C to G♭ is a diminished 5th. They sound the same but have different names, so they are enharmonic intervals.',
     narration: 'same-key-new-name.webm',
