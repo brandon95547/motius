@@ -368,8 +368,12 @@ export const CATEGORIES: readonly Category[] = [
               { label: 'Major, minor and perfect intervals', exercise: 'interval-qualities' },
               { label: 'Augmented and diminished intervals', exercise: 'augmented-diminished' },
               // Its black keys as flats, after the sharps of the lesson before (the user, 2026-12-09).
-              { label: 'Same key, new name', exercise: 'same-key-new-name' },
-              'Enharmonic intervals',
+              // Named for what it teaches (the user, 2026-12-18); it was Same key, new name.
+              {
+                label: 'Enharmonic intervals',
+                id: 'same-key-new-name',
+                exercise: 'same-key-new-name',
+              },
             ],
           },
           {

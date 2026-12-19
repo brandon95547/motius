@@ -12,7 +12,8 @@ import {
 } from './quality-challenges.js'
 
 /*
- * Same key, new name (the user, 2026-12-09): the lesson after Augmented and
+ * Enharmonic intervals (the user, 2026-12-09; first named Same key, new name,
+ * which its id still says): the lesson after Augmented and
  * diminished intervals, which spells every black key as a sharp. Here the key
  * changes to D-flat major, which uses G♭ in place of G, so the black key the
  * last lesson called F♯ is called G♭, and C to it is a diminished 5th, not an
@@ -103,13 +104,13 @@ const CHALLENGES: readonly Challenge[] = [
  */
 export const INTRODUCED = [p('C', 4, 'F♯', 4), p('C', 4, 'G♭', 4)].map((pair) => drawn(pair))
 
-/** Same key, new name: its questions, in its challenges. */
+/** Enharmonic intervals: its questions, in its challenges. */
 export function sameKeyNewName(range: NoteRange): Exercise {
   return qualityLesson(
     range,
     {
       id: 'lesson:same-key-new-name',
-      title: 'Same key, new name',
+      title: 'Enharmonic intervals',
       subtitle: 'Flats in D-flat major',
       facts: [{ label: 'Intervals', value: 'Augmented 4th to diminished 7th' }],
     },

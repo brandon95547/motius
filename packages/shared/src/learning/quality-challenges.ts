@@ -8,7 +8,7 @@ import { INTERVAL_NAMES } from './lesson-keys.js'
 
 /*
  * The machinery of the lessons that ask an interval's quality from two spelled
- * keys, Augmented and diminished intervals and Same key, new name: the
+ * keys, Augmented and diminished intervals and Enharmonic intervals: the
  * qualities taught, keys spelled as a question names them, the cards, and the
  * questions with why a wrong answer is wrong. Each lesson keeps its own
  * challenges in its own module.

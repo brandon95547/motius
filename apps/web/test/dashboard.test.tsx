@@ -469,7 +469,6 @@ const SCALES_KEYS = {
     'Interval qualities': [
       'Major, minor and perfect intervals',
       'Augmented and diminished intervals',
-      'Same key, new name',
       'Enharmonic intervals',
     ],
     'Interval relationships': [
@@ -1603,7 +1602,7 @@ describe('the categories outlined after it', () => {
     ['piano-foundations', 32],
     ['music-notation-and-reading', 53],
     ['rhythm-and-timing', 54],
-    ['scales-intervals-and-keys', 92],
+    ['scales-intervals-and-keys', 91],
     ['chords-and-harmony', 79],
     ['piano-technique', 38],
     ['musical-expression', 41],
@@ -1654,7 +1653,7 @@ describe('the categories outlined after it', () => {
     // Only the open chapter's lessons are in the list, each with how many are done.
     expect(lessons()).toEqual(SCALES_KEYS.Intervals['Half and whole steps'])
     expect(
-      screen.getByRole('button', { name: /^Interval qualities,\s?0 \/ 4\s?done$/ }),
+      screen.getByRole('button', { name: /^Interval qualities,\s?0 \/ 3\s?done$/ }),
     ).toBeDefined()
 
     fireEvent.click(screen.getByRole('button', { name: /^Interval qualities/ }))

@@ -5,7 +5,7 @@ import { buildLessonExercise } from './lesson-builders.js'
 
 const range = { low: 36, high: 96 }
 
-describe('Same key, new name', () => {
+describe('Enharmonic intervals', () => {
   const lesson = buildLessonExercise('same-key-new-name', { range })
   const asked = lesson.steps.map((step) => step.choice!)
   const challenges = lesson.steps.flatMap((step, at) =>
@@ -29,6 +29,7 @@ describe('Same key, new name', () => {
     const intro = INTERVAL_ABOUT['same-key-new-name']
     expect(intro.objective).toContain('In G major, the black key between F and G is called F♯')
     expect(intro.objective).toContain('D-flat major')
+    expect(intro.objective).toContain('are called enharmonic')
     expect(intro.drawings.map((drawing) => drawing.blacks)).toEqual([
       [{ after: 4, name: 'F♯' }],
       [{ after: 4, name: 'G♭' }],

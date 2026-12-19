@@ -22,8 +22,8 @@ import {
  *
  * One name for every black key (the user, 2026-12-09): this lesson plays in
  * keys that use sharps and spells every black key as one, so no key has two
- * names in it. The key that names it G♭ is the next lesson's, Same key, new
- * name, which starts from this one's F♯. It goes: the augmented 4th and
+ * names in it. The key that names it G♭ is the next lesson's, Enharmonic
+ * intervals, which starts from this one's F♯. It goes: the augmented 4th and
  * diminished 5th on the white keys in C major, then with F♯ in G major, each
  * question lighting its key's scale and naming the key only on F♯; notes raised on the way up, from no key (the
  * augmented 5th and unison); the augmented 2nd; then all of them, mixed.
