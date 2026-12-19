@@ -27,8 +27,8 @@ import {
 const CHALLENGES: readonly Challenge[] = [
   {
     tags: ['D-flat major', 'Diminished 5th', 'Augmented 4th'],
-    // The user's words, as recorded (2026-12-18).
-    text: 'In D-flat major, the distance from C to G♭ is the same as from G♭ to C, but the letter names change what we call the interval: five letter steps makes it a diminished 5th, and four letter steps makes it an augmented 4th.',
+    // The user's words; letters, not letter steps, as every lesson counts (2026-12-18).
+    text: 'In D-flat major, the distance from C to G♭ is the same as from G♭ to C, but the letter names change what we call the interval: five letters make it a diminished 5th, and four letters make it an augmented 4th.',
     narration: 'same-key-challenge-1.webm',
     shows: [p('C', 4, 'G', 4), p('C', 4, 'G♭', 4), p('G♭', 4, 'C', 5)],
     answers: FOURTH_AND_FIFTH,
